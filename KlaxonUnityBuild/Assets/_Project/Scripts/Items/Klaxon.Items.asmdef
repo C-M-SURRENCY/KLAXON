@@ -1,0 +1,20 @@
+{
+    "name": "Klaxon.Items",
+    "rootNamespace": "Klaxon.Items",
+    "references": [
+        "Klaxon.Core",
+        "Klaxon.Data",
+        "Klaxon.Acoustics",
+        "Klaxon.Networking",
+        "Klaxon.BombDolly"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,20 @@
+{
+    "name": "Klaxon.BombDolly",
+    "rootNamespace": "Klaxon.BombDolly",
+    "references": [
+        "Klaxon.Core",
+        "Klaxon.Data",
+        "Klaxon.Acoustics",
+        "Klaxon.Networking",
+        "FishNet.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

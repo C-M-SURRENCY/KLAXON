@@ -1,0 +1,65 @@
+.debug-root {
+    -unity-text-generator: standard;
+    position: absolute;
+    left: 50%;
+    top: 20px;
+    width: 330px;
+    margin-left: -165px;
+    background-color: rgba(14, 16, 18, 0.94);
+    border-width: 1px;
+    border-color: rgb(224, 162, 46);
+    padding: 10px 12px;
+}
+
+.debug-title {
+    color: rgb(245, 190, 74);
+    font-size: 12px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+}
+
+.debug-status {
+    color: rgb(206, 214, 208);
+    font-size: 10px;
+    margin-bottom: 6px;
+}
+
+.debug-section-label {
+    color: rgb(168, 178, 170);
+    font-size: 10px;
+    -unity-font-style: bold;
+    margin-top: 6px;
+    margin-bottom: 3px;
+}
+
+.debug-row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.debug-btn {
+    flex-grow: 1;
+    margin-right: 4px;
+    height: 24px;
+    background-color: rgb(42, 48, 46);
+    border-width: 1px;
+    border-color: rgba(186, 152, 74, 0.6);
+    color: rgb(236, 240, 232);
+    font-size: 10px;
+    -unity-font-style: bold;
+}
+
+.debug-btn:hover {
+    background-color: rgb(74, 82, 76);
+}
+
+.debug-btn-danger {
+    background-color: rgb(104, 34, 30);
+    border-color: rgb(214, 84, 72);
+}
+
+.hidden {
+    display: none;
+}

@@ -1,0 +1,25 @@
+{
+    "name": "Klaxon.Player",
+    "rootNamespace": "Klaxon.Player",
+    "references": [
+        "Klaxon.Core",
+        "Klaxon.Data",
+        "Klaxon.Input",
+        "Klaxon.Acoustics",
+        "Klaxon.Networking",
+        "Klaxon.Voice",
+        "Klaxon.BombDolly",
+        "Klaxon.Items",
+        "Klaxon.Settings",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,340 @@
+using System.Collections.Generic;
+using Klaxon.BombDolly;
+using Klaxon.Core;
+using Klaxon.Items;
+using Klaxon.Settings;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace Klaxon.UI
+{
+    /// <summary>
+    /// Minimalist, diegetic-first UI Toolkit HUD controller (zero uGUI).
+    /// Normal play shows ONLY:
+    /// - Subtle bottom 4-slot hand inventory bar (fades gently when empty/unused)
+    /// - Minimal centered dot crosshair (respects SettingsManager)
+    /// - Single-line contextual world-target prompt + thin hold bar
+    /// - Ultra-subtle EOD helmet visor framing
+    /// All telemetry, heat %, integrity HP, acoustic log, and physics debug stats are strictly
+    /// hidden during normal play and gated behind the F3 dev toggle.
+    /// </summary>
+    public sealed class KlaxonHudController : MonoBehaviour
+    {
+        [SerializeField] private UIDocument hudDocument;
+        [SerializeField] private BombDollyController boundDolly;
+        [SerializeField] private CanteenItem boundCanteen;
+        [SerializeField] private PlayerInventory boundInventory;
+
+        private VisualElement _root;
+        private VisualElement _devDebugGroup;
+        private bool _devStatsVisible;
+
+        private Label _heatValue;
+        private VisualElement _heatBarFill;
+        private Label _integrityValue;
+        private VisualElement _integrityBarFill;
+        private Label _tierBadge;
+        private Label _runawayTimer;
+
+        private Label _dollyStateValue;
+        private Label _gripsValue;
+        private Label[] _handlePips = new Label[4];
+        private Label _speedValue;
+        private Label _tiltDropsValue;
+        private Label _surfaceValue;
+
+        private VisualElement _promptGroup;
+        private Label _promptBanner;
+        private VisualElement _refillBarTrack;
+        private VisualElement _refillBarFill;
+        private VisualElement _centerReticle;
+        private Label[] _acousticLines = new Label[4];
+
+        // Minimal 4-slot bottom hand bar
+        private VisualElement _hotbarRoot;
+        private VisualElement[] _slotBoxes = new VisualElement[4];
+        private Label[] _slotCodes = new Label[4];
+
+        // Dev stats
+        private Label _dbgKinematic;
+        private Label _dbgVelocity;
+        private Label _dbgHands;
+        private Label _dbgForce;
+        private Label _dbgContacts;
+        private Label _dbgStrain;
+        private Label _dbgHeat;
+        private string _currentGripStateLabel = "FREE";
+
+        private readonly Queue<string> _acousticHistory = new Queue<string>(4);
+        private string _currentPrompt = string.Empty;
+        private float _currentHoldProgress;
+
+        public bool DevStatsVisible => _devStatsVisible;
+
+        private void Awake()
+        {
+            if (hudDocument == null) hudDocument = GetComponent<UIDocument>();
+        }
+
+        private void OnEnable() => QueryElements();
+
+        public void BindBomb(BombDollyController dolly) => boundDolly = dolly;
+        public void BindCanteen(CanteenItem canteen) => boundCanteen = canteen;
+        public void BindInventory(PlayerInventory inv) => boundInventory = inv;
+
+        public void BindDocument(UIDocument doc)
+        {
+            hudDocument = doc;
+            QueryElements();
+        }
+
+        public void SetPrompt(string promptText, float holdProgress01)
+        {
+            _currentPrompt = promptText ?? string.Empty;
+            _currentHoldProgress = Mathf.Clamp01(holdProgress01);
+        }
+
+        public void SetGripStateLabel(string gripStateLabel)
+        {
+            _currentGripStateLabel = string.IsNullOrEmpty(gripStateLabel) ? "FREE" : gripStateLabel;
+        }
+
+        public void PushAcousticLine(string line)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            if (_acousticHistory.Count >= 4) _acousticHistory.Dequeue();
+            _acousticHistory.Enqueue(line);
+        }
+
+        public void TogglePhysicsDebug()
+        {
+            _devStatsVisible = !_devStatsVisible;
+            if (_devDebugGroup != null)
+            {
+                if (_devStatsVisible) _devDebugGroup.RemoveFromClassList("hidden");
+                else _devDebugGroup.AddToClassList("hidden");
+            }
+        }
+
+        private void QueryElements()
+        {
+            if (hudDocument == null || hudDocument.rootVisualElement == null) return;
+            _root = hudDocument.rootVisualElement;
+            _devDebugGroup = _root.Q<VisualElement>("dev-debug-group");
+            if (_devDebugGroup != null && !_devStatsVisible) _devDebugGroup.AddToClassList("hidden");
+
+            _heatValue = _root.Q<Label>("heat-value");
+            _heatBarFill = _root.Q<VisualElement>("heat-bar-fill");
+            _integrityValue = _root.Q<Label>("integrity-value");
+            _integrityBarFill = _root.Q<VisualElement>("integrity-bar-fill");
+            _tierBadge = _root.Q<Label>("tier-badge");
+            _runawayTimer = _root.Q<Label>("runaway-timer");
+
+            _dollyStateValue = _root.Q<Label>("dolly-state-value");
+            _gripsValue = _root.Q<Label>("grips-value");
+            _handlePips = new[] { _root.Q<Label>("pip-fl"), _root.Q<Label>("pip-fr"), _root.Q<Label>("pip-rl"), _root.Q<Label>("pip-rr") };
+            _speedValue = _root.Q<Label>("speed-value");
+            _tiltDropsValue = _root.Q<Label>("tilt-drops-value");
+            _surfaceValue = _root.Q<Label>("surface-value");
+
+            _promptGroup = _root.Q<VisualElement>("prompt-group");
+            _promptBanner = _root.Q<Label>("prompt-banner");
+            _refillBarTrack = _root.Q<VisualElement>("refill-bar-track");
+            _refillBarFill = _root.Q<VisualElement>("refill-bar-fill");
+            _centerReticle = _root.Q<VisualElement>("center-reticle");
+            _acousticLines = new[] { _root.Q<Label>("acoustic-0"), _root.Q<Label>("acoustic-1"), _root.Q<Label>("acoustic-2"), _root.Q<Label>("acoustic-3") };
+
+            _hotbarRoot = _root.Q<VisualElement>("hotbar-root");
+            for (int i = 0; i < 4; i++)
+            {
+                _slotBoxes[i] = _root.Q<VisualElement>($"slot-{i}");
+                _slotCodes[i] = _root.Q<Label>($"slot-code-{i}");
+            }
+
+            _dbgKinematic = _root.Q<Label>("dbg-kinematic");
+            _dbgVelocity = _root.Q<Label>("dbg-velocity");
+            _dbgHands = _root.Q<Label>("dbg-hands");
+            _dbgForce = _root.Q<Label>("dbg-force");
+            _dbgContacts = _root.Q<Label>("dbg-contacts");
+            _dbgStrain = _root.Q<Label>("dbg-strain");
+            _dbgHeat = _root.Q<Label>("dbg-heat");
+        }
+
+        private void Update()
+        {
+            if (_root == null)
+            {
+                QueryElements();
+                if (_root == null) return;
+            }
+
+            UpdateMinimalHotbar();
+            UpdatePromptAndHoldBar();
+            ApplyHudSettingsVisuals();
+
+            if (_devStatsVisible)
+            {
+                UpdateBombTelemetry();
+                UpdateDollyStatus();
+                UpdateAcousticLog();
+                UpdatePhysicsDebug();
+            }
+        }
+
+        private void UpdateMinimalHotbar()
+        {
+            if (_hotbarRoot == null) return;
+            if (boundInventory == null) boundInventory = FindAnyObjectByType<PlayerInventory>();
+
+            bool empty = boundInventory == null || boundInventory.IsEmpty;
+            float idleAge = boundInventory != null ? (Time.time - boundInventory.LastActivityTime) : 99f;
+            float targetOpacity = empty
+                ? (idleAge < 2.2f ? 0.58f : 0.24f)
+                : (idleAge < 3.0f ? 0.92f : 0.62f);
+            _hotbarRoot.style.opacity = Mathf.Lerp(_hotbarRoot.resolvedStyle.opacity, targetOpacity, Time.deltaTime * 6f);
+
+            int active = boundInventory != null ? boundInventory.ActiveSlot : 0;
+            for (int i = 0; i < 4; i++)
+            {
+                if (_slotBoxes[i] != null)
+                {
+                    if (i == active) _slotBoxes[i].AddToClassList("hotbar-slot-active");
+                    else _slotBoxes[i].RemoveFromClassList("hotbar-slot-active");
+                }
+
+                if (_slotCodes[i] != null)
+                {
+                    WorldItemPickup item = boundInventory != null ? boundInventory.GetSlot(i) : null;
+                    if (item == null) _slotCodes[i].text = string.Empty;
+                    else _slotCodes[i].text = item.Kind == WorldItemKind.Canteen && item.Charges == 0 ? "EMP" : item.SlotCode;
+                }
+            }
+        }
+
+        private void ApplyHudSettingsVisuals()
+        {
+            SettingsData sd = SettingsManager.Instance.Current;
+            if (_centerReticle != null)
+            {
+                if (sd.crosshairStyle == KlaxonCrosshairStyle.Off)
+                {
+                    _centerReticle.AddToClassList("hidden");
+                }
+                else
+                {
+                    _centerReticle.RemoveFromClassList("hidden");
+                    _centerReticle.style.opacity = Mathf.Clamp01(sd.crosshairOpacity);
+                    float sz = sd.crosshairStyle == KlaxonCrosshairStyle.Dot ? 4f : 8f;
+                    _centerReticle.style.width = sz;
+                    _centerReticle.style.height = sz;
+                    _centerReticle.style.marginLeft = -sz * 0.5f;
+                    _centerReticle.style.marginTop = -sz * 0.5f;
+                }
+            }
+        }
+
+        private void UpdatePromptAndHoldBar()
+        {
+            if (_promptGroup == null) return;
+            if (string.IsNullOrEmpty(_currentPrompt))
+            {
+                _promptGroup.AddToClassList("hidden");
+            }
+            else
+            {
+                _promptGroup.RemoveFromClassList("hidden");
+                if (_promptBanner != null) _promptBanner.text = _currentPrompt;
+            }
+
+            if (_refillBarTrack != null && _refillBarFill != null)
+            {
+                if (_currentHoldProgress > 0.005f)
+                {
+                    _refillBarTrack.RemoveFromClassList("hidden");
+                    _refillBarFill.style.width = Length.Percent(_currentHoldProgress * 100f);
+                }
+                else
+                {
+                    _refillBarTrack.AddToClassList("hidden");
+                }
+            }
+        }
+
+        private void UpdatePhysicsDebug()
+        {
+            if (boundDolly == null) return;
+            if (_dbgKinematic != null) _dbgKinematic.text = $"isKinematic: {boundDolly.IsKinematic}";
+            if (_dbgVelocity != null)
+            {
+                Vector3 v = boundDolly.CurrentVelocity;
+                _dbgVelocity.text = $"vel: ({v.x:0.00}, {v.y:0.00}, {v.z:0.00}) | {v.magnitude:0.00} m/s";
+            }
+
+            if (_dbgHands != null) _dbgHands.text = $"activeHands: {boundDolly.ActiveGripCount} / 4";
+            if (_dbgForce != null) _dbgForce.text = $"maxForce: {boundDolly.LastMaxHandleForceN:0} N";
+            if (_dbgContacts != null) _dbgContacts.text = $"contacts: {boundDolly.GroundContactCount} / 4";
+            if (_dbgStrain != null) _dbgStrain.text = $"grip: {_currentGripStateLabel} | strain: {boundDolly.CurrentStrain01 * 100f:0}%";
+            if (_dbgHeat != null) _dbgHeat.text = $"heat: {boundDolly.HeatPct:0.0}% | pitch: {boundDolly.WheelRattlePitch:0.00}x";
+        }
+
+        private void UpdateBombTelemetry()
+        {
+            if (boundDolly == null) return;
+            if (_heatValue != null) _heatValue.text = $"{boundDolly.HeatPct:0.0}%";
+            if (_heatBarFill != null) _heatBarFill.style.width = Length.Percent(Mathf.Clamp(boundDolly.HeatPct, 0f, 100f));
+            if (_integrityValue != null) _integrityValue.text = $"{boundDolly.IntegrityHp:0} HP";
+            if (_integrityBarFill != null) _integrityBarFill.style.width = Length.Percent(Mathf.Clamp(boundDolly.IntegrityHp, 0f, 100f));
+            if (_tierBadge != null) _tierBadge.text = boundDolly.Tier.ToString().ToUpperInvariant();
+            if (_runawayTimer != null)
+            {
+                if (boundDolly.State == DollyState.Runaway)
+                {
+                    _runawayTimer.RemoveFromClassList("hidden");
+                    _runawayTimer.text = $"FUSE: {boundDolly.RunawayFuseRemainingSec:0.00}s";
+                }
+                else
+                {
+                    _runawayTimer.AddToClassList("hidden");
+                }
+            }
+        }
+
+        private void UpdateDollyStatus()
+        {
+            if (boundDolly == null) return;
+            if (_dollyStateValue != null) _dollyStateValue.text = $"STATE: {boundDolly.State}";
+            if (_gripsValue != null) _gripsValue.text = $"GRIPS: {boundDolly.ActiveGripCount}/4";
+            if (_speedValue != null) _speedValue.text = $"SPEED: {boundDolly.CurrentSpeedMps:0.00} m/s";
+            if (_tiltDropsValue != null) _tiltDropsValue.text = $"TILT: {boundDolly.CurrentTiltDeg:0.0}° | DROPS: {boundDolly.DropCount}";
+            if (_surfaceValue != null) _surfaceValue.text = boundDolly.IsOnWetSurface ? "WET" : "DRY";
+
+            DollyHandleAnchor[] handles = boundDolly.Handles;
+            for (int i = 0; i < _handlePips.Length; i++)
+            {
+                Label pip = _handlePips[i];
+                if (pip == null) continue;
+                pip.RemoveFromClassList("grip-pip-player");
+                pip.RemoveFromClassList("grip-pip-sim");
+                if (handles != null && i < handles.Length && handles[i] != null && handles[i].IsOccupied)
+                {
+                    pip.AddToClassList(handles[i].IsSimulated ? "grip-pip-sim" : "grip-pip-player");
+                }
+            }
+        }
+
+        private void UpdateAcousticLog()
+        {
+            int idx = 0;
+            foreach (string line in _acousticHistory)
+            {
+                if (idx < _acousticLines.Length && _acousticLines[idx] != null) _acousticLines[idx].text = line;
+                idx++;
+            }
+
+            for (; idx < _acousticLines.Length; idx++)
+            {
+                if (_acousticLines[idx] != null) _acousticLines[idx].text = "—";
+            }
+        }
+    }
+}

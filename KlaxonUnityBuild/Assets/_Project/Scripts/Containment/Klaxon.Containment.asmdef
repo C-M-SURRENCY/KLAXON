@@ -1,0 +1,22 @@
+{
+    "name": "Klaxon.Containment",
+    "rootNamespace": "Klaxon.Containment",
+    "references": [
+        "Klaxon.Core",
+        "Klaxon.Data",
+        "Klaxon.Acoustics",
+        "Klaxon.Networking",
+        "Klaxon.BombDolly",
+        "Klaxon.Voice",
+        "FishNet.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,97 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Styles/KlaxonTheme.uss" />
+    <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
+        <!-- Very subtle EOD Helmet Visor silhouette edges (never obstructs sightlines) -->
+        <ui:VisualElement class="visor-edge-top" picking-mode="Ignore" />
+        <ui:VisualElement class="visor-edge-bottom" picking-mode="Ignore" />
+        <ui:VisualElement class="visor-corner-tl" picking-mode="Ignore" />
+        <ui:VisualElement class="visor-corner-tr" picking-mode="Ignore" />
+        <ui:VisualElement class="visor-corner-bl" picking-mode="Ignore" />
+        <ui:VisualElement class="visor-corner-br" picking-mode="Ignore" />
+
+        <!-- Dev-Only Telemetry & Physics Debug (STRICTLY hidden during normal play; F3 toggles!) -->
+        <ui:VisualElement name="dev-debug-group" class="dev-debug-group hidden" picking-mode="Ignore">
+            <ui:VisualElement class="row-between" picking-mode="Ignore">
+                <ui:VisualElement class="panel" picking-mode="Ignore">
+                    <ui:Label text="DEV TELEMETRY [F3 HIDE]" class="panel-title" picking-mode="Ignore" />
+                    <ui:VisualElement class="metric-row" picking-mode="Ignore">
+                        <ui:Label text="HEAT" class="metric-label" picking-mode="Ignore" />
+                        <ui:Label name="heat-value" text="15.0%" class="metric-value" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="bar-track" picking-mode="Ignore">
+                        <ui:VisualElement name="heat-bar-fill" class="bar-fill-heat" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="metric-row" picking-mode="Ignore">
+                        <ui:Label text="INTEGRITY" class="metric-label" picking-mode="Ignore" />
+                        <ui:Label name="integrity-value" text="100 HP" class="metric-value" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="bar-track" picking-mode="Ignore">
+                        <ui:VisualElement name="integrity-bar-fill" class="bar-fill-integrity" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="tier-badge" text="TIER 0" class="tier-badge" picking-mode="Ignore" />
+                    <ui:Label name="runaway-timer" text="" class="metric-value hidden" picking-mode="Ignore" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="physics-debug-panel" picking-mode="Ignore">
+                    <ui:Label text="PHYSICS &amp; STATE [F3]" class="physics-debug-title" picking-mode="Ignore" />
+                    <ui:Label name="dbg-kinematic" text="isKinematic: false" class="physics-debug-line" picking-mode="Ignore" />
+                    <ui:Label name="dbg-velocity" text="vel: 0.00 m/s" class="physics-debug-line" picking-mode="Ignore" />
+                    <ui:Label name="dbg-hands" text="hands: 0 / 4" class="physics-debug-line" picking-mode="Ignore" />
+                    <ui:Label name="dbg-force" text="force: 0 N" class="physics-debug-line" picking-mode="Ignore" />
+                    <ui:Label name="dbg-contacts" text="contacts: 0 / 4" class="physics-debug-line" picking-mode="Ignore" />
+                    <ui:Label name="dbg-strain" text="gripState: FREE" class="physics-debug-line" picking-mode="Ignore" />
+                    <ui:Label name="dbg-heat" text="heat: 15.0%" class="physics-debug-line" picking-mode="Ignore" />
+                    <ui:Label name="dolly-state-value" text="IDLE" class="physics-debug-line" picking-mode="Ignore" />
+                    <ui:Label name="grips-value" text="0 / 4" class="physics-debug-line" picking-mode="Ignore" />
+                    <ui:Label name="speed-value" text="0.00 m/s" class="physics-debug-line" picking-mode="Ignore" />
+                    <ui:Label name="tilt-drops-value" text="0° / 0" class="physics-debug-line" picking-mode="Ignore" />
+                    <ui:Label name="surface-value" text="DRY" class="physics-debug-line" picking-mode="Ignore" />
+                    <ui:VisualElement class="pip-row" picking-mode="Ignore">
+                        <ui:Label name="pip-fl" text="FL" class="grip-pip" picking-mode="Ignore" />
+                        <ui:Label name="pip-fr" text="FR" class="grip-pip" picking-mode="Ignore" />
+                        <ui:Label name="pip-rl" text="RL" class="grip-pip" picking-mode="Ignore" />
+                        <ui:Label name="pip-rr" text="RR" class="grip-pip" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="dev-acoustic-panel" picking-mode="Ignore">
+                <ui:Label name="acoustic-0" text="—" class="acoustic-line" picking-mode="Ignore" />
+                <ui:Label name="acoustic-1" text="—" class="acoustic-line" picking-mode="Ignore" />
+                <ui:Label name="acoustic-2" text="—" class="acoustic-line" picking-mode="Ignore" />
+                <ui:Label name="acoustic-3" text="—" class="acoustic-line" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Minimal Centered Dot Crosshair -->
+        <ui:VisualElement name="center-reticle" class="center-reticle" picking-mode="Ignore" />
+
+        <!-- Single-Line World-Target Prompt + Thin Hold Bar (hidden when not looking at interactable) -->
+        <ui:VisualElement name="prompt-group" class="prompt-group hidden" picking-mode="Ignore">
+            <ui:Label name="prompt-banner" text="" class="prompt-banner-clean" picking-mode="Ignore" />
+            <ui:VisualElement name="refill-bar-track" class="hold-bar-track hidden" picking-mode="Ignore">
+                <ui:VisualElement name="refill-bar-fill" class="bar-fill-refill" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Lethal Company-style Minimal Bottom 4-Slot Hand Bar (fades gently when empty/unused) -->
+        <ui:VisualElement name="hotbar-root" class="hotbar-root" picking-mode="Ignore">
+            <ui:VisualElement name="slot-0" class="hotbar-slot hotbar-slot-active" picking-mode="Ignore">
+                <ui:Label text="1" class="hotbar-num" picking-mode="Ignore" />
+                <ui:Label name="slot-code-0" text="" class="hotbar-code" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slot-1" class="hotbar-slot" picking-mode="Ignore">
+                <ui:Label text="2" class="hotbar-num" picking-mode="Ignore" />
+                <ui:Label name="slot-code-1" text="" class="hotbar-code" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slot-2" class="hotbar-slot" picking-mode="Ignore">
+                <ui:Label text="3" class="hotbar-num" picking-mode="Ignore" />
+                <ui:Label name="slot-code-2" text="" class="hotbar-code" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slot-3" class="hotbar-slot" picking-mode="Ignore">
+                <ui:Label text="4" class="hotbar-num" picking-mode="Ignore" />
+                <ui:Label name="slot-code-3" text="" class="hotbar-code" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

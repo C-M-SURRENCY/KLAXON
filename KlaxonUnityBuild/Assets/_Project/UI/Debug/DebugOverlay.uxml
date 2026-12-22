@@ -1,0 +1,40 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="DebugOverlay.uss" />
+    <ui:VisualElement name="debug-panel" class="debug-root hidden">
+        <ui:Label text="DEBUG_CHEATS — PHASE 1 HARNESS [F1]" class="debug-title" />
+        <ui:Label name="debug-summary" text="Sim Hands: 0 | Cursor Unlocked" class="debug-status" />
+
+        <ui:Label text="SIMULATED TEAMMATE HANDS [F2 CYCLES]" class="debug-section-label" />
+        <ui:VisualElement class="debug-row">
+            <ui:Button name="btn-sim-0" text="0 Sim" class="debug-btn" />
+            <ui:Button name="btn-sim-1" text="1 Sim" class="debug-btn" />
+            <ui:Button name="btn-sim-2" text="2 Sim" class="debug-btn" />
+            <ui:Button name="btn-sim-3" text="3 Sim" class="debug-btn" />
+        </ui:VisualElement>
+
+        <ui:Label text="SET BOMB HEAT [F3 CYCLES]" class="debug-section-label" />
+        <ui:VisualElement class="debug-row">
+            <ui:Button name="btn-heat-0" text="0%" class="debug-btn" />
+            <ui:Button name="btn-heat-40" text="40%" class="debug-btn" />
+            <ui:Button name="btn-heat-75" text="75%" class="debug-btn" />
+            <ui:Button name="btn-heat-98" text="98%" class="debug-btn debug-btn-danger" />
+        </ui:VisualElement>
+
+        <ui:Label text="IMPULSES &amp; HAZARDS [F4 SCRAPE / F5 DROP]" class="debug-section-label" />
+        <ui:VisualElement class="debug-row">
+            <ui:Button name="btn-scrape" text="Wall Scrape (+8%)" class="debug-btn" />
+            <ui:Button name="btn-drop" text="Drop (+15%)" class="debug-btn debug-btn-danger" />
+        </ui:VisualElement>
+
+        <ui:Label text="CANTEEN &amp; SURFACE" class="debug-section-label" />
+        <ui:VisualElement class="debug-row">
+            <ui:Button name="btn-pour" text="Pour Canteen" class="debug-btn" />
+            <ui:Button name="btn-refill" text="Refill Canteen" class="debug-btn" />
+            <ui:Button name="btn-wet" text="Toggle Wet" class="debug-btn" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="debug-row">
+            <ui:Button name="btn-reset" text="Reset Dolly" class="debug-btn" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

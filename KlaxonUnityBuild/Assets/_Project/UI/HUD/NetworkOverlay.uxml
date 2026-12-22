@@ -1,0 +1,33 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="NetworkOverlay.uss" />
+    <ui:VisualElement name="net-overlay-root" class="net-overlay-root">
+        <ui:Label text="KLAXON NETCODE — PHASE 2" class="net-title" />
+        <ui:Label name="net-role" text="ROLE: OFFLINE | TRANSPORT: Tugboat (UDP)" class="net-line" />
+        <ui:Label name="net-ping" text="PING: 0 ms | CLIENTS: 0" class="net-line" />
+        <ui:Label name="net-heat" text="BOMB HEAT: 15.0% | STATE: IDLE" class="net-line" />
+        <ui:Label name="net-status" text="STATUS: Offline" class="net-line" />
+
+        <ui:VisualElement class="net-pip-row">
+            <ui:Label name="net-pip-fl" text="FL" class="net-pip" />
+            <ui:Label name="net-pip-fr" text="FR" class="net-pip" />
+            <ui:Label name="net-pip-rl" text="RL" class="net-pip" />
+            <ui:Label name="net-pip-rr" text="RR" class="net-pip" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="net-btn-row">
+            <ui:Button name="btn-host-local" text="Host Local" class="net-btn" />
+            <ui:Button name="btn-join-local" text="Join Local" class="net-btn" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="net-btn-row">
+            <ui:Button name="btn-host-steam" text="Host Steam Lobby" class="net-btn" />
+            <ui:Button name="btn-invite-steam" text="Invite" class="net-btn" />
+        </ui:VisualElement>
+
+        <ui:VisualElement class="net-btn-row">
+            <ui:Button name="btn-disconnect" text="Disconnect" class="net-btn net-btn-danger" />
+        </ui:VisualElement>
+
+        <ui:Label text="WASD Move | Hold RMB Look | E Grip/Release | Q Steam Cloud" class="net-line" />
+    </ui:VisualElement>
+</ui:UXML>

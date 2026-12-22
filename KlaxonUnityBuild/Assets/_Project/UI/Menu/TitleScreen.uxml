@@ -1,0 +1,49 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="TitleScreen.uss" />
+    <ui:VisualElement name="title-root" class="title-root">
+        <ui:VisualElement class="title-left">
+            <ui:Label text="SECTOR 01 — CONTAINMENT PROTOCOL" class="title-classification" />
+            <ui:Label text="KLAXON" class="title-logo" />
+            <ui:Label text="4-CREW MUNITIONS EXTRACTION / BUNKER OPS" class="title-subtitle" />
+            <ui:VisualElement class="title-divider" />
+
+            <ui:Button name="btn-solo" text="PLAY SOLO (GREYBOX ARENA)" class="menu-btn menu-btn-primary" />
+            <ui:Button name="btn-host-local" text="HOST LOCAL (TUGBOAT UDP)" class="menu-btn" />
+            <ui:Button name="btn-join-local" text="JOIN LOCAL (127.0.0.1)" class="menu-btn" />
+            <ui:Button name="btn-host-steam" text="HOST STEAM LOBBY" class="menu-btn" />
+            <ui:Button name="btn-join-steam" text="JOIN STEAM LOBBY" class="menu-btn" />
+            <ui:TextField name="input-lobby-id" label="Steam Lobby ID" value="" class="lobby-input" />
+            <ui:Button name="btn-daily-seed" text="DAILY SEED CONTRACT" class="menu-btn" />
+            <ui:Button name="btn-settings" text="SETTINGS" class="menu-btn" />
+            <ui:Button name="btn-quit" text="QUIT" class="menu-btn menu-btn-quit" />
+
+            <ui:Label name="title-status" text="STATUS: STANDBY" class="title-status" />
+            <ui:Label name="title-daily-seed" text="" class="title-status" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="settings-panel" class="settings-panel hidden">
+            <ui:Label text="OPERATOR SETTINGS" class="settings-title" />
+
+            <ui:Label text="MOUSE SENSITIVITY" class="settings-label" />
+            <ui:Slider name="slider-sens" low-value="0.04" high-value="0.40" value="0.14" />
+
+            <ui:Label text="MASTER VOLUME" class="settings-label" />
+            <ui:Slider name="slider-master" low-value="0.0" high-value="1.0" value="0.85" />
+
+            <ui:Label text="SFX VOLUME" class="settings-label" />
+            <ui:Slider name="slider-sfx" low-value="0.0" high-value="1.0" value="0.85" />
+
+            <ui:Label text="SIREN VOLUME" class="settings-label" />
+            <ui:Slider name="slider-siren" low-value="0.0" high-value="1.0" value="0.80" />
+
+            <ui:Label text="VOICE (VOIP) VOLUME" class="settings-label" />
+            <ui:Slider name="slider-voice" low-value="0.0" high-value="1.0" value="0.90" />
+
+            <ui:Label text="OPTIONAL FILM GRAIN (0% - 10%)" class="settings-label" />
+            <ui:Toggle name="toggle-grain" label="Enable Film Grain" value="false" />
+            <ui:Slider name="slider-grain" low-value="0.0" high-value="0.10" value="0.04" />
+
+            <ui:Button name="btn-settings-close" text="CLOSE SETTINGS" class="menu-btn" style="margin-top: 14px;" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

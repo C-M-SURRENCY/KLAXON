@@ -1,0 +1,35 @@
+{
+    "name": "Klaxon.Tests.PlayMode",
+    "rootNamespace": "Klaxon.Tests.PlayMode",
+    "references": [
+        "Klaxon.Core",
+        "Klaxon.Data",
+        "Klaxon.Input",
+        "Klaxon.Acoustics",
+        "Klaxon.Networking",
+        "Klaxon.Voice",
+        "Klaxon.BunkerGen",
+        "Klaxon.BombDolly",
+        "Klaxon.Items",
+        "Klaxon.Player",
+        "Klaxon.Containment",
+        "Klaxon.AI",
+        "Klaxon.Economy",
+        "Klaxon.UI",
+        "Klaxon.Debug",
+        "UnityEngine.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

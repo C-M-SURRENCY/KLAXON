@@ -1,0 +1,36 @@
+{
+    "name": "Klaxon.Editor",
+    "rootNamespace": "Klaxon.Editor",
+    "references": [
+        "Klaxon.Core",
+        "Klaxon.Data",
+        "Klaxon.Input",
+        "Klaxon.Acoustics",
+        "Klaxon.Networking",
+        "Klaxon.Voice",
+        "Klaxon.BunkerGen",
+        "Klaxon.BombDolly",
+        "Klaxon.Items",
+        "Klaxon.Player",
+        "Klaxon.Containment",
+        "Klaxon.AI",
+        "Klaxon.Economy",
+        "Klaxon.UI",
+        "Klaxon.Debug",
+        "Klaxon.Settings",
+        "Unity.InputSystem",
+        "FishNet.Runtime",
+        "FishyFacepunch"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

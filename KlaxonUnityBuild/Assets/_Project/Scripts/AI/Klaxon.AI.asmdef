@@ -1,0 +1,22 @@
+{
+    "name": "Klaxon.AI",
+    "rootNamespace": "Klaxon.AI",
+    "references": [
+        "Klaxon.Core",
+        "Klaxon.Data",
+        "Klaxon.Acoustics",
+        "Klaxon.Networking",
+        "Klaxon.Voice",
+        "Klaxon.Player",
+        "Klaxon.BombDolly"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

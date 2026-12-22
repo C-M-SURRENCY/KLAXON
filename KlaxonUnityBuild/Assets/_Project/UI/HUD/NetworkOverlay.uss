@@ -1,0 +1,75 @@
+.net-overlay-root {
+    -unity-text-generator: standard;
+    position: absolute;
+    left: 16px;
+    top: 16px;
+    width: 320px;
+    background-color: rgba(14, 18, 20, 0.90);
+    border-width: 1px;
+    border-color: rgba(214, 178, 92, 0.70);
+    padding: 10px 12px;
+}
+
+.net-title {
+    color: rgb(224, 186, 98);
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+}
+
+.net-line {
+    color: rgb(224, 232, 228);
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+.net-btn-row {
+    flex-direction: row;
+    margin-top: 6px;
+}
+
+.net-btn {
+    flex-grow: 1;
+    margin-right: 4px;
+    height: 26px;
+    background-color: rgb(42, 48, 46);
+    border-width: 1px;
+    border-color: rgba(186, 152, 74, 0.65);
+    color: rgb(240, 244, 236);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.net-btn:hover {
+    background-color: rgb(72, 80, 76);
+}
+
+.net-btn-danger {
+    background-color: rgb(104, 34, 30);
+    border-color: rgb(214, 84, 72);
+}
+
+.net-pip-row {
+    flex-direction: row;
+    margin-top: 6px;
+}
+
+.net-pip {
+    width: 48px;
+    height: 20px;
+    margin-right: 4px;
+    background-color: rgba(34, 38, 36, 0.9);
+    border-width: 1px;
+    border-color: rgba(130, 140, 134, 0.65);
+    color: rgb(156, 164, 158);
+    font-size: 10px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.net-pip-active {
+    background-color: rgba(46, 174, 210, 0.92);
+    border-color: rgb(146, 232, 255);
+    color: rgb(12, 20, 24);
+}

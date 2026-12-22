@@ -1,0 +1,308 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="SettingsScreen.uss" />
+    <ui:VisualElement name="settings-backdrop" class="settings-backdrop hidden">
+        <ui:VisualElement class="settings-shell">
+            <!-- Header -->
+            <ui:VisualElement class="settings-header">
+                <ui:Label text="OPERATOR SETTINGS" class="settings-heading" />
+                <ui:Label name="dirty-indicator" text="SAVED" class="dirty-badge" />
+            </ui:VisualElement>
+
+            <!-- Body: Sidebar + Scrollable Content -->
+            <ui:VisualElement class="settings-body">
+                <ui:VisualElement class="settings-sidebar">
+                    <ui:Button name="tab-display" text="DISPLAY" class="tab-btn tab-btn-active" />
+                    <ui:Button name="tab-graphics" text="GRAPHICS" class="tab-btn" />
+                    <ui:Button name="tab-audio" text="AUDIO" class="tab-btn" />
+                    <ui:Button name="tab-controls" text="CONTROLS" class="tab-btn" />
+                    <ui:Button name="tab-accessibility" text="ACCESSIBILITY" class="tab-btn" />
+                </ui:VisualElement>
+
+                <ui:ScrollView class="settings-content-scroll">
+                    <!-- DISPLAY TAB -->
+                    <ui:VisualElement name="page-display" class="tab-page">
+                        <ui:Label text="VIDEO OUTPUT" class="section-header" />
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Resolution" class="setting-label" />
+                            <ui:DropdownField name="dd-resolution" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Refresh Rate" class="setting-label" />
+                            <ui:DropdownField name="dd-refresh" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Display Mode" class="setting-label" />
+                            <ui:DropdownField name="dd-display-mode" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="VSync" class="setting-label" />
+                            <ui:Toggle name="tg-vsync" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="row-fps-limit" class="setting-row">
+                            <ui:Label text="Frame Rate Limit" class="setting-label" />
+                            <ui:DropdownField name="dd-fps-limit" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:Label name="note-vsync" text="Frame Rate Limit is controlled by monitor refresh while VSync is ON." class="setting-note hidden" />
+
+                        <ui:Label text="CALIBRATION" class="section-header" />
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Brightness / Exposure (EV)" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-brightness" low-value="-1.5" high-value="1.5" class="setting-slider" />
+                                <ui:Label name="val-brightness" text="0.0 EV" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- GRAPHICS TAB -->
+                    <ui:VisualElement name="page-graphics" class="tab-page hidden">
+                        <ui:Label text="SCALABILITY" class="section-header" />
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Quality Preset" class="setting-label" />
+                            <ui:DropdownField name="dd-preset" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Texture Quality" class="setting-label" />
+                            <ui:DropdownField name="dd-texture" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Shadow Quality &amp; Distance" class="setting-label" />
+                            <ui:DropdownField name="dd-shadows" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Anti-Aliasing" class="setting-label" />
+                            <ui:DropdownField name="dd-aa" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Anisotropic Filtering" class="setting-label" />
+                            <ui:DropdownField name="dd-aniso" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Render Scale (Native = 100%)" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-render-scale" low-value="0.5" high-value="1.0" class="setting-slider" />
+                                <ui:Label name="val-render-scale" text="100%" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <ui:Label text="CAMERA &amp; POST-PROCESSING" class="section-header" />
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Field of View (FOV)" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-fov" low-value="70" high-value="110" class="setting-slider" />
+                                <ui:Label name="val-fov" text="85°" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Film Grain (0% – 10%)" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-grain" low-value="0.0" high-value="0.10" class="setting-slider" />
+                                <ui:Label name="val-grain" text="5%" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Ambient Occlusion / Distance Fog" class="setting-label" />
+                            <ui:Toggle name="tg-ao-fog" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Motion Blur" class="setting-label" />
+                            <ui:Toggle name="tg-motion-blur" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Chromatic Aberration" class="setting-label" />
+                            <ui:Toggle name="tg-chroma" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Vignette" class="setting-label" />
+                            <ui:Toggle name="tg-vignette" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- AUDIO TAB -->
+                    <ui:VisualElement name="page-audio" class="tab-page hidden">
+                        <ui:Label text="MIXER LEVELS (LOGARITHMIC dB)" class="section-header" />
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Master Volume" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-master" low-value="0" high-value="1" class="setting-slider" />
+                                <ui:Label name="val-master" text="85%" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="SFX Volume" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-sfx" low-value="0" high-value="1" class="setting-slider" />
+                                <ui:Label name="val-sfx" text="85%" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Ambient Volume" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-ambient" low-value="0" high-value="1" class="setting-slider" />
+                                <ui:Label name="val-ambient" text="75%" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Siren (KLAXON Alarm)" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-siren" low-value="0" high-value="1" class="setting-slider" />
+                                <ui:Label name="val-siren" text="80%" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Voice / VOIP" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-voice" low-value="0" high-value="1" class="setting-slider" />
+                                <ui:Label name="val-voice" text="90%" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="UI Volume" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-ui" low-value="0" high-value="1" class="setting-slider" />
+                                <ui:Label name="val-ui" text="80%" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <ui:Label text="VOICE &amp; SUBTITLES" class="section-header" />
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Mute When Unfocused" class="setting-label" />
+                            <ui:Toggle name="tg-mute-unfocused" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Voice Mode" class="setting-label" />
+                            <ui:DropdownField name="dd-voice-mode" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Mic Input Gain (0% – 200%)" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-mic-gain" low-value="0" high-value="2" class="setting-slider" />
+                                <ui:Label name="val-mic-gain" text="100%" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Subtitles" class="setting-label" />
+                            <ui:Toggle name="tg-subtitles" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Subtitle Size" class="setting-label" />
+                            <ui:DropdownField name="dd-sub-size" class="setting-dropdown" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- CONTROLS TAB -->
+                    <ui:VisualElement name="page-controls" class="tab-page hidden">
+                        <ui:Label text="LOOK &amp; FEEL" class="section-header" />
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Link Sensitivity X / Y" class="setting-label" />
+                            <ui:Toggle name="tg-link-sens" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Mouse Sensitivity X" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-sens-x" low-value="0.1" high-value="5.0" class="setting-slider" />
+                                <ui:Label name="val-sens-x" text="1.00" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Mouse Sensitivity Y" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-sens-y" low-value="0.1" high-value="5.0" class="setting-slider" />
+                                <ui:Label name="val-sens-y" text="1.00" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Invert Y Axis" class="setting-label" />
+                            <ui:Toggle name="tg-invert-y" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Handle Grip Mode" class="setting-label" />
+                            <ui:DropdownField name="dd-grip-mode" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Crouch Mode" class="setting-label" />
+                            <ui:DropdownField name="dd-crouch-mode" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Sprint Mode" class="setting-label" />
+                            <ui:DropdownField name="dd-sprint-mode" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Head-Bob / Camera Shake" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-headbob" low-value="0" high-value="1" class="setting-slider" />
+                                <ui:Label name="val-headbob" text="100%" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Crosshair Style" class="setting-label" />
+                            <ui:DropdownField name="dd-crosshair-style" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Crosshair Opacity" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-crosshair-opacity" low-value="0" high-value="1" class="setting-slider" />
+                                <ui:Label name="val-crosshair-opacity" text="85%" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <ui:Label text="KEY REBINDING (ESC CANCELS)" class="section-header" />
+                        <ui:Label name="rebind-conflict" text="" class="conflict-banner hidden" />
+                        <ui:VisualElement name="rebind-container" />
+                    </ui:VisualElement>
+
+                    <!-- ACCESSIBILITY & LOCALIZATION TAB -->
+                    <ui:VisualElement name="page-accessibility" class="tab-page hidden">
+                        <ui:Label text="SAFETY &amp; READABILITY" class="section-header" />
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Reduced Flashes / Strobe Safety" class="setting-label" />
+                            <ui:Toggle name="tg-reduced-flash" />
+                        </ui:VisualElement>
+                        <ui:Label text="Softens Act 3 red klaxon strobing and tones down detonation white flash." class="setting-note" />
+
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="High-Contrast HUD" class="setting-label" />
+                            <ui:Toggle name="tg-high-contrast" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Colorblind Tape Symbols (▲ ■ ● ◆)" class="setting-label" />
+                            <ui:Toggle name="tg-colorblind-symbols" />
+                        </ui:VisualElement>
+                        <ui:Label text="Displays distinct geometric symbols alongside teammate helmet tape slots 01–04." class="setting-note" />
+
+                        <ui:Label text="LOCALIZATION" class="section-header" />
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Language" class="setting-label" />
+                            <ui:DropdownField name="dd-language" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:Label text="Hook wired to LocalizationHook — ready for human-authored string tables." class="setting-note" />
+                    </ui:VisualElement>
+                </ui:ScrollView>
+            </ui:VisualElement>
+
+            <!-- Persistent Bottom Action Bar -->
+            <ui:VisualElement class="settings-footer">
+                <ui:VisualElement class="footer-group">
+                    <ui:Button name="btn-reset-tab" text="RESET TAB" class="action-btn" />
+                    <ui:Button name="btn-revert" text="REVERT" class="action-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="footer-group">
+                    <ui:Button name="btn-apply" text="APPLY" class="action-btn action-btn-apply" />
+                    <ui:Button name="btn-back" text="BACK" class="action-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 15-Second Display Revert Safety Modal -->
+        <ui:VisualElement name="revert-modal" class="revert-modal hidden">
+            <ui:VisualElement class="revert-card">
+                <ui:Label text="KEEP DISPLAY CHANGES?" class="revert-title" />
+                <ui:Label name="revert-countdown" text="Reverting automatically in 15 seconds..." class="revert-body" />
+                <ui:VisualElement class="footer-group">
+                    <ui:Button name="btn-keep-display" text="KEEP CHANGES" class="action-btn action-btn-apply" />
+                    <ui:Button name="btn-revert-display" text="REVERT NOW" class="action-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73592b47ce6e2472c8d64101d304afa7, type: 3}
+  m_Name: BombDollyConfig
+  m_EditorClassIdentifier: Klaxon.Data::Klaxon.Data.BombDollyConfigSO
+  massKg: 380
+  centerOfMassOffset: {x: 0, y: -0.38, z: 0}
+  linearAirDamping: 0.14
+  angularAirDamping: 1.95
+  pitchDipTorquePerMps2: 210
+  suspensionRestLengthM: 0.26
+  wheelRadiusM: 0.16
+  suspensionSpringK: 11500
+  suspensionDamperC: 1480
+  maxSuspensionForceN: 6200
+  wheelMountLocalPositions:
+  - {x: -0.48, y: 0.3, z: 0.82}
+  - {x: 0.48, y: 0.3, z: 0.82}
+  - {x: -0.48, y: 0.3, z: -0.82}
+  - {x: 0.48, y: 0.3, z: -0.82}
+  rollingFrictionCoeff: 0.58
+  brakeSlideFactor: 0.28
+  fourGripBrakeMult: 1.75
+  lateralGripCoeff: 5.2
+  lateralSlideThresholdMps: 1.3
+  lateralSlideGripMult: 0.24
+  puddleLateralFrictionMult: 0.55
+  handleSpringK: 1950
+  handleDamperC: 420
+  handleMaxForceN: 2200
+  handleBreakDistM: 2.15
+  soloMaxSpeedMps: 0.8
+  twoGripMaxSpeedMps: 1.55
+  threeGripMaxSpeedMps: 2.55
+  fourGripMaxSpeedMps: 3.9
+  soloForceMult: 0.36
+  twoGripForceMult: 0.62
+  threeGripForceMult: 0.9
+  fourGripForceMult: 1.32
+  gripStandoffDistM: 0.9
+  gripMinStandoffM: 0.74
+  gripMaxStandoffM: 1.12
+  gripLateralLimitM: 0.56
+  gripLookSensitivityMult: 0.42
+  gripStrafeSpeedMult: 0.52
+  gripStrainLeadM: 0.58
+  releaseClearanceMarginM: 0.14
+  releasePushOutSpeedMps: 4.5
+  soloCameraDropM: 0.085
+  soloCameraBobAmpM: 0.032
+  soloCameraBobFreqHz: 1.9
+  strainArmDropM: 0.045
+  cameraRollSwayDeg: 2.8
+  cameraTurnLagDeg: 1.4
+  soloOffAxisPullTorqueNm: 240
+  rhythmicWobbleTorqueNm: 210
+  wobbleFrequencyHz: 2.1
+  uprightSpringNm: 1650
+  uprightDamperNm: 310
+  casingSwayMaxDeg: 9
+  casingSwaySpringK: 28
+  casingSwayDamperC: 3.8
+  cradleClunkAngleDeg: 4.2
+  cradleClunkCooldownSec: 0.48
+  sectorPassiveHeatScale: 0.85
+  wallScrapeMinSpeedMps: 0.45
+  wallScrapeCooldownSec: 1.25
+  wallScrapeHeatPenalty: 8
+  wallScrapeIntegrityDamage: 12
+  dropTiltDeg: 35
+  dropCooldownSec: 2
+  dropHeatPenalty: 15
+  dropIntegrityDamage: 25
+  cameraShakeIntensity: 0.16
+  cameraShakeDurationSec: 0.28
+  wheelRattleBasePitch: 0.6
+  wheelRattleMaxPitch: 1.55
+  rumbleBaseVolume: 0.06
+  rumbleMaxVolume: 0.5
+  sharpTurnStrainThreshold: 0.85

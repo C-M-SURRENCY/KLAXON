@@ -1,0 +1,28 @@
+{
+    "name": "Klaxon.Tests.EditMode",
+    "rootNamespace": "Klaxon.Tests.EditMode",
+    "references": [
+        "Klaxon.Core",
+        "Klaxon.Data",
+        "Klaxon.BunkerGen",
+        "Klaxon.Acoustics",
+        "Klaxon.Economy",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

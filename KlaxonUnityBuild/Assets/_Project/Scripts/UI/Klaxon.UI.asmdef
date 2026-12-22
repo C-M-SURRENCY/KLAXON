@@ -1,0 +1,28 @@
+{
+    "name": "Klaxon.UI",
+    "rootNamespace": "Klaxon.UI",
+    "references": [
+        "Klaxon.Core",
+        "Klaxon.Data",
+        "Klaxon.Input",
+        "Klaxon.Networking",
+        "Klaxon.Voice",
+        "Klaxon.BombDolly",
+        "Klaxon.Items",
+        "Klaxon.Economy",
+        "Klaxon.Containment",
+        "Klaxon.Player",
+        "Klaxon.Settings",
+        "Unity.InputSystem",
+        "FishNet.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

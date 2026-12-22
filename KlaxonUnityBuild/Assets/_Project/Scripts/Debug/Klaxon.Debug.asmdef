@@ -1,0 +1,29 @@
+{
+    "name": "Klaxon.Debug",
+    "rootNamespace": "Klaxon.DebugTools",
+    "references": [
+        "Klaxon.Core",
+        "Klaxon.Data",
+        "Klaxon.Input",
+        "Klaxon.Acoustics",
+        "Klaxon.Networking",
+        "Klaxon.Voice",
+        "Klaxon.BunkerGen",
+        "Klaxon.BombDolly",
+        "Klaxon.Items",
+        "Klaxon.Player",
+        "Klaxon.Containment",
+        "Klaxon.AI",
+        "Klaxon.Economy",
+        "Klaxon.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

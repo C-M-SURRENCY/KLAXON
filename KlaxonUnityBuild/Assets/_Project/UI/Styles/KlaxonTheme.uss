@@ -1,0 +1,365 @@
+/* KLAXON — Brutalist Soviet Industrial UI Toolkit Theme */
+
+.hud-root {
+    -unity-text-generator: standard;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    padding: 16px;
+    justify-content: space-between;
+}
+
+.row-between {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.row-bottom {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.panel {
+    background-color: rgba(18, 22, 20, 0.86);
+    border-width: 1px;
+    border-color: rgba(186, 152, 74, 0.6);
+    padding: 12px 14px;
+    min-width: 280px;
+}
+
+.panel-title {
+    color: rgb(224, 186, 98);
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+}
+
+.metric-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 5px;
+}
+
+.metric-label {
+    color: rgb(186, 194, 186);
+    font-size: 12px;
+}
+
+.metric-value {
+    color: rgb(242, 246, 238);
+    font-size: 14px;
+    -unity-font-style: bold;
+}
+
+.bar-track {
+    height: 10px;
+    background-color: rgba(42, 48, 44, 0.95);
+    border-width: 1px;
+    border-color: rgba(110, 118, 112, 0.6);
+    margin-top: 3px;
+    margin-bottom: 4px;
+}
+
+.bar-fill-heat {
+    height: 100%;
+    width: 15%;
+    background-color: rgb(219, 148, 42);
+}
+
+.bar-fill-integrity {
+    height: 100%;
+    width: 100%;
+    background-color: rgb(72, 188, 98);
+}
+
+.bar-fill-refill {
+    height: 100%;
+    width: 0%;
+    background-color: rgb(76, 184, 214);
+}
+
+.tier-badge {
+    margin-top: 6px;
+    padding: 3px 6px;
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    background-color: rgba(44, 118, 56, 0.85);
+    color: rgb(238, 248, 238);
+}
+
+.tier-elevated {
+    background-color: rgba(196, 128, 22, 0.92);
+    color: rgb(24, 18, 10);
+}
+
+.tier-critical {
+    background-color: rgba(196, 42, 34, 0.92);
+    color: rgb(255, 240, 236);
+}
+
+.tier-runaway {
+    background-color: rgba(255, 28, 24, 0.96);
+    color: rgb(255, 255, 255);
+}
+
+.pip-row {
+    flex-direction: row;
+    margin-top: 6px;
+}
+
+.grip-pip {
+    width: 44px;
+    height: 20px;
+    margin-right: 4px;
+    border-width: 1px;
+    border-color: rgba(140, 148, 142, 0.65);
+    background-color: rgba(34, 38, 36, 0.9);
+    color: rgb(160, 168, 162);
+    font-size: 10px;
+    -unity-text-align: middle-center;
+    -unity-font-style: bold;
+}
+
+.grip-pip-player {
+    background-color: rgba(46, 174, 210, 0.9);
+    border-color: rgb(140, 232, 255);
+    color: rgb(12, 20, 24);
+}
+
+.grip-pip-sim {
+    background-color: rgba(224, 158, 34, 0.9);
+    border-color: rgb(255, 214, 122);
+    color: rgb(24, 18, 8);
+}
+
+.center-reticle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    margin-top: -4px;
+    border-width: 2px;
+    border-color: rgba(235, 224, 180, 0.85);
+    border-radius: 4px;
+}
+
+.prompt-banner {
+    position: absolute;
+    left: 50%;
+    top: 74%;
+    width: 480px;
+    margin-left: -240px;
+    padding: 8px 12px;
+    background-color: rgba(18, 22, 20, 0.88);
+    border-width: 1px;
+    border-color: rgba(224, 186, 98, 0.75);
+    color: rgb(246, 240, 214);
+    font-size: 14px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.controls-hint {
+    color: rgb(176, 186, 178);
+    font-size: 11px;
+    margin-top: 6px;
+}
+
+.acoustic-line {
+    color: rgb(210, 222, 210);
+    font-size: 12px;
+    margin-top: 3px;
+}
+
+.physics-debug-panel {
+    position: absolute;
+    left: 50%;
+    top: 14px;
+    width: 310px;
+    margin-left: -155px;
+    background-color: rgba(12, 16, 18, 0.90);
+    border-width: 1px;
+    border-color: rgba(96, 198, 224, 0.72);
+    padding: 8px 10px;
+}
+
+.physics-debug-title {
+    color: rgb(118, 214, 238);
+    font-size: 11px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+}
+
+.physics-debug-line {
+    color: rgb(228, 238, 240);
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+.visor-edge-top {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 22px;
+    background-color: rgba(4, 6, 5, 0.34);
+}
+
+.visor-edge-bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 20px;
+    background-color: rgba(4, 6, 5, 0.32);
+}
+
+.visor-corner-tl {
+    position: absolute;
+    left: -18px;
+    top: -18px;
+    width: 110px;
+    height: 90px;
+    border-right-width: 14px;
+    border-bottom-width: 14px;
+    border-color: rgba(4, 6, 5, 0.24);
+    border-bottom-right-radius: 90px;
+}
+
+.visor-corner-tr {
+    position: absolute;
+    right: -18px;
+    top: -18px;
+    width: 110px;
+    height: 90px;
+    border-left-width: 14px;
+    border-bottom-width: 14px;
+    border-color: rgba(4, 6, 5, 0.24);
+    border-bottom-left-radius: 90px;
+}
+
+.visor-corner-bl {
+    position: absolute;
+    left: -18px;
+    bottom: -18px;
+    width: 110px;
+    height: 90px;
+    border-right-width: 14px;
+    border-top-width: 14px;
+    border-color: rgba(4, 6, 5, 0.24);
+    border-top-right-radius: 90px;
+}
+
+.visor-corner-br {
+    position: absolute;
+    right: -18px;
+    bottom: -18px;
+    width: 110px;
+    height: 90px;
+    border-left-width: 14px;
+    border-top-width: 14px;
+    border-color: rgba(4, 6, 5, 0.24);
+    border-top-left-radius: 90px;
+}
+
+.dev-debug-group {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    top: 14px;
+    bottom: 14px;
+}
+
+.dev-acoustic-panel {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(12, 16, 14, 0.78);
+    border-width: 1px;
+    border-color: rgba(120, 142, 128, 0.45);
+    padding: 6px 10px;
+    min-width: 240px;
+}
+
+.prompt-group {
+    position: absolute;
+    left: 50%;
+    top: 56%;
+    width: 340px;
+    margin-left: -170px;
+    align-items: center;
+}
+
+.prompt-banner-clean {
+    color: rgb(242, 238, 214);
+    font-size: 13px;
+    letter-spacing: 0.6px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    padding: 2px 8px;
+}
+
+.hold-bar-track {
+    width: 136px;
+    height: 4px;
+    margin-top: 4px;
+    background-color: rgba(18, 22, 20, 0.72);
+    border-width: 1px;
+    border-color: rgba(214, 178, 86, 0.55);
+}
+
+.hotbar-root {
+    position: absolute;
+    left: 50%;
+    bottom: 22px;
+    width: 248px;
+    margin-left: -124px;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.hotbar-slot {
+    width: 56px;
+    height: 54px;
+    border-width: 1px;
+    border-color: rgba(188, 196, 184, 0.34);
+    background-color: rgba(12, 16, 14, 0.36);
+    justify-content: center;
+    align-items: center;
+}
+
+.hotbar-slot-active {
+    border-width: 2px;
+    border-color: rgba(232, 192, 92, 0.92);
+    background-color: rgba(26, 32, 28, 0.62);
+}
+
+.hotbar-num {
+    position: absolute;
+    left: 4px;
+    top: 2px;
+    font-size: 9px;
+    color: rgba(196, 204, 192, 0.58);
+}
+
+.hotbar-code {
+    color: rgb(238, 236, 218);
+    font-size: 13px;
+    letter-spacing: 1px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.hidden {
+    display: none;
+}

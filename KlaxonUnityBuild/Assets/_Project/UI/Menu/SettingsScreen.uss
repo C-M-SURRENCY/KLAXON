@@ -1,0 +1,288 @@
+/* KLAXON — AAA Brutalist Cold-War Settings System Theme */
+
+.settings-backdrop {
+    -unity-text-generator: standard;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(10, 13, 12, 0.94);
+    justify-content: center;
+    align-items: center;
+    padding: 28px;
+}
+
+.settings-shell {
+    width: 980px;
+    height: 620px;
+    max-width: 94%;
+    max-height: 92%;
+    background-color: rgba(18, 22, 20, 0.98);
+    border-width: 2px;
+    border-color: rgba(214, 166, 62, 0.72);
+    flex-direction: column;
+}
+
+.settings-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(214, 166, 62, 0.45);
+    background-color: rgba(14, 17, 15, 0.95);
+}
+
+.settings-heading {
+    color: rgb(238, 198, 102);
+    font-size: 20px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+}
+
+.dirty-badge {
+    color: rgb(248, 184, 56);
+    font-size: 11px;
+    letter-spacing: 1px;
+    -unity-font-style: bold;
+}
+
+.settings-body {
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+.settings-sidebar {
+    width: 210px;
+    background-color: rgba(14, 17, 15, 0.92);
+    border-right-width: 1px;
+    border-right-color: rgba(146, 154, 144, 0.25);
+    padding: 12px 0;
+}
+
+.tab-btn {
+    height: 42px;
+    margin-bottom: 2px;
+    padding-left: 18px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-left-width: 3px;
+    border-left-color: rgba(0, 0, 0, 0);
+    color: rgb(174, 182, 174);
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+}
+
+.tab-btn:hover {
+    background-color: rgba(42, 48, 42, 0.72);
+    color: rgb(236, 240, 228);
+}
+
+.tab-btn-active {
+    background-color: rgba(58, 52, 32, 0.85);
+    border-left-color: rgb(228, 178, 66);
+    color: rgb(248, 220, 142);
+}
+
+.settings-content-scroll {
+    flex-grow: 1;
+    padding: 16px 24px;
+}
+
+.tab-page {
+    flex-direction: column;
+}
+
+.section-header {
+    color: rgb(214, 174, 82);
+    font-size: 11px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+    margin-top: 10px;
+    margin-bottom: 6px;
+    padding-bottom: 3px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(214, 174, 82, 0.28);
+}
+
+.setting-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 32px;
+    margin-bottom: 6px;
+    padding: 2px 6px;
+}
+
+.setting-row:hover {
+    background-color: rgba(46, 52, 46, 0.35);
+}
+
+.setting-label {
+    color: rgb(214, 222, 214);
+    font-size: 12px;
+    width: 260px;
+}
+
+.setting-control-wrap {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    justify-content: flex-end;
+}
+
+.setting-slider {
+    width: 230px;
+    margin-right: 10px;
+}
+
+.setting-dropdown {
+    width: 240px;
+}
+
+.setting-value-text {
+    width: 68px;
+    color: rgb(238, 206, 126);
+    font-size: 12px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+}
+
+.setting-note {
+    color: rgb(164, 174, 164);
+    font-size: 10px;
+    margin-left: 8px;
+    margin-bottom: 6px;
+}
+
+.conflict-banner {
+    background-color: rgba(132, 36, 28, 0.92);
+    border-width: 1px;
+    border-color: rgb(236, 98, 84);
+    color: rgb(255, 240, 236);
+    font-size: 11px;
+    padding: 6px 10px;
+    margin-bottom: 8px;
+}
+
+.rebind-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    height: 32px;
+    margin-bottom: 4px;
+    padding: 2px 6px;
+    background-color: rgba(24, 28, 26, 0.72);
+    border-width: 1px;
+    border-color: rgba(120, 128, 120, 0.28);
+}
+
+.rebind-btn {
+    width: 165px;
+    height: 24px;
+    margin-right: 6px;
+    background-color: rgb(38, 44, 40);
+    border-width: 1px;
+    border-color: rgba(196, 162, 74, 0.55);
+    color: rgb(242, 244, 232);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.rebind-btn-listening {
+    background-color: rgb(184, 126, 22);
+    color: rgb(16, 14, 10);
+}
+
+.rebind-reset-btn {
+    width: 58px;
+    height: 24px;
+    background-color: rgb(34, 38, 36);
+    border-width: 1px;
+    border-color: rgba(140, 148, 140, 0.45);
+    color: rgb(206, 214, 206);
+    font-size: 10px;
+}
+
+.settings-footer {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    border-top-width: 1px;
+    border-top-color: rgba(214, 166, 62, 0.45);
+    background-color: rgba(14, 17, 15, 0.96);
+}
+
+.footer-group {
+    flex-direction: row;
+}
+
+.action-btn {
+    height: 32px;
+    min-width: 106px;
+    margin-left: 8px;
+    background-color: rgb(36, 42, 38);
+    border-width: 1px;
+    border-color: rgba(176, 182, 170, 0.5);
+    color: rgb(236, 240, 228);
+    font-size: 12px;
+    letter-spacing: 1px;
+    -unity-font-style: bold;
+}
+
+.action-btn:hover {
+    background-color: rgb(62, 68, 60);
+    border-color: rgb(224, 178, 72);
+}
+
+.action-btn-apply {
+    background-color: rgb(156, 110, 22);
+    border-color: rgb(238, 192, 86);
+    color: rgb(18, 14, 10);
+}
+
+.revert-modal {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(8, 10, 9, 0.85);
+    justify-content: center;
+    align-items: center;
+}
+
+.revert-card {
+    width: 440px;
+    background-color: rgba(20, 24, 22, 0.98);
+    border-width: 2px;
+    border-color: rgb(236, 166, 44);
+    padding: 22px;
+}
+
+.revert-title {
+    color: rgb(242, 192, 74);
+    font-size: 18px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+    margin-bottom: 10px;
+}
+
+.revert-body {
+    color: rgb(228, 234, 228);
+    font-size: 13px;
+    margin-bottom: 16px;
+}
+
+.dimmed {
+    opacity: 0.45;
+}
+
+.hidden {
+    display: none;
+}

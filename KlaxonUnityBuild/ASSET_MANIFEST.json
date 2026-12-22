@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "1.0.0",
+  "projectTitle": "KLAXON",
+  "disclosureStandard": "Valve Steam AI Disclosure (Jan 2026)",
+  "lastUpdated": "2026-12-21",
+  "policy": "Zero AI-generated shipped art, 3D meshes, textures, audio clips, SFX, music, localization text, or Steam store capsule art. All shipped assets must live under Assets/_Project/Art/Human/ or Assets/_Project/Audio/Human/ with verified human attribution.",
+  "greyboxOnlyDirectories": [
+    "Assets/_Project/Art/Greybox/",
+    "Assets/_Project/Audio/Greybox/"
+  ],
+  "assets": []
+}

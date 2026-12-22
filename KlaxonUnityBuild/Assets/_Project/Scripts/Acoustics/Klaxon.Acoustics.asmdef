@@ -1,0 +1,17 @@
+{
+    "name": "Klaxon.Acoustics",
+    "rootNamespace": "Klaxon.Acoustics",
+    "references": [
+        "Klaxon.Core",
+        "Klaxon.Data"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

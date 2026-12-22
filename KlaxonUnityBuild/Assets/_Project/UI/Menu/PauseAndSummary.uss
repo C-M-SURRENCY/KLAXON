@@ -1,0 +1,89 @@
+.modal-backdrop {
+    -unity-text-generator: standard;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(10, 12, 11, 0.78);
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-card {
+    width: 560px;
+    max-width: 92%;
+    background-color: rgba(18, 22, 20, 0.96);
+    border-width: 2px;
+    border-color: rgba(214, 166, 62, 0.85);
+    padding: 24px 28px;
+}
+
+.modal-title {
+    color: rgb(238, 194, 92);
+    font-size: 22px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+    white-space: normal;
+    margin-bottom: 10px;
+}
+
+.modal-body {
+    color: rgb(222, 230, 222);
+    font-size: 13px;
+    margin-bottom: 16px;
+}
+
+.modal-btn {
+    height: 36px;
+    margin-bottom: 8px;
+    background-color: rgba(38, 44, 40, 0.96);
+    border-width: 1px;
+    border-color: rgba(196, 162, 74, 0.72);
+    color: rgb(242, 244, 234);
+    font-size: 13px;
+    -unity-font-style: bold;
+}
+
+.white-flash {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(255, 250, 236, 1.0);
+}
+
+.modal-card-danger {
+    border-color: rgb(224, 54, 42);
+}
+
+.modal-title-danger {
+    color: rgb(246, 86, 68);
+}
+
+.intro-skip-banner {
+    position: absolute;
+    bottom: 92px;
+    left: 0;
+    right: 0;
+    align-items: center;
+}
+
+.intro-skip-label {
+    background-color: rgba(16, 20, 18, 0.86);
+    border-width: 1px;
+    border-color: rgba(214, 166, 62, 0.78);
+    color: rgb(238, 198, 102);
+    font-size: 13px;
+    letter-spacing: 2px;
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    -unity-font-style: bold;
+}
+
+.hidden {
+    display: none;
+}
