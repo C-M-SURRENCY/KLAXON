@@ -1,0 +1,51 @@
+using UnityEngine;
+
+namespace Klaxon.Settings
+{
+    /// <summary>
+    /// Warm, bright, cozy "safe hangout" depot override for StagingLobby.unity ONLY.
+    /// Applies non-destructively to BunkerAtmosphereController &amp; StylizedLookController so
+    /// deploying into Phase1_GreyboxTest hits players with maximum dark bunker tonal whiplash!
+    /// </summary>
+    public sealed class StagingLobbyAtmosphereOverride : MonoBehaviour
+    {
+        [Header("Warm Industrial Depot Atmosphere")]
+        [SerializeField] private Color warmAmbientColor = new Color(0.28f, 0.27f, 0.24f, 1f);
+        [SerializeField] private float ambientIntensity = 1.02f;
+        [SerializeField] private float reflectionIntensity = 0.52f;
+        [SerializeField] private Color fogColor = new Color(0.169f, 0.176f, 0.180f, 1f); // #2B2D2E
+        [SerializeField] private float fogDensity = 0.008f;
+
+        [Header("Softened Cel-Dither & Bloom (color-accurate fits!)")]
+        [SerializeField] private float lobbyDarkAnchorStrength = 0.24f;
+        [SerializeField] private float lobbyPosterizeStrength = 0.46f;
+        [SerializeField] private Color lobbyShadowColor = new Color(0.11f, 0.105f, 0.10f, 1f);
+        [SerializeField] private float lobbyBloomThreshold = 0.95f;
+        [SerializeField] private float lobbyBloomIntensity = 0.55f;
+
+        private StylizedLookController _look;
+
+        private void Start()
+        {
+            BunkerAtmosphereController atmos = FindAnyObjectByType<BunkerAtmosphereController>();
+            if (atmos != null)
+            {
+                atmos.ApplyLobbyWarmPreset(
+                    warmAmbientColor, ambientIntensity, reflectionIntensity,
+                    fogColor, fogDensity,
+                    lobbyBloomThreshold, lobbyBloomIntensity);
+            }
+
+            _look = FindAnyObjectByType<StylizedLookController>();
+            if (_look != null)
+            {
+                _look.SetSceneOverride(lobbyDarkAnchorStrength, lobbyPosterizeStrength, lobbyShadowColor);
+            }
+        }
+
+        private void OnDisable()
+        {
+            _look?.ClearSceneOverride();
+        }
+    }
+}

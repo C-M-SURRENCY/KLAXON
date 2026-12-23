@@ -44,7 +44,8 @@ namespace Klaxon.Items
         public int ValueRub => _isShattered ? 0 : valueRub;
         public bool IsFragile => isFragile;
         public bool IsShattered => _isShattered;
-        public bool IsTwoHanded => kind == WorldItemKind.TelemetryCore || kind == WorldItemKind.Co2Extinguisher;
+        public bool IsArmedThrow => _armedThrow;
+        public bool IsTwoHanded => kind == WorldItemKind.TelemetryCore || kind == WorldItemKind.Co2Extinguisher || kind == WorldItemKind.JunkWoodPallet || kind == WorldItemKind.JunkOilDrum;
         public bool LocksDollyHandles => IsTwoHanded;
         public float HoldDurationSec => 0f;
 
@@ -56,7 +57,15 @@ namespace Klaxon.Items
             WorldItemKind.WheelGrease => "[LMB] Grease Wheels",
             WorldItemKind.CoolantPatch => "[LMB] Apply Patch",
             WorldItemKind.Co2Extinguisher => charges > 0 ? "[LMB] Blast CO2" : "Empty",
-            _ => "[G] Drop"
+            WorldItemKind.CartBell => "[LMB] Bolt Bell to Cart",
+            WorldItemKind.VodkaFlask => "[LMB] Drink Tonic",
+            WorldItemKind.SovietFlashlight => "[F] Toggle Lamp",
+            WorldItemKind.DuctTape => "[LMB] Patch Casing (+15 HP)",
+            WorldItemKind.ThermiteFlare => "[LMB] Throw Thermite",
+            WorldItemKind.GramophoneRadio => "[LMB] Toss Radio Decoy",
+            WorldItemKind.NagantRevolver => charges > 0 ? $"[LMB] Fire ({charges}/7) | [RMB] Cock | [R] Check" : "EMPTY — [G] Toss",
+            WorldItemKind.RubberDoorWedge => "[G] Drop in Door Arc",
+            _ => "[G] Drop / Wedge Door"
         };
 
         public string PromptKey
@@ -106,9 +115,48 @@ namespace Klaxon.Items
                     displayName = "Isotope Vial"; slotCode = "VIA"; charges = 0; maxCharges = 0; valueRub = rng.Next(300, 401); isFragile = true; break;
                 case WorldItemKind.TelemetryCore:
                     displayName = "Telemetry Core"; slotCode = "COR"; charges = 0; maxCharges = 0; valueRub = rng.Next(500, 651); break;
+                case WorldItemKind.RubberDoorWedge:
+                    displayName = "Rubber Door Wedge"; slotCode = "WDG"; charges = 0; maxCharges = 0;
+                    EnsureWedge("Heavy Rubber Wedge", true, 2); break;
+                case WorldItemKind.CartBell:
+                    displayName = "Bolt-On Cart Bell"; slotCode = "BEL"; charges = 1; maxCharges = 1; break;
+                case WorldItemKind.VodkaFlask:
+                    displayName = "Vodka Tonic"; slotCode = "VDK"; charges = 1; maxCharges = 1; break;
+                case WorldItemKind.SovietFlashlight:
+                    displayName = "Soviet Flashlight"; slotCode = "FLT"; charges = 1; maxCharges = 1;
+                    if (GetComponent<SovietFlashlightItem>() == null) gameObject.AddComponent<SovietFlashlightItem>(); break;
+                case WorldItemKind.DuctTape:
+                    displayName = "Heavy Duct Tape"; slotCode = "TPE"; charges = 1; maxCharges = 1; break;
+                case WorldItemKind.ThermiteFlare:
+                    displayName = "Thermite Flare"; slotCode = "THM"; charges = 1; maxCharges = 1; break;
+                case WorldItemKind.GramophoneRadio:
+                    displayName = "Gramophone Radio"; slotCode = "RAD"; charges = 1; maxCharges = 1; break;
+                case WorldItemKind.NagantRevolver:
+                    displayName = "Nagant M1895"; slotCode = "NGT"; charges = 7; maxCharges = 7;
+                    EnsureWedge("Empty Nagant M1895", false, 1); break;
+                case WorldItemKind.JunkCinderblock:
+                    displayName = "Cinderblock"; slotCode = "BLK"; charges = 0; maxCharges = 0; EnsureWedge("Cinderblock", false, 1); break;
+                case WorldItemKind.JunkToolbox:
+                    displayName = "Rusty Toolbox"; slotCode = "TBX"; charges = 0; maxCharges = 0; EnsureWedge("Rusty Toolbox", false, 1); break;
+                case WorldItemKind.JunkOilDrum:
+                    displayName = "Steel Oil Drum"; slotCode = "DRM"; charges = 0; maxCharges = 0; EnsureWedge("Steel Oil Drum", false, 1); break;
+                case WorldItemKind.JunkWheelChock:
+                    displayName = "Wheel Chock"; slotCode = "CHK"; charges = 0; maxCharges = 0; EnsureWedge("Wheel Chock", false, 1); break;
+                case WorldItemKind.JunkAmmoCrate:
+                    displayName = "Ammo Crate"; slotCode = "AMO"; charges = 0; maxCharges = 0; EnsureWedge("Ammo Crate", false, 1); break;
+                case WorldItemKind.JunkWoodPallet:
+                    displayName = "Wood Pallet"; slotCode = "PLT"; charges = 0; maxCharges = 0; EnsureWedge("Wood Pallet", false, 1); break;
+                case WorldItemKind.JunkExtinguisherShell:
+                    displayName = "Ext. Shell"; slotCode = "SHL"; charges = 0; maxCharges = 0; EnsureWedge("Extinguisher Shell", false, 1); break;
                 default:
                     displayName = "Item"; slotCode = "ITM"; charges = 0; maxCharges = 0; break;
             }
+        }
+
+        private void EnsureWedge(string label, bool heavyRubber, int kickResist)
+        {
+            DoorWedgeProp w = GetComponent<DoorWedgeProp>() ?? gameObject.AddComponent<DoorWedgeProp>();
+            w.Configure(label, heavyRubber, kickResist);
         }
 
         public bool CanInteract(PlayerContext ctx) => !_isHeld && !_isShattered && !_armedThrow;
@@ -136,15 +184,28 @@ namespace Klaxon.Items
         public void DropAtWorld(Vector3 worldPos, Vector3 velocityImpulse)
         {
             _isHeld = false;
-            transform.SetPositionAndRotation(worldPos, Quaternion.identity);
+            // SphereCast spawn guard prevents throwing/dropping items inside concrete walls.
+            Vector3 safePos = worldPos;
+            Vector3 dir = velocityImpulse.sqrMagnitude > 0.01f ? velocityImpulse.normalized : Vector3.forward;
+            if (Physics.SphereCast(worldPos - dir * 0.45f, 0.14f, dir, out RaycastHit hit, 0.55f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                safePos = hit.point + hit.normal * 0.16f;
+            }
+
+            transform.SetPositionAndRotation(safePos, Quaternion.identity);
             gameObject.SetActive(true);
 
             if (_rb == null) _rb = gameObject.AddComponent<Rigidbody>();
             _rb.isKinematic = false;
-            _rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+            _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            _rb.interpolation = RigidbodyInterpolation.Interpolate;
             _rb.linearVelocity = Vector3.zero;
             _rb.angularVelocity = Vector3.zero;
             _rb.AddForce(velocityImpulse, ForceMode.Impulse);
+
+            AcousticPropBody prop = GetComponent<AcousticPropBody>();
+            if (prop == null) prop = gameObject.AddComponent<AcousticPropBody>();
+            prop.Configure(null, isClutter: false);
 
             if (_colliders == null || _colliders.Length == 0)
             {
@@ -167,12 +228,94 @@ namespace Klaxon.Items
             charges = maxCharges;
         }
 
+        private AudioSource _radioSrc;
+        private AudioClip _radioMusicClip;
+
+        public bool IsActiveLightSource => _armedThrow && (kind == WorldItemKind.SignalFlare || kind == WorldItemKind.ThermiteFlare);
+        public bool IsThermiteBurning => _armedThrow && kind == WorldItemKind.ThermiteFlare;
+        public static readonly System.Collections.Generic.List<WorldItemPickup> ActiveBurners = new System.Collections.Generic.List<WorldItemPickup>(8);
+
+        private void OnDisable()
+        {
+            ActiveBurners.Remove(this);
+        }
+
+        private void OnDestroy()
+        {
+            ActiveBurners.Remove(this);
+            if (_radioMusicClip != null) Destroy(_radioMusicClip);
+        }
+
+        public void ArmAsThrownThermite(Vector3 worldPos, Vector3 impulse)
+        {
+            DropAtWorld(worldPos, impulse);
+            _armedThrow = true;
+            _armedTimer = 18.0f;
+            _pulseTimer = 0f;
+            if (!ActiveBurners.Contains(this)) ActiveBurners.Add(this);
+            if (_flareLight == null)
+            {
+                _flareLight = gameObject.AddComponent<Light>();
+                _flareLight.type = LightType.Point;
+                _flareLight.color = new Color(1f, 0.72f, 0.56f, 1f);
+                _flareLight.range = 17f;
+                _flareLight.intensity = 9.5f;
+                _flareLight.shadows = LightShadows.None;
+            }
+            _flareLight.enabled = true;
+        }
+
+        public void ArmAsGramophoneRadio(Vector3 worldPos, Vector3 impulse)
+        {
+            DropAtWorld(worldPos, impulse);
+            _armedThrow = true;
+            _armedTimer = 28.0f;
+            _pulseTimer = 0f;
+            EnsureRadioAudio();
+            if (_radioSrc != null && _radioMusicClip != null) _radioSrc.Play();
+        }
+
+        private void EnsureRadioAudio()
+        {
+            if (_radioSrc != null) return;
+            GameObject rObj = new GameObject("RadioDecoyAudio");
+            rObj.transform.SetParent(transform, false);
+            _radioSrc = rObj.AddComponent<AudioSource>();
+            _radioSrc.playOnAwake = false;
+            _radioSrc.loop = true;
+            _radioSrc.spatialBlend = 1f;
+            _radioSrc.minDistance = 2.5f;
+            _radioSrc.maxDistance = 36f;
+            KlaxonAudioGroups.Route(_radioSrc, KlaxonAudioChannel.SFX);
+
+            // Crackling vintage Soviet folk-radio loop (public-domain Kalinka-inspired chord cadence!)
+            const int sr = 22050;
+            float dur = 2.4f;
+            int len = (int)(sr * dur);
+            float[] buf = new float[len];
+            var rng = new System.Random(1860);
+            float[] notes = { 293.66f, 329.63f, 349.23f, 293.66f, 440f, 392f, 349.23f, 329.63f };
+            for (int i = 0; i < len; i++)
+            {
+                float t = i / (float)sr;
+                int ni = Mathf.Min(notes.Length - 1, (int)(t / (dur / notes.Length)));
+                float f = notes[ni];
+                float sig = Mathf.Sin(t * Mathf.PI * 2f * f) * 0.45f + Mathf.Sin(t * Mathf.PI * 2f * (f * 2f)) * 0.18f;
+                float crackle = (float)(rng.NextDouble() * 2.0 - 1.0) * (rng.NextDouble() < 0.02 ? 0.45f : 0.08f);
+                buf[i] = Mathf.Clamp((sig + crackle) * 0.55f, -1f, 1f);
+            }
+            _radioMusicClip = AudioClip.Create("Greybox_RadioFolkLoop", len, 1, sr, false);
+            _radioMusicClip.SetData(buf, 0);
+            _radioSrc.clip = _radioMusicClip;
+        }
+
         public void ArmAsThrownFlare(Vector3 worldPos, Vector3 impulse)
         {
             DropAtWorld(worldPos, impulse);
             _armedThrow = true;
             _armedTimer = GameConstants.FLARE_DURATION_SEC;
             _pulseTimer = 0f;
+            if (!ActiveBurners.Contains(this)) ActiveBurners.Add(this);
             if (_flareLight == null)
             {
                 _flareLight = gameObject.AddComponent<Light>();
@@ -236,7 +379,42 @@ namespace Klaxon.Items
                 if (_armedTimer <= 0f)
                 {
                     _armedThrow = false;
+                    ActiveBurners.Remove(this);
                     if (_flareLight != null) _flareLight.enabled = false;
+                }
+            }
+            else if (kind == WorldItemKind.ThermiteFlare)
+            {
+                _armedTimer -= Time.deltaTime;
+                _pulseTimer -= Time.deltaTime;
+                if (_flareLight != null) _flareLight.intensity = 8.8f + Mathf.Sin(Time.time * 36f) * 2.2f;
+                if (_pulseTimer <= 0f)
+                {
+                    _pulseTimer = 0.7f;
+                    AcousticBus.Emit(AcousticEventId.ACT_FLARE_HISS, transform.position, 28f, 2, 0);
+                }
+
+                if (_armedTimer <= 0f)
+                {
+                    _armedThrow = false;
+                    ActiveBurners.Remove(this);
+                    if (_flareLight != null) _flareLight.enabled = false;
+                }
+            }
+            else if (kind == WorldItemKind.GramophoneRadio)
+            {
+                _armedTimer -= Time.deltaTime;
+                _pulseTimer -= Time.deltaTime;
+                if (_pulseTimer <= 0f)
+                {
+                    _pulseTimer = 0.9f;
+                    AcousticBus.Emit(AcousticEventId.ACT_TIMER_RING, transform.position, 34f, 3, 0);
+                }
+
+                if (_armedTimer <= 0f)
+                {
+                    _armedThrow = false;
+                    if (_radioSrc != null) _radioSrc.Stop();
                 }
             }
             else if (kind == WorldItemKind.WindUpTimer)

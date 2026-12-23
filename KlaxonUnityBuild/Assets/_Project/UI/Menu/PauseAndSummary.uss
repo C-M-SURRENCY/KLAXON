@@ -84,6 +84,29 @@
     -unity-font-style: bold;
 }
 
+.summary-stamp {
+    position: absolute;
+    right: 22px;
+    top: 18px;
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    border-width: 3px;
+    border-color: rgb(214, 38, 32);
+    color: rgb(224, 42, 36);
+    background-color: rgba(28, 12, 12, 0.85);
+    font-size: 18px;
+    letter-spacing: 3px;
+    -unity-font-style: bold;
+    rotate: -11deg;
+}
+
+.summary-stamp-approved {
+    border-color: rgb(198, 44, 34);
+    color: rgb(226, 62, 48);
+}
+
 .hidden {
     display: none;
 }

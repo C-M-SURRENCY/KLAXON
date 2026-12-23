@@ -1,3 +1,4 @@
+using Klaxon.AI;
 using Klaxon.BombDolly;
 using Klaxon.Containment;
 using Klaxon.Core;
@@ -36,6 +37,8 @@ namespace Klaxon.UI
         [SerializeField] private BlastDoorBulkhead entryBlastDoor;
         [SerializeField] private BunkerAtmosphereController atmosphere;
         [SerializeField] private Camera replayCamera;
+        [SerializeField] private KlaxonHudController hudController;
+        [SerializeField] private GeigerHunterAI hunterAI;
 
         [Header("Timings")]
         [SerializeField] private float overheadReplayDurationSec = 3.5f;
@@ -66,6 +69,8 @@ namespace Klaxon.UI
             if (truckIntro == null) truckIntro = FindAnyObjectByType<SovietTruckIntro>();
             if (entryBlastDoor == null) entryBlastDoor = FindAnyObjectByType<BlastDoorBulkhead>();
             if (atmosphere == null) atmosphere = FindAnyObjectByType<BunkerAtmosphereController>();
+            if (hudController == null) hudController = FindAnyObjectByType<KlaxonHudController>();
+            if (hunterAI == null) hunterAI = FindAnyObjectByType<GeigerHunterAI>();
 
             EnsureReplayCamera();
             EnsureBlastVfxObjects();
@@ -84,6 +89,7 @@ namespace Klaxon.UI
             if (truckIntro != null)
             {
                 truckIntro.OnPlayerAnchorStateChanged += HandleTruckAnchorChanged;
+                truckIntro.OnSeatedStateChanged += HandleTruckSeatedChanged;
             }
 
             if (pauseAndSummary != null)
@@ -104,6 +110,7 @@ namespace Klaxon.UI
             if (truckIntro != null)
             {
                 truckIntro.OnPlayerAnchorStateChanged -= HandleTruckAnchorChanged;
+                truckIntro.OnSeatedStateChanged -= HandleTruckSeatedChanged;
             }
         }
 
@@ -136,11 +143,19 @@ namespace Klaxon.UI
             if (voice != null) _voiceSystem = voice;
         }
 
-        private void HandleTruckAnchorChanged(bool anchored)
+        private void HandleTruckSeatedChanged(bool seated, float baseYawDeg)
         {
             if (playerController != null)
             {
-                playerController.SetExternalMovementLock(anchored);
+                playerController.SetSeatedRideMode(seated, baseYawDeg, 0.014f);
+            }
+        }
+
+        private void HandleTruckAnchorChanged(bool anchored)
+        {
+            if (playerController != null && !anchored)
+            {
+                playerController.SetExternalMovementLock(false);
             }
 
             if (pauseAndSummary != null)
@@ -168,6 +183,8 @@ namespace Klaxon.UI
                 _whineSource.volume = 0.55f;
                 _whineSource.Play();
             }
+
+            Klaxon.Core.TraumaCamera.AddTrauma(0.55f);
         }
 
         private void HandleBombDetonated()
@@ -211,6 +228,8 @@ namespace Klaxon.UI
 
             // Stage 2 blinding white flash (softened automatically when ReducedFlashes is on).
             pauseAndSummary?.TriggerDetonationFlash(0.95f);
+            Klaxon.Core.TraumaCamera.AddTrauma(1.0f);
+            playerController?.TriggerVisualHitStop(0.080f, -4.5f);
 
             // Stage 3 instant audio cutoff + muffled ringing tinnitus / low-pass boom.
             if (_whineSource != null) _whineSource.Stop();
@@ -223,18 +242,19 @@ namespace Klaxon.UI
                 _blastSource.PlayOneShot(_boomTinnitusClip, 0.92f);
             }
 
-            // Lock player & switch to high-angle exterior/overhead replay camera.
-            if (playerController != null)
-            {
-                playerController.SetExternalMovementLock(true);
-                playerController.SetExternalCameraOverride(true);
-            }
-
+            EnsureReplayCamera();
             if (replayCamera != null)
             {
                 replayCamera.transform.position = new Vector3(-9.5f, 11.5f, -19.5f);
                 replayCamera.transform.LookAt(new Vector3(0f, 1.2f, -5.5f));
                 replayCamera.enabled = true;
+            }
+
+            // Lock player & switch to high-angle exterior/overhead replay camera AFTER replayCamera is enabled.
+            if (playerController != null)
+            {
+                playerController.SetExternalMovementLock(true);
+                playerController.SetExternalCameraOverride(true);
             }
 
             atmosphere?.SetAct3AlertWeight(1.0f);
@@ -264,6 +284,20 @@ namespace Klaxon.UI
             {
                 entryBlastDoor.ResetDoor();
             }
+
+            if (hunterAI != null)
+            {
+                hunterAI.ResetToDormant();
+            }
+
+            var fixtures = FindObjectsByType<BunkerLightFixture>();
+            for (int i = 0; i < fixtures.Length; i++) fixtures[i]?.ResetFixture();
+
+            var emSys = FindAnyObjectByType<EmergencyKlaxonSystem>();
+            emSys?.ResetEmergency();
+
+            var swingDoors = FindObjectsByType<SpringDoubleDoor>();
+            for (int i = 0; i < swingDoors.Length; i++) swingDoors[i]?.ResetClosed();
 
             if (bombDolly != null)
             {
@@ -307,6 +341,12 @@ namespace Klaxon.UI
             if (atmosphere != null && bombDolly != null && _stage == DetonationStage.None)
             {
                 atmosphere.SetHeatLevel(bombDolly.HeatPct);
+            }
+
+            // Pipe visor steam condensation haze cleanly into HUD overlay.
+            if (hudController != null && playerController != null)
+            {
+                hudController.SetVisorSteamHaze(playerController.VisorSteamHaze01);
             }
 
             if (_stage == DetonationStage.Stage1_Runaway)
@@ -382,11 +422,19 @@ namespace Klaxon.UI
                     if (_dustRing != null) _dustRing.SetActive(false);
                     if (_flashPointLight != null) _flashPointLight.enabled = false;
 
-                    string body = $"CAUSE: {_failureCause}\n" +
-                                  $"PEAK CORE HEAT: {_peakHeatPct:0.0}%\n" +
-                                  $"CONTRACT LOSS: -{sectorRublesAtRisk} ₽\n" +
-                                  $"STATUS: PERSONNEL UNACCOUNTED";
-                    pauseAndSummary?.ShowSummary("DETONATION CONFIRMED — SECTOR LOST", body, isDetonation: true, primaryBtnLabel: "RETRY SECTOR");
+                    SectorLoopController loop = FindAnyObjectByType<SectorLoopController>();
+                    if (loop != null)
+                    {
+                        loop.NotifyExternalRunFailure(bombDetonated: true, crewLost: false, $"{_failureCause} | PEAK HEAT {_peakHeatPct:0.0}%");
+                    }
+                    else
+                    {
+                        string body = $"CAUSE: {_failureCause}\n" +
+                                      $"PEAK CORE HEAT: {_peakHeatPct:0.0}%\n" +
+                                      $"CONTRACT LOSS: -{sectorRublesAtRisk} ₽\n" +
+                                      $"STATUS: PERSONNEL UNACCOUNTED";
+                        pauseAndSummary?.ShowSummary("DETONATION CONFIRMED — RUN FAILED", body, isDetonation: true, primaryBtnLabel: "RETURN TO LOBBY");
+                    }
                 }
             }
         }
@@ -457,11 +505,13 @@ namespace Klaxon.UI
             _whineSource.loop = true;
             _whineSource.playOnAwake = false;
             _whineSource.spatialBlend = 0f;
+            Klaxon.Core.KlaxonAudioGroups.Route(_whineSource, Klaxon.Core.KlaxonAudioChannel.Siren);
 
             _blastSource = gameObject.AddComponent<AudioSource>();
             _blastSource.loop = false;
             _blastSource.playOnAwake = false;
             _blastSource.spatialBlend = 0f;
+            Klaxon.Core.KlaxonAudioGroups.Route(_blastSource, Klaxon.Core.KlaxonAudioChannel.SFX);
 
             const int sr = 22050;
 

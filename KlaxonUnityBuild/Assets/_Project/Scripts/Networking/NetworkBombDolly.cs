@@ -45,7 +45,8 @@ namespace Klaxon.Networking
 
         // Server-only authoritative state
         private readonly HandleGripNet _handleLocks = new HandleGripNet();
-        private readonly Dictionary<int, (Vector2 move, float yawDeg)> _clientInputs = new Dictionary<int, (Vector2, float)>(4);
+        private readonly Dictionary<int, (Vector2 move, float yawDeg, bool brake, byte slotIdx, float rotInput)> _clientInputs =
+            new Dictionary<int, (Vector2, float, bool, byte, float)>(4);
         private float _serverHeatAccum = GameConstants.BOMB_HEAT_START;
         private float _heatSyncTimer;
         private float _scrapeCooldownTimer;
@@ -133,10 +134,10 @@ namespace Klaxon.Networking
 
             body.isKinematic = false;
             body.constraints = RigidbodyConstraints.None;
-            body.mass = config.massKg;
+            body.mass = 360f;
             body.linearDamping = config.linearAirDamping;
-            body.angularDamping = config.angularAirDamping;
-            body.centerOfMass = config.centerOfMassOffset;
+            body.angularDamping = 3.6f;
+            body.centerOfMass = new Vector3(0f, -0.34f, 0f);
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         }
@@ -241,11 +242,10 @@ namespace Klaxon.Networking
         }
 
         /// <summary>
-        /// Lightweight quantized input sent at 20–30 Hz unreliable while gripping a handle.
-        /// moveX/moveY quantized to [-127..127], lookYawTenths quantized to degrees * 10.
+        /// Compact quantized 6-DOF grip input sent at 20–30 Hz unreliable while gripping a handle/rail.
         /// </summary>
         [ServerRpc(RequireOwnership = false)]
-        public void ServerSendGripInput(sbyte moveX, sbyte moveY, short lookYawTenths, Channel channel = Channel.Unreliable, NetworkConnection sender = null)
+        public void ServerSendGripInput(sbyte moveX, sbyte moveY, short lookYawTenths, bool brake = false, byte slotIndex = 255, sbyte rotateInput = 0, Channel channel = Channel.Unreliable, NetworkConnection sender = null)
         {
             if (sender == null || _handleLocks.FindSlotHeldBy(sender.ClientId) < 0)
             {
@@ -259,7 +259,8 @@ namespace Klaxon.Networking
             }
 
             float yawDeg = lookYawTenths * 0.1f;
-            _clientInputs[sender.ClientId] = (move, yawDeg);
+            float rot = Mathf.Clamp(rotateInput / 127f, -1f, 1f);
+            _clientInputs[sender.ClientId] = (move, yawDeg, brake, slotIndex, rot);
         }
 
         [ServerRpc(RequireOwnership = false)]
@@ -395,22 +396,18 @@ namespace Klaxon.Networking
             }
 
             avgNormal.Normalize();
-            Vector3 fwd = Vector3.ProjectOnPlane(transform.forward, avgNormal).normalized;
-            Vector3 right = Vector3.ProjectOnPlane(transform.right, avgNormal).normalized;
-            float fwdSpeed = Vector3.Dot(body.linearVelocity, fwd);
-            float latSpeed = Vector3.Dot(body.linearVelocity, right);
+            // Isotropic swivel-caster rolling friction (equal glide forward, back, diagonal, sideways!)
+            Vector3 planarVel = Vector3.ProjectOnPlane(body.linearVelocity, avgNormal);
             float contactFrac = contacts / 4f;
-            float rollCoeff = config.rollingFrictionCoeff * (_handleLocks.ActiveCount == 0 ? config.brakeSlideFactor : 1f);
+            float rollCoeff = 0.42f * (_handleLocks.ActiveCount == 0 ? config.brakeSlideFactor : 1f);
+            body.AddForce(-planarVel * (rollCoeff * body.mass * contactFrac), ForceMode.Force);
 
-            body.AddForce(-fwd * (fwdSpeed * rollCoeff * body.mass * contactFrac), ForceMode.Force);
-            body.AddForce(-right * (latSpeed * config.lateralGripCoeff * body.mass * contactFrac), ForceMode.Force);
-
-            // Soft self-righting stabilization.
+            // Progressive anti-flip stabilization (1850 Nm spring / 340 Nm damper).
             Vector3 tiltAxis = Vector3.Cross(transform.up, Vector3.up);
             float tiltRad = Vector3.Angle(transform.up, Vector3.up) * Mathf.Deg2Rad;
             if (tiltRad > 0.001f)
             {
-                Vector3 righting = tiltAxis.normalized * (tiltRad * config.uprightSpringNm) - (body.angularVelocity * config.uprightDamperNm);
+                Vector3 righting = tiltAxis.normalized * (tiltRad * 1850f) - (body.angularVelocity * 340f);
                 righting.y = 0f;
                 body.AddTorque(righting, ForceMode.Force);
             }
@@ -425,37 +422,41 @@ namespace Klaxon.Networking
                 return;
             }
 
-            float forceMult = count == 4 ? config.fourGripForceMult
-                : count == 3 ? config.threeGripForceMult
-                : count == 2 ? config.twoGripForceMult
-                : config.soloForceMult;
-
-            float maxSpeed = count == 4 ? config.fourGripMaxSpeedMps
-                : count == 3 ? config.threeGripMaxSpeedMps
-                : count == 2 ? config.twoGripMaxSpeedMps
-                : config.soloMaxSpeedMps;
+            float maxSpeed = count == 4 ? 2.85f : count == 3 ? 2.35f : count == 2 ? 1.85f : 1.35f;
+            float maxAccel = count == 4 ? 4.25f : count == 3 ? 3.65f : count == 2 ? 3.05f : 2.40f;
+            float perHandCap = (body.mass * maxAccel) / Mathf.Max(1f, count);
 
             for (int i = 0; i < HandleGripNet.HandleCount; i++)
             {
                 int ownerId = _handleLocks.GetOwnerClientId(i);
-                if (ownerId == HandleGripNet.NoOwnerClientId)
+                if (ownerId == HandleGripNet.NoOwnerClientId) continue;
+                if (!_clientInputs.TryGetValue(ownerId, out var inp)) continue;
+
+                if (inp.brake)
                 {
+                    Vector3 pv = new Vector3(body.linearVelocity.x, 0f, body.linearVelocity.z);
+                    Vector3 clampedV = Vector3.MoveTowards(pv, Vector3.zero, 11.0f * dt);
+                    body.linearVelocity = new Vector3(clampedV.x, body.linearVelocity.y, clampedV.z);
                     continue;
                 }
 
-                if (!_clientInputs.TryGetValue(ownerId, out var inp) || inp.move.sqrMagnitude < 0.001f)
+                if (Mathf.Abs(inp.rotInput) > 0.05f)
                 {
-                    continue;
+                    body.AddTorque(Vector3.up * (inp.rotInput * 1450f), ForceMode.Force);
                 }
+
+                if (inp.move.sqrMagnitude < 0.001f) continue;
 
                 Vector3 worldDir = Quaternion.Euler(0f, inp.yawDeg, 0f) * new Vector3(inp.move.x, 0f, inp.move.y);
-                Vector3 anchorPos = transform.TransformPoint(CanonicalHandleLocalOffsets[i]);
-                Vector3 error = worldDir * config.gripStrainLeadM;
-                Vector3 relVel = body.GetPointVelocity(anchorPos);
-                relVel.y = 0f;
-
-                Vector3 pdForce = Vector3.ClampMagnitude((error * config.handleSpringK) - (relVel * config.handleDamperC), config.handleMaxForceN) * forceMult;
-                body.AddForceAtPosition(pdForce, anchorPos, ForceMode.Force);
+                int slot = inp.slotIdx < 4 ? inp.slotIdx : i;
+                Vector3 anchorPos = transform.TransformPoint(CanonicalHandleLocalOffsets[slot]);
+                Vector3 ptVel = body.GetPointVelocity(anchorPos);
+                ptVel.y = 0f;
+                Vector3 desiredVel = worldDir.normalized * (maxSpeed * Mathf.Clamp01(inp.move.magnitude));
+                Vector3 force = Vector3.ClampMagnitude((desiredVel - ptVel) * (body.mass * 4.2f / Mathf.Max(1f, count)), perHandCap);
+                Vector3 applyPos = count >= 2 ? anchorPos : Vector3.Lerp(body.worldCenterOfMass, anchorPos, 0.30f);
+                applyPos.y = anchorPos.y;
+                body.AddForceAtPosition(force, applyPos, ForceMode.Force);
             }
 
             Vector3 planar = new Vector3(body.linearVelocity.x, 0f, body.linearVelocity.z);

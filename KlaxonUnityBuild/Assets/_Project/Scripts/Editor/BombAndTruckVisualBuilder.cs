@@ -1,6 +1,7 @@
 using Klaxon.BombDolly;
 using Klaxon.Containment;
 using Klaxon.Core;
+using Klaxon.Items;
 using Klaxon.Networking;
 using UnityEngine;
 
@@ -103,7 +104,7 @@ namespace Klaxon.Editor
             Renderer inspectRend = winObj.GetComponent<Renderer>();
             Light inspectLight = winObj.AddComponent<Light>();
             inspectLight.type = LightType.Point;
-            inspectLight.range = 3.2f;
+            inspectLight.range = 2.2f;
             inspectLight.intensity = 0.7f;
 
             // Physical steel hold-down strap bands cinching the bomb inside the cradle
@@ -167,7 +168,7 @@ namespace Klaxon.Editor
             domeRend.sharedMaterial = redEmissiveMat;
             Light domeLight = dome.AddComponent<Light>();
             domeLight.type = LightType.Point;
-            domeLight.range = 3.2f;
+            domeLight.range = 2.2f;
             domeLight.intensity = 0.35f;
 
             DiegeticHandlebarPanel panel = panelRoot.AddComponent<DiegeticHandlebarPanel>();
@@ -187,16 +188,18 @@ namespace Klaxon.Editor
             Material glassMat,
             Material headlightMat,
             Material taillightMat,
-            Material hazardMat)
+            Material hazardMat,
+            Material woodBenchMat = null,
+            bool parkedInLobbyMode = false)
         {
             GameObject root = new GameObject("SovietCargoTruck_UralZiL");
-            root.transform.SetParent(parent, false);
-            root.transform.position = new Vector3(0f, 0f, -15.4f); // 6.0m pad clearance in front of closed blast door!
+            if (parent != null) root.transform.SetParent(parent, false);
+            root.transform.position = parkedInLobbyMode ? Vector3.zero : new Vector3(0f, 0f, -15.4f);
 
             GameObject bounceRoot = new GameObject("TruckBodyBounceRoot");
             bounceRoot.transform.SetParent(root.transform, false);
 
-            // Flatbed chassis frame rails (deck top at y = 0.56m, width = 2.8m, length = 4.8m; +Z faces blast door!)
+            // Flatbed chassis frame rails (deck top at y = 0.56m, width = 2.85m, length = 4.80m; +Z faces blast door!)
             CreateBox("ChassisRail_L", bounceRoot.transform, new Vector3(-0.78f, 0.36f, -0.45f), new Vector3(0.18f, 0.24f, 6.8f), darkIronMat, false);
             CreateBox("ChassisRail_R", bounceRoot.transform, new Vector3(+0.78f, 0.36f, -0.45f), new Vector3(0.18f, 0.24f, 6.8f), darkIronMat, false);
             CreateBox("CargoBed_Deck", bounceRoot.transform, new Vector3(0f, 0.50f, 0f), new Vector3(2.85f, 0.12f, 4.80f), steelMat, true);
@@ -204,15 +207,62 @@ namespace Klaxon.Editor
             // Steel/wood drop-sides + cab bulkhead wall (keep rear +Z open for tailgate ramp!)
             CreateBox("BedSide_Left", bounceRoot.transform, new Vector3(-1.38f, 1.02f, 0f), new Vector3(0.10f, 0.94f, 4.80f), oliveMat, true);
             CreateBox("BedSide_Right", bounceRoot.transform, new Vector3(+1.38f, 1.02f, 0f), new Vector3(0.10f, 0.94f, 4.80f), oliveMat, true);
-            CreateBox("BedWall_CabFront", bounceRoot.transform, new Vector3(0f, 1.18f, -2.35f), new Vector3(2.85f, 1.24f, 0.12f), oliveMat, true);
+            CreateBox("BedWall_CabFront", bounceRoot.transform, new Vector3(0f, 1.56f, -2.35f), new Vector3(2.85f, 2.00f, 0.12f), oliveMat, true);
 
-            // Arched Ural canvas-hoop ribs (open headroom so first-person view inside bed stays crisp!)
-            float[] hoopZs = { -2.2f, -0.4f, 1.4f, 2.25f };
+            // ===== ARCHED MILITARY CANVAS CANOPY (drab-olive, open rolled-back rear flap facing +Z!) =====
+            float[] hoopZs = { -2.20f, -0.75f, 0.70f, 2.18f };
             for (int h = 0; h < hoopZs.Length; h++)
             {
-                CreateBox($"CargoHoop_L_{h}", bounceRoot.transform, new Vector3(-1.34f, 2.12f, hoopZs[h]), new Vector3(0.06f, 1.35f, 0.06f), darkIronMat, false);
-                CreateBox($"CargoHoop_R_{h}", bounceRoot.transform, new Vector3(+1.34f, 2.12f, hoopZs[h]), new Vector3(0.06f, 1.35f, 0.06f), darkIronMat, false);
-                CreateBox($"CargoHoop_Top_{h}", bounceRoot.transform, new Vector3(0f, 2.80f, hoopZs[h]), new Vector3(2.74f, 0.06f, 0.06f), darkIronMat, false);
+                float hz = hoopZs[h];
+                CreateBox($"CargoHoop_L_{h}", bounceRoot.transform, new Vector3(-1.34f, 1.98f, hz), new Vector3(0.055f, 1.08f, 0.055f), darkIronMat, false);
+                CreateBox($"CargoHoop_R_{h}", bounceRoot.transform, new Vector3(+1.34f, 1.98f, hz), new Vector3(0.055f, 1.08f, 0.055f), darkIronMat, false);
+                CreateBox($"CargoArch_L_{h}", bounceRoot.transform, new Vector3(-0.98f, 2.66f, hz), new Vector3(0.84f, 0.055f, 0.055f), darkIronMat, false).transform.localRotation = Quaternion.Euler(0f, 0f, 28f);
+                CreateBox($"CargoArch_R_{h}", bounceRoot.transform, new Vector3(+0.98f, 2.66f, hz), new Vector3(0.84f, 0.055f, 0.055f), darkIronMat, false).transform.localRotation = Quaternion.Euler(0f, 0f, -28f);
+                CreateBox($"CargoArch_Top_{h}", bounceRoot.transform, new Vector3(0f, 2.88f, hz), new Vector3(1.26f, 0.055f, 0.055f), darkIronMat, false);
+            }
+
+            // Drab-olive canvas sides + curved roof panels (open rear flap facing tailgate!)
+            CreateBox("Canopy_SideL", bounceRoot.transform, new Vector3(-1.37f, 1.98f, 0f), new Vector3(0.045f, 1.06f, 4.46f), oliveMat, false);
+            CreateBox("Canopy_SideR", bounceRoot.transform, new Vector3(+1.37f, 1.98f, 0f), new Vector3(0.045f, 1.06f, 4.46f), oliveMat, false);
+            CreateBox("Canopy_SlopeL", bounceRoot.transform, new Vector3(-0.98f, 2.70f, 0f), new Vector3(0.86f, 0.045f, 4.48f), oliveMat, false).transform.localRotation = Quaternion.Euler(0f, 0f, 28f);
+            CreateBox("Canopy_SlopeR", bounceRoot.transform, new Vector3(+0.98f, 2.70f, 0f), new Vector3(0.86f, 0.045f, 4.48f), oliveMat, false).transform.localRotation = Quaternion.Euler(0f, 0f, -28f);
+            CreateBox("Canopy_RoofTop", bounceRoot.transform, new Vector3(0f, 2.91f, 0f), new Vector3(1.28f, 0.045f, 4.48f), oliveMat, false);
+            CreateBox("Canopy_FrontCap", bounceRoot.transform, new Vector3(0f, 2.48f, -2.28f), new Vector3(2.68f, 0.86f, 0.045f), oliveMat, false);
+
+            // Rolled-back rear canvas flap tied cleanly above the open tailgate
+            CreateCyl("Canopy_RolledRearFlap", bounceRoot.transform, new Vector3(0f, 2.76f, 2.24f), new Vector3(0.24f, 0.68f, 0.24f), Quaternion.Euler(0f, 0f, 90f), oliveMat, false);
+            CreateBox("Canopy_TieStrapL", bounceRoot.transform, new Vector3(-0.56f, 2.78f, 2.24f), new Vector3(0.06f, 0.28f, 0.28f), darkIronMat, false);
+            CreateBox("Canopy_TieStrapR", bounceRoot.transform, new Vector3(+0.56f, 2.78f, 2.24f), new Vector3(0.06f, 0.28f, 0.28f), darkIronMat, false);
+
+            // Subtle warm dim interior dome light hanging from center canopy rib (zero shadow cost!)
+            GameObject domeGo = new GameObject("CanopyDomeLight");
+            domeGo.transform.SetParent(bounceRoot.transform, false);
+            domeGo.transform.localPosition = new Vector3(0f, 2.78f, 0.30f);
+            CreateCyl("DomeFixture", domeGo.transform, Vector3.zero, new Vector3(0.20f, 0.06f, 0.20f), Quaternion.identity, darkIronMat, false);
+            GameObject bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.DestroyImmediate(bulb.GetComponent<Collider>());
+            bulb.name = "DomeBulb";
+            bulb.transform.SetParent(domeGo.transform, false);
+            bulb.transform.localPosition = new Vector3(0f, -0.04f, 0f);
+            bulb.transform.localScale = new Vector3(0.14f, 0.08f, 0.14f);
+            bulb.GetComponent<Renderer>().sharedMaterial = headlightMat;
+            Light domeLight = domeGo.AddComponent<Light>();
+            domeLight.type = LightType.Point;
+            domeLight.color = new Color(1.0f, 0.78f, 0.46f, 1f);
+            domeLight.intensity = 5.4f;
+            domeLight.range = 6.2f;
+            domeLight.shadows = LightShadows.None;
+
+            // ===== DUAL LENGTHWISE WOODEN-SLAT TROOP BENCHES (clear center lane = 1.96m >= 1.40m for BombDolly!) =====
+            Material benchMat = woodBenchMat != null ? woodBenchMat : oliveMat;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                string tag = side < 0 ? "L" : "R";
+                float bx = side * 1.15f;
+                CreateBox($"TroopBench_{tag}_Slat", bounceRoot.transform, new Vector3(bx, 0.96f, 0.25f), new Vector3(0.34f, 0.06f, 3.60f), benchMat, true);
+                CreateBox($"TroopBench_{tag}_Bk1", bounceRoot.transform, new Vector3(side * 1.24f, 0.76f, -1.10f), new Vector3(0.06f, 0.36f, 0.08f), darkIronMat, false);
+                CreateBox($"TroopBench_{tag}_Bk2", bounceRoot.transform, new Vector3(side * 1.24f, 0.76f, 0.25f), new Vector3(0.06f, 0.36f, 0.08f), darkIronMat, false);
+                CreateBox($"TroopBench_{tag}_Bk3", bounceRoot.transform, new Vector3(side * 1.24f, 0.76f, 1.60f), new Vector3(0.06f, 0.36f, 0.08f), darkIronMat, false);
             }
 
             // Boxy Soviet olive cab (local -Z away from bunker door)
@@ -230,9 +280,10 @@ namespace Klaxon.Editor
                 Light spot = hl.AddComponent<Light>();
                 spot.type = LightType.Spot;
                 spot.color = new Color(1.0f, 0.93f, 0.72f, 1f);
-                spot.intensity = 14f;
-                spot.range = 28f;
+                spot.intensity = 12f;
+                spot.range = 26f;
                 spot.spotAngle = 46f;
+                spot.shadows = LightShadows.None;
                 hl.transform.localRotation = Quaternion.Euler(8f, 180f, 0f);
             }
 
@@ -244,7 +295,8 @@ namespace Klaxon.Editor
                 rLight.type = LightType.Point;
                 rLight.color = new Color(1.0f, 0.16f, 0.10f, 1f);
                 rLight.intensity = 3.2f;
-                rLight.range = 8.5f;
+                rLight.range = 5.0f;
+                rLight.shadows = LightShadows.None;
             }
 
             // 6 heavy off-road tires (2 front steer + 4 twin rear duals)
@@ -262,32 +314,125 @@ namespace Klaxon.Editor
             GameObject tailgatePivot = new GameObject("TailgateRampPivot");
             tailgatePivot.transform.SetParent(bounceRoot.transform, false);
             tailgatePivot.transform.localPosition = new Vector3(0f, 0.56f, 2.40f);
-            tailgatePivot.transform.localRotation = Quaternion.Euler(14.4f, 0f, 0f); // lowered rest angle for preview
+            tailgatePivot.transform.localRotation = Quaternion.Euler(14.4f, 0f, 0f);
 
-            // Ramp deck (thickness 0.08m, top flush with hinge y=0.56!)
             CreateBox("TailgateRamp_Deck", tailgatePivot.transform, new Vector3(0f, -0.04f, 1.125f), new Vector3(2.60f, 0.08f, 2.25f), steelMat, true);
-            // Smooth sloped toe lip apron so raycast wheels glide seamlessly onto concrete floor
             GameObject toeApron = CreateBox("Tailgate_ToeApron", tailgatePivot.transform, new Vector3(0f, -0.045f, 2.30f), new Vector3(2.60f, 0.06f, 0.36f), hazardMat, true);
             toeApron.transform.localRotation = Quaternion.Euler(-12f, 0f, 0f);
-
-            // Side safety curb rails on ramp
             CreateBox("Tailgate_RailL", tailgatePivot.transform, new Vector3(-1.26f, 0.08f, 1.125f), new Vector3(0.08f, 0.16f, 2.20f), hazardMat, false);
             CreateBox("Tailgate_RailR", tailgatePivot.transform, new Vector3(+1.26f, 0.08f, 1.125f), new Vector3(0.08f, 0.16f, 2.20f), hazardMat, false);
 
-            // Bed anchor transforms (bomb dolly + player safely anchored inside during reverse!)
+            // Bed anchor transforms (bomb dolly + clear disembark deck aisle + 4 bench seats!)
             GameObject dollyAnchor = new GameObject("DollyBedAnchor");
             dollyAnchor.transform.SetParent(bounceRoot.transform, false);
             dollyAnchor.transform.localPosition = new Vector3(0f, 0.66f, 0.72f);
-            dollyAnchor.transform.localRotation = Quaternion.identity;
 
             GameObject playerAnchor = new GameObject("PlayerBedAnchor");
             playerAnchor.transform.SetParent(bounceRoot.transform, false);
-            playerAnchor.transform.localPosition = new Vector3(0f, 0.60f, -1.28f);
-            playerAnchor.transform.localRotation = Quaternion.identity;
+            playerAnchor.transform.localPosition = new Vector3(0f, 0.60f, -1.62f);
+
+            Transform[] seatAnchors =
+            {
+                MakeSeat(bounceRoot.transform, "SeatAnchor_0_LeftRear",   new Vector3(-1.02f, 0.56f, 1.38f), 58f),
+                MakeSeat(bounceRoot.transform, "SeatAnchor_1_RightRear",  new Vector3(+1.02f, 0.56f, 1.38f), -58f),
+                MakeSeat(bounceRoot.transform, "SeatAnchor_2_LeftFront",  new Vector3(-1.02f, 0.56f, -0.45f), 46f),
+                MakeSeat(bounceRoot.transform, "SeatAnchor_3_RightFront", new Vector3(+1.02f, 0.56f, -0.45f), -46f)
+            };
+
+            // Open-top stenciled Soviet Supply Crate mounted on accessible rear-left flank (-X faces Quartermaster in Lobby!)
+            // Offset clear of TruckWheel_4 (max.x=1.47 world in Lobby => local x <= -1.535 on inner wall).
+            BuildTruckSideSupplyCrate(bounceRoot.transform, new Vector3(-1.96f, 0.36f, 2.02f), benchMat, darkIronMat, hazardMat);
 
             SovietTruckIntro intro = root.AddComponent<SovietTruckIntro>();
-            intro.ConfigureRig(bounceRoot.transform, tailgatePivot.transform, wheels, dollyAnchor.transform, playerAnchor.transform, dolly, playerTransform);
+            intro.ConfigureRig(bounceRoot.transform, tailgatePivot.transform, wheels, dollyAnchor.transform, playerAnchor.transform, dolly, playerTransform, seatAnchors, !parkedInLobbyMode);
             return intro;
+        }
+
+        private static TruckCargoCrate BuildTruckSideSupplyCrate(Transform parent, Vector3 localPos, Material woodMat, Material steelMat, Material hazardMat)
+        {
+            GameObject root = new GameObject("TruckSideSupplyCrate");
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = localPos;
+
+            // Sturdy steel mounting brackets tying crate flush to truck bed rail
+            CreateBox("MountArmA", root.transform, new Vector3(0.50f, 0.14f, -0.22f), new Vector3(0.56f, 0.08f, 0.08f), steelMat, false);
+            CreateBox("MountArmB", root.transform, new Vector3(0.50f, 0.14f, +0.22f), new Vector3(0.56f, 0.08f, 0.08f), steelMat, false);
+
+            // Open-top wooden-and-steel crate (~0.85m W x 0.65m D x 0.55m H)
+            CreateBox("Crate_Floor", root.transform, new Vector3(0f, 0.04f, 0f), new Vector3(0.85f, 0.06f, 0.65f), woodMat, true);
+            CreateBox("Crate_WallF", root.transform, new Vector3(0f, 0.28f, -0.30f), new Vector3(0.85f, 0.52f, 0.05f), woodMat, true);
+            CreateBox("Crate_WallB", root.transform, new Vector3(0f, 0.28f, +0.30f), new Vector3(0.85f, 0.52f, 0.05f), woodMat, true);
+            CreateBox("Crate_WallL", root.transform, new Vector3(-0.40f, 0.28f, 0f), new Vector3(0.05f, 0.52f, 0.65f), woodMat, true);
+            CreateBox("Crate_WallR", root.transform, new Vector3(+0.40f, 0.28f, 0f), new Vector3(0.05f, 0.52f, 0.65f), woodMat, true);
+            CreateBox("Crate_TrimTop", root.transform, new Vector3(-0.40f, 0.53f, 0f), new Vector3(0.08f, 0.04f, 0.68f), hazardMat, false);
+            CreateBox("Crate_TrimB", root.transform, new Vector3(0f, 0.53f, +0.30f), new Vector3(0.88f, 0.04f, 0.08f), hazardMat, false);
+
+            // Lid hinged wide open toward truck wall so tossing items in is super easy!
+            GameObject lid = CreateBox("Crate_OpenLid", root.transform, new Vector3(0.41f, 0.86f, 0f), new Vector3(0.85f, 0.045f, 0.65f), woodMat, false);
+            lid.transform.localRotation = Quaternion.Euler(0f, 0f, -84f);
+
+            // Clear yellow stencil lettering ("СНАРЯЖЕНИЕ / GEAR") + diegetic "STOWED: 0/6" readout (sized cleanly inside 0.65m flank)
+            TextMesh label = CreateCrateText("GearStencil", root.transform, "GEAR / СНАРЯЖ.", new Vector3(-0.44f, 0.36f, 0f), 90f, 0.014f, new Color(0.98f, 0.78f, 0.20f, 1f));
+            TextMesh readout = CreateCrateText("StowedManifest", root.transform, "STOWED: 0/6", new Vector3(-0.44f, 0.19f, 0f), 90f, 0.014f, new Color(0.92f, 0.94f, 0.86f, 1f));
+            CreateCrateText("GearStencilRear", root.transform, "GEAR / СНАРЯЖ.", new Vector3(0f, 0.34f, 0.34f), 180f, 0.015f, new Color(0.98f, 0.78f, 0.20f, 1f));
+
+            // Soft warm rim highlight (LightShadows.None => 0 shadow-atlas cost!)
+            Light rim = new GameObject("CrateWarmRim").AddComponent<Light>();
+            rim.transform.SetParent(root.transform, false);
+            rim.transform.localPosition = new Vector3(-0.55f, 1.32f, 0.20f);
+            rim.type = LightType.Point;
+            rim.color = new Color(1.0f, 0.80f, 0.44f, 1f);
+            rim.intensity = 1.05f;
+            rim.range = 3.2f;
+            rim.shadows = LightShadows.None;
+
+            // Generous throw-to-stow trigger volume inside the open rim
+            GameObject trigGo = new GameObject("CrateStowTrigger");
+            trigGo.transform.SetParent(root.transform, false);
+            trigGo.transform.localPosition = new Vector3(0f, 0.36f, 0f);
+            BoxCollider trig = trigGo.AddComponent<BoxCollider>();
+            trig.isTrigger = true;
+            trig.size = new Vector3(0.86f, 0.56f, 0.66f);
+
+            GameObject origin = new GameObject("StowOrigin");
+            origin.transform.SetParent(root.transform, false);
+            origin.transform.localPosition = new Vector3(0f, 0.08f, 0f);
+
+            TruckCargoCrate crate = trigGo.AddComponent<TruckCargoCrate>();
+            crate.Configure(origin.transform, readout, 6);
+            return crate;
+        }
+
+        private static TextMesh CreateCrateText(string name, Transform parent, string text, Vector3 localPos, float rotY, float charSize, Color col)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
+            TextMesh tm = go.AddComponent<TextMesh>();
+            tm.text = text;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.fontSize = 42;
+            tm.characterSize = charSize;
+            tm.color = col;
+            Shader zSh = Shader.Find("Klaxon/DepthTestedText");
+            if (zSh != null && tm.font != null && tm.font.material != null)
+            {
+                Material m = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>("Assets/_Project/Art/Greybox/KlaxonWhiteZText.mat");
+                if (m != null) go.GetComponent<MeshRenderer>().sharedMaterial = m;
+            }
+
+            return tm;
+        }
+
+        private static Transform MakeSeat(Transform parent, string name, Vector3 localPos, float localYawDeg)
+        {
+            GameObject s = new GameObject(name);
+            s.transform.SetParent(parent, false);
+            s.transform.localPosition = localPos;
+            s.transform.localRotation = Quaternion.Euler(0f, localYawDeg, 0f);
+            return s.transform;
         }
 
         private static GameObject CreateBox(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat, bool keepCollider)

@@ -1,0 +1,133 @@
+/* KLAXON — Brutalist Soviet Quartermaster Requisition Slip */
+
+.qm-overlay {
+    -unity-text-generator: standard;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    justify-content: center;
+    align-items: flex-start;
+    padding-left: 26px;
+}
+
+.qm-slip {
+    width: 392px;
+    max-height: 540px;
+    background-color: rgba(24, 22, 18, 0.92);
+    border-width: 1px;
+    border-color: rgba(212, 166, 72, 0.78);
+    padding: 16px 18px;
+}
+
+.qm-rows-scroll {
+    max-height: 360px;
+    flex-shrink: 1;
+}
+
+.qm-title {
+    color: rgb(242, 198, 96);
+    font-size: 16px;
+    letter-spacing: 1.4px;
+    -unity-font-style: bold;
+}
+
+.qm-subtitle {
+    color: rgb(168, 164, 148);
+    font-size: 10px;
+    letter-spacing: 1.0px;
+    margin-bottom: 10px;
+}
+
+.qm-balance {
+    color: rgb(120, 228, 134);
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 1.0px;
+    margin-bottom: 10px;
+    padding: 4px 8px;
+    background-color: rgba(18, 34, 20, 0.80);
+    border-width: 1px;
+    border-color: rgba(96, 188, 108, 0.55);
+}
+
+.qm-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(128, 124, 108, 0.25);
+}
+
+.qm-item-meta {
+    flex-grow: 1;
+}
+
+.qm-item-name {
+    color: rgb(242, 236, 214);
+    font-size: 12px;
+    -unity-font-style: bold;
+}
+
+.qm-item-desc {
+    color: rgb(164, 162, 148);
+    font-size: 10px;
+}
+
+.qm-buy-btn {
+    width: 96px;
+    height: 30px;
+    margin: 0;
+    background-color: rgba(68, 54, 22, 0.96);
+    border-width: 1px;
+    border-color: rgba(224, 182, 82, 0.85);
+    color: rgb(252, 236, 178);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.qm-buy-btn:hover {
+    background-color: rgba(196, 152, 54, 0.95);
+    color: rgb(20, 18, 14);
+}
+
+.qm-buy-muted {
+    opacity: 0.48;
+    border-color: rgba(140, 134, 118, 0.45);
+    color: rgb(190, 186, 174);
+}
+
+.qm-footer {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 12px;
+}
+
+.qm-dev-btn {
+    width: 108px;
+    height: 34px;
+    margin-right: 8px;
+    background-color: rgba(34, 46, 36, 0.92);
+    border-width: 1px;
+    border-color: rgba(108, 198, 120, 0.65);
+    color: rgb(168, 240, 176);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.qm-close-btn {
+    flex-grow: 1;
+    height: 34px;
+    background-color: rgba(42, 44, 40, 0.95);
+    border-width: 1px;
+    border-color: rgba(168, 166, 152, 0.58);
+    color: rgb(236, 232, 214);
+    font-size: 12px;
+    -unity-font-style: bold;
+}
+
+.hidden {
+    display: none;
+}

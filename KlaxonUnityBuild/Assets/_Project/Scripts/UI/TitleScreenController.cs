@@ -1,4 +1,5 @@
 using System;
+using Klaxon.Core;
 using Klaxon.Networking;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -14,13 +15,13 @@ namespace Klaxon.UI
         public float SirenVolume = 0.80f;
         public float VoiceVolume = 0.90f;
         public bool FilmGrainEnabled;
-        public float FilmGrainIntensity = 0.04f; // Clamped 0.00 - 0.10 per INV-03
+        public float FilmGrainIntensity = 0.07f; // Matches SettingsManager 0.00–0.10 policy
     }
 
     /// <summary>
     /// Pure UI Toolkit controller for the deadpan brutalist Cold-War Title Screen.
-    /// Zero uGUI. Exposes solo arena launch, Tugboat local host/join, Steam lobby host/join,
-    /// deterministic UTC Daily Seed launch, operator settings (incl. optional 0–10% film grain), and Quit.
+    /// Zero uGUI. Exposes: PLAY SOLO (unified FishNet localhost Host), HOST STEAM / JOIN STEAM (FishyFacepunch AppID 480),
+    /// DIRECT IP (Tugboat UDP IP/Port fallback), DAILY SEED, SETTINGS, and QUIT.
     /// </summary>
     public sealed class TitleScreenController : MonoBehaviour
     {
@@ -29,27 +30,48 @@ namespace Klaxon.UI
         [SerializeField] private UIDocument uiDocument;
         [SerializeField] private KlaxonNetworkBootstrap netBootstrap;
         [SerializeField] private SettingsScreenController sharedSettingsScreen;
-        [SerializeField] private string soloSceneName = "Phase1_GreyboxTest";
-        [SerializeField] private string netSceneName = "Phase2_NetworkTest";
+        [SerializeField] private string soloSceneName = "StagingLobby";
 
         private VisualElement _root;
         private VisualElement _settingsPanel;
+        private VisualElement _directIpPanel;
         private Label _statusLabel;
         private Label _dailySeedLabel;
         private TextField _lobbyIdField;
+        private TextField _ipField;
+        private TextField _portField;
 
         public event Action<int> OnDailySeedSelected;
 
         private void Awake()
         {
             if (uiDocument == null) uiDocument = GetComponent<UIDocument>();
-            if (netBootstrap == null) netBootstrap = FindAnyObjectByType<KlaxonNetworkBootstrap>();
+            if (netBootstrap == null) netBootstrap = KlaxonNetworkBootstrap.Instance ?? FindAnyObjectByType<KlaxonNetworkBootstrap>();
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;
         }
 
-        private void OnEnable() => BindUi();
-        private void Start() => BindUi();
+        private void OnEnable()
+        {
+            if (netBootstrap == null) netBootstrap = KlaxonNetworkBootstrap.Instance ?? FindAnyObjectByType<KlaxonNetworkBootstrap>();
+            if (netBootstrap != null) netBootstrap.OnStatusChanged += SetStatus;
+            BindUi();
+        }
+
+        private void OnDisable()
+        {
+            if (netBootstrap != null) netBootstrap.OnStatusChanged -= SetStatus;
+        }
+
+        private void Start()
+        {
+            BindUi();
+            if (!string.IsNullOrEmpty(LobbySessionState.PendingDisconnectReason))
+            {
+                SetStatus(LobbySessionState.PendingDisconnectReason);
+                LobbySessionState.PendingDisconnectReason = string.Empty;
+            }
+        }
 
         public static int ComputeUtcDailySeed(int sectorIndex = 1)
         {
@@ -66,8 +88,10 @@ namespace Klaxon.UI
 
         public void SetReferences(UIDocument doc, KlaxonNetworkBootstrap bootstrap, SettingsScreenController settingsScreen = null)
         {
+            if (netBootstrap != null) netBootstrap.OnStatusChanged -= SetStatus;
             uiDocument = doc;
             netBootstrap = bootstrap;
+            if (netBootstrap != null) netBootstrap.OnStatusChanged += SetStatus;
             if (settingsScreen != null) sharedSettingsScreen = settingsScreen;
             BindUi();
         }
@@ -77,9 +101,15 @@ namespace Klaxon.UI
             if (uiDocument == null || uiDocument.rootVisualElement == null) return;
             _root = uiDocument.rootVisualElement;
             _settingsPanel = _root.Q<VisualElement>("settings-panel");
+            _directIpPanel = _root.Q<VisualElement>("direct-ip-panel");
             _statusLabel = _root.Q<Label>("title-status");
             _dailySeedLabel = _root.Q<Label>("title-daily-seed");
             _lobbyIdField = _root.Q<TextField>("input-lobby-id");
+            _ipField = _root.Q<TextField>("input-ip");
+            _portField = _root.Q<TextField>("input-port");
+
+            if (_ipField != null) _ipField.value = LobbySessionState.LastDirectIp;
+            if (_portField != null) _portField.value = LobbySessionState.LastDirectPort.ToString();
 
             if (_dailySeedLabel != null)
             {
@@ -88,33 +118,54 @@ namespace Klaxon.UI
 
             BindButton("btn-solo", () =>
             {
-                SetStatus("Loading Solo Arena...");
-                SceneManager.LoadScene(soloSceneName);
+                LobbySessionState.ActiveMode = LobbyLaunchMode.Solo;
+                SetStatus("Starting solo session...");
+                if (netBootstrap != null)
+                {
+                    if (!netBootstrap.StartSolo(soloSceneName))
+                    {
+                        SetStatus(netBootstrap.StatusMessage);
+                    }
+                }
+                else
+                {
+                    SceneManager.LoadScene(soloSceneName);
+                }
+            });
+
+            BindButton("btn-direct-ip-toggle", () =>
+            {
+                if (_directIpPanel == null) return;
+                if (_directIpPanel.ClassListContains("hidden")) _directIpPanel.RemoveFromClassList("hidden");
+                else _directIpPanel.AddToClassList("hidden");
             });
 
             BindButton("btn-host-local", () =>
             {
+                ushort port = ParsePort();
                 if (netBootstrap != null)
                 {
-                    netBootstrap.HostLocal();
+                    netBootstrap.HostLocal(port, soloSceneName);
                     SetStatus(netBootstrap.StatusMessage);
                 }
                 else
                 {
-                    SceneManager.LoadScene(netSceneName);
+                    SetStatus("Missing KlaxonNetworkBootstrap.");
                 }
             });
 
             BindButton("btn-join-local", () =>
             {
+                string ip = _ipField != null ? _ipField.value.Trim() : "127.0.0.1";
+                ushort port = ParsePort();
                 if (netBootstrap != null)
                 {
-                    netBootstrap.JoinLocal();
+                    netBootstrap.JoinLocal(ip, port);
                     SetStatus(netBootstrap.StatusMessage);
                 }
                 else
                 {
-                    SceneManager.LoadScene(netSceneName);
+                    SetStatus("Missing KlaxonNetworkBootstrap.");
                 }
             });
 
@@ -122,12 +173,12 @@ namespace Klaxon.UI
             {
                 if (netBootstrap != null)
                 {
-                    netBootstrap.HostSteamLobby();
+                    netBootstrap.HostSteamLobby(soloSceneName);
                     SetStatus(netBootstrap.StatusMessage);
                 }
                 else
                 {
-                    SetStatus("Load Phase2_NetworkTest scene to host Steam lobby.");
+                    SetStatus("Steam not running — use Direct IP or Solo.");
                 }
             });
 
@@ -140,31 +191,27 @@ namespace Klaxon.UI
                 }
                 else
                 {
-                    SetStatus("Enter a valid numeric Steam Lobby ID.");
+                    SetStatus("Enter a valid numeric Steam Lobby ID or accept a Steam invite.");
                 }
             });
 
             BindButton("btn-daily-seed", () =>
             {
                 int seed = ComputeUtcDailySeed(1);
+                LobbySessionState.ActiveSeed = seed;
                 PlayerPrefs.SetInt("KLAXON_ACTIVE_SEED", seed);
                 PlayerPrefs.Save();
                 OnDailySeedSelected?.Invoke(seed);
                 SetStatus($"Daily Seed armed: {seed}. Launching...");
-                SceneManager.LoadScene(soloSceneName);
+                if (netBootstrap != null) netBootstrap.StartSolo(soloSceneName);
+                else SceneManager.LoadScene(soloSceneName);
             });
 
             BindButton("btn-settings", () =>
             {
                 if (sharedSettingsScreen == null) sharedSettingsScreen = FindAnyObjectByType<SettingsScreenController>();
-                if (sharedSettingsScreen != null)
-                {
-                    sharedSettingsScreen.Open(() => { });
-                }
-                else
-                {
-                    ToggleSettings(true);
-                }
+                if (sharedSettingsScreen != null) sharedSettingsScreen.Open(() => { });
+                else ToggleSettings(true);
             });
             BindButton("btn-settings-close", () => ToggleSettings(false));
             BindButton("btn-quit", () =>
@@ -189,6 +236,12 @@ namespace Klaxon.UI
                 grainToggle.value = CurrentSettings.FilmGrainEnabled;
                 grainToggle.RegisterValueChangedCallback(evt => CurrentSettings.FilmGrainEnabled = evt.newValue);
             }
+        }
+
+        private ushort ParsePort()
+        {
+            if (_portField != null && ushort.TryParse(_portField.value.Trim(), out ushort p) && p > 0) return p;
+            return 7770;
         }
 
         private void BindButton(string name, Action onClick)

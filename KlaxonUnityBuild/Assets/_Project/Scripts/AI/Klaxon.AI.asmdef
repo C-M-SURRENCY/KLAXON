@@ -8,7 +8,10 @@
         "Klaxon.Networking",
         "Klaxon.Voice",
         "Klaxon.Player",
-        "Klaxon.BombDolly"
+        "Klaxon.BombDolly",
+        "Klaxon.Items",
+        "Klaxon.Containment",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -7,15 +7,18 @@
             <ui:Button name="btn-resume" text="RESUME" class="modal-btn" />
             <ui:Button name="btn-pause-settings" text="SETTINGS" class="modal-btn" />
             <ui:Button name="btn-restart" text="RESTART ARENA" class="modal-btn" />
+            <ui:Button name="btn-return-lobby" text="RETURN TO LOBBY" class="modal-btn" />
             <ui:Button name="btn-main-menu" text="RETURN TO TITLE SCREEN" class="modal-btn" />
         </ui:VisualElement>
     </ui:VisualElement>
 
     <ui:VisualElement name="summary-backdrop" class="modal-backdrop hidden">
         <ui:VisualElement name="summary-card" class="modal-card">
+            <ui:Label name="summary-stamp" text="APPROVED" class="summary-stamp hidden" picking-mode="Ignore" />
             <ui:Label name="summary-title" text="SECTOR EXTRACTED" class="modal-title" />
             <ui:Label name="summary-body" text="PAYOUT: 0 ₽" class="modal-body" />
-            <ui:Button name="btn-summary-next" text="RETRY SECTOR" class="modal-btn" />
+            <ui:Button name="btn-summary-next" text="RETURN TO LOBBY" class="modal-btn" />
+            <ui:Button name="btn-summary-lobby" text="RETURN TO LOBBY" class="modal-btn" />
             <ui:Button name="btn-summary-menu" text="RETURN TO TITLE" class="modal-btn" />
         </ui:VisualElement>
     </ui:VisualElement>

@@ -17,6 +17,7 @@ namespace Klaxon.BombDolly
         [SerializeField] private Vector3 localAxis = Vector3.right;
         [SerializeField] private float handHalfSpreadM = 0.24f;
         [SerializeField] private bool isFrontBar;
+        [SerializeField] private Vector3 outwardLocalNormal = Vector3.back;
 
         private MaterialPropertyBlock _mpb;
         private bool _isHovered;
@@ -27,6 +28,7 @@ namespace Klaxon.BombDolly
 
         public BombDollyController OwnerDolly => ownerDolly;
         public bool IsFrontBar => isFrontBar;
+        public Vector3 OutwardLocalNormal => outwardLocalNormal.sqrMagnitude > 0.001f ? outwardLocalNormal.normalized : (isFrontBar ? Vector3.forward : Vector3.back);
         public float HandHalfSpreadM => handHalfSpreadM;
         public Vector3 LocalAxis => localAxis.normalized;
         public Vector3 WorldAxis => transform.TransformDirection(localAxis.normalized).normalized;
@@ -60,13 +62,17 @@ namespace Klaxon.BombDolly
             bool frontBar,
             float usableHalfLengthM = 0.56f,
             float handSpreadHalfM = 0.24f,
-            Renderer rend = null)
+            Renderer rend = null,
+            Vector3? customOutwardLocalNormal = null,
+            Vector3? customLocalAxis = null)
         {
             ownerDolly = dolly;
             barLabel = label;
             isFrontBar = frontBar;
             halfUsableLengthM = usableHalfLengthM;
             handHalfSpreadM = handSpreadHalfM;
+            outwardLocalNormal = customOutwardLocalNormal ?? (frontBar ? Vector3.forward : Vector3.back);
+            if (customLocalAxis.HasValue) localAxis = customLocalAxis.Value;
             if (rend != null)
             {
                 barRenderer = rend;

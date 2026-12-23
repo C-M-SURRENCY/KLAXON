@@ -25,9 +25,10 @@
         </ui:VisualElement>
 
         <ui:VisualElement class="net-btn-row">
+            <ui:Button name="btn-copy-id" text="Copy Lobby ID" class="net-btn" />
             <ui:Button name="btn-disconnect" text="Disconnect" class="net-btn net-btn-danger" />
         </ui:VisualElement>
 
-        <ui:Label text="WASD Move | Hold RMB Look | E Grip/Release | Q Steam Cloud" class="net-line" />
+        <ui:Label text="F9 Toggle Overlay | WASD Move | F Flashlight" class="net-line" />
     </ui:VisualElement>
 </ui:UXML>

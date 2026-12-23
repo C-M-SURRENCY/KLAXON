@@ -118,6 +118,36 @@
     color: rgb(236, 240, 232);
 }
 
+.direct-ip-panel {
+    margin-bottom: 8px;
+    padding: 8px;
+    background-color: rgba(20, 24, 22, 0.92);
+    border-width: 1px;
+    border-color: rgba(164, 170, 156, 0.35);
+}
+
+.direct-ip-row {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.ip-field {
+    flex-grow: 1;
+    margin-right: 6px;
+}
+
+.port-field {
+    width: 120px;
+}
+
+.direct-btn {
+    flex-grow: 1;
+    margin-right: 4px;
+    margin-bottom: 0;
+    -unity-text-align: middle-center;
+    padding-left: 0;
+}
+
 .hidden {
     display: none;
 }

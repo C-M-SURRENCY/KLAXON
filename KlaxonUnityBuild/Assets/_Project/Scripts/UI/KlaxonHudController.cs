@@ -48,6 +48,14 @@ namespace Klaxon.UI
         private VisualElement _refillBarTrack;
         private VisualElement _refillBarFill;
         private VisualElement _centerReticle;
+        private VisualElement _visorSteamHaze;
+        private VisualElement _damageFlash;
+        private VisualElement _evacStrip;
+        private Label _evacStripLabel;
+        private VisualElement _barkGroup;
+        private Label _barkLabel;
+        private float _barkTimer;
+        private float _steamHazeOpacity;
         private Label[] _acousticLines = new Label[4];
 
         // Minimal 4-slot bottom hand bar
@@ -92,6 +100,48 @@ namespace Klaxon.UI
         {
             _currentPrompt = promptText ?? string.Empty;
             _currentHoldProgress = Mathf.Clamp01(holdProgress01);
+        }
+
+        public void SetVisorSteamHaze(float haze01)
+        {
+            _steamHazeOpacity = Mathf.Clamp01(haze01);
+            if (_visorSteamHaze != null)
+            {
+                _visorSteamHaze.style.opacity = _steamHazeOpacity;
+            }
+        }
+
+        public void SetDamageFlash(float flash01)
+        {
+            if (_damageFlash != null)
+            {
+                _damageFlash.style.opacity = Mathf.Clamp01(flash01);
+            }
+        }
+
+        public void ShowBark(string text, float durationSec = 2.6f)
+        {
+            if (_barkGroup == null || _barkLabel == null) return;
+            _barkLabel.text = text ?? string.Empty;
+            _barkTimer = durationSec;
+            if (!string.IsNullOrEmpty(text)) _barkGroup.RemoveFromClassList("hidden");
+        }
+
+        public void SetEvacCountdown(bool active, float remainingSec)
+        {
+            if (_evacStrip == null) return;
+            if (active)
+            {
+                _evacStrip.RemoveFromClassList("hidden");
+                if (_evacStripLabel != null)
+                {
+                    _evacStripLabel.text = $"EVACUATE TO TRUCK  //  {Mathf.Max(0f, remainingSec):0.0}s";
+                }
+            }
+            else
+            {
+                _evacStrip.AddToClassList("hidden");
+            }
         }
 
         public void SetGripStateLabel(string gripStateLabel)
@@ -142,6 +192,12 @@ namespace Klaxon.UI
             _refillBarTrack = _root.Q<VisualElement>("refill-bar-track");
             _refillBarFill = _root.Q<VisualElement>("refill-bar-fill");
             _centerReticle = _root.Q<VisualElement>("center-reticle");
+            _visorSteamHaze = _root.Q<VisualElement>("visor-steam-haze");
+            _damageFlash = _root.Q<VisualElement>("damage-flash");
+            _evacStrip = _root.Q<VisualElement>("evac-strip");
+            _evacStripLabel = _root.Q<Label>("evac-strip-label");
+            _barkGroup = _root.Q<VisualElement>("bark-group");
+            _barkLabel = _root.Q<Label>("bark-label");
             _acousticLines = new[] { _root.Q<Label>("acoustic-0"), _root.Q<Label>("acoustic-1"), _root.Q<Label>("acoustic-2"), _root.Q<Label>("acoustic-3") };
 
             _hotbarRoot = _root.Q<VisualElement>("hotbar-root");
@@ -171,6 +227,12 @@ namespace Klaxon.UI
             UpdateMinimalHotbar();
             UpdatePromptAndHoldBar();
             ApplyHudSettingsVisuals();
+
+            if (_barkTimer > 0f)
+            {
+                _barkTimer -= Time.unscaledDeltaTime;
+                if (_barkTimer <= 0f) _barkGroup?.AddToClassList("hidden");
+            }
 
             if (_devStatsVisible)
             {
@@ -206,7 +268,14 @@ namespace Klaxon.UI
                 {
                     WorldItemPickup item = boundInventory != null ? boundInventory.GetSlot(i) : null;
                     if (item == null) _slotCodes[i].text = string.Empty;
-                    else _slotCodes[i].text = item.Kind == WorldItemKind.Canteen && item.Charges == 0 ? "EMP" : item.SlotCode;
+                    else if (item.Kind == WorldItemKind.Canteen && item.Charges == 0) _slotCodes[i].text = "EMP";
+                    else if (item.Kind == WorldItemKind.NagantRevolver) _slotCodes[i].text = $"NGT {item.Charges}";
+                    else if (item.Kind == WorldItemKind.SovietFlashlight)
+                    {
+                        SovietFlashlightItem fl = item.GetComponent<SovietFlashlightItem>();
+                        _slotCodes[i].text = fl != null ? $"FLT {Mathf.RoundToInt(fl.Battery01 * 100f)}%" : "FLT";
+                    }
+                    else _slotCodes[i].text = item.SlotCode;
                 }
             }
         }

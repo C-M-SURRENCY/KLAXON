@@ -17,6 +17,7 @@ namespace Klaxon.UI
         [SerializeField] private UIDocument uiDocument;
         [SerializeField] private SettingsScreenController sharedSettingsScreen;
         [SerializeField] private string titleSceneName = "TitleScreen";
+        [SerializeField] private string lobbySceneName = "StagingLobby";
 
         private VisualElement _pauseBackdrop;
         private VisualElement _summaryBackdrop;
@@ -26,12 +27,16 @@ namespace Klaxon.UI
         private Label _introSkipLabel;
         private Label _summaryTitle;
         private Label _summaryBody;
+        private Label _summaryStamp;
         private Button _summaryNextBtn;
         private bool _isPaused;
         private float _flashTimer;
         private float _flashDuration;
         private float _flashPeakOpacity = 1f;
         private Action _customRetryHandler;
+        private Action _summaryPrimaryOverride;
+        private AudioSource _stingSource;
+        private AudioClip _quotaMissedStingClip;
 
         public bool IsPaused => _isPaused;
         public event Action<bool> OnPauseToggled;
@@ -40,6 +45,12 @@ namespace Klaxon.UI
         private void Awake()
         {
             if (uiDocument == null) uiDocument = GetComponent<UIDocument>();
+            EnsureStingAudio();
+        }
+
+        private void OnDestroy()
+        {
+            if (_quotaMissedStingClip != null) Destroy(_quotaMissedStingClip);
         }
 
         private void OnEnable() => BindUi();
@@ -101,9 +112,18 @@ namespace Klaxon.UI
             }
         }
 
-        public void ShowSummary(string title, string details, bool isDetonation = false, string primaryBtnLabel = null)
+        public void ShowSummary(
+            string title,
+            string details,
+            bool isDetonation = false,
+            string primaryBtnLabel = null,
+            string stampText = null,
+            Action primaryActionOverride = null,
+            bool playMissedSting = false)
         {
             BindUiIfNeeded();
+            _summaryPrimaryOverride = primaryActionOverride;
+
             if (_summaryCard != null)
             {
                 if (isDetonation) _summaryCard.AddToClassList("modal-card-danger");
@@ -117,17 +137,61 @@ namespace Klaxon.UI
                 else _summaryTitle.RemoveFromClassList("modal-title-danger");
             }
 
+            if (_summaryStamp != null)
+            {
+                if (!string.IsNullOrEmpty(stampText))
+                {
+                    _summaryStamp.text = stampText;
+                    _summaryStamp.RemoveFromClassList("hidden");
+                }
+                else
+                {
+                    _summaryStamp.AddToClassList("hidden");
+                }
+            }
+
             if (_summaryBody != null) _summaryBody.text = details;
             if (_summaryNextBtn != null)
             {
                 _summaryNextBtn.text = string.IsNullOrEmpty(primaryBtnLabel)
-                    ? (isDetonation ? "RETRY SECTOR" : "CONTINUE / RETRY")
+                    ? (isDetonation ? "RETURN TO LOBBY" : "CONTINUE")
                     : primaryBtnLabel;
+            }
+
+            if (playMissedSting && _stingSource != null && _quotaMissedStingClip != null)
+            {
+                _stingSource.PlayOneShot(_quotaMissedStingClip, 0.90f);
             }
 
             _summaryBackdrop?.RemoveFromClassList("hidden");
             UnityEngine.Cursor.lockState = CursorLockMode.None;
             UnityEngine.Cursor.visible = true;
+        }
+
+        private void EnsureStingAudio()
+        {
+            _stingSource = gameObject.AddComponent<AudioSource>();
+            _stingSource.playOnAwake = false;
+            _stingSource.spatialBlend = 0f;
+            KlaxonAudioGroups.Route(_stingSource, KlaxonAudioChannel.UI);
+
+            const int sr = 22050;
+            int len = (int)(sr * 1.1f);
+            float[] buf = new float[len];
+            var rng = new System.Random(1985);
+            for (int i = 0; i < len; i++)
+            {
+                float t = i / (float)sr;
+                float n = (float)(rng.NextDouble() * 2.0 - 1.0);
+                // Harsh metallic shutter slam + falling Soviet klaxon sting
+                float slam = t < 0.25f ? (Mathf.Sin(t * Mathf.PI * 2f * 68f) * 0.8f + n * 0.5f) * Mathf.Exp(-t * 14f) : 0f;
+                float horn = Mathf.Sin(t * Mathf.PI * 2f * (220f - t * 68f)) * 0.45f * Mathf.Exp(-t * 1.9f);
+                buf[i] = Mathf.Clamp(slam + horn, -1f, 1f);
+            }
+
+            _quotaMissedStingClip = AudioClip.Create("Greybox_QuotaMissedSting", len, 1, sr, false);
+            _quotaMissedStingClip.SetData(buf, 0);
+            _stingSource.clip = _quotaMissedStingClip;
         }
 
         public void HideSummary()
@@ -190,6 +254,7 @@ namespace Klaxon.UI
             _introSkipLabel = root.Q<Label>("intro-skip-label");
             _summaryTitle = root.Q<Label>("summary-title");
             _summaryBody = root.Q<Label>("summary-body");
+            _summaryStamp = root.Q<Label>("summary-stamp");
             _summaryNextBtn = root.Q<Button>("btn-summary-next");
 
             BindBtn(root, "btn-resume", () => SetPaused(false));
@@ -211,6 +276,11 @@ namespace Klaxon.UI
                 OnRestartRequested?.Invoke();
                 SceneManager.LoadScene(SceneManager.GetActiveScene().name);
             });
+            BindBtn(root, "btn-return-lobby", () =>
+            {
+                Time.timeScale = 1f;
+                SceneManager.LoadScene(lobbySceneName);
+            });
             BindBtn(root, "btn-main-menu", () =>
             {
                 Time.timeScale = 1f;
@@ -220,7 +290,13 @@ namespace Klaxon.UI
             {
                 Time.timeScale = 1f;
                 HideSummary();
-                if (_customRetryHandler != null)
+                if (_summaryPrimaryOverride != null)
+                {
+                    Action cb = _summaryPrimaryOverride;
+                    _summaryPrimaryOverride = null;
+                    cb.Invoke();
+                }
+                else if (_customRetryHandler != null)
                 {
                     _customRetryHandler.Invoke();
                 }
@@ -228,6 +304,11 @@ namespace Klaxon.UI
                 {
                     SceneManager.LoadScene(SceneManager.GetActiveScene().name);
                 }
+            });
+            BindBtn(root, "btn-summary-lobby", () =>
+            {
+                Time.timeScale = 1f;
+                SceneManager.LoadScene(lobbySceneName);
             });
             BindBtn(root, "btn-summary-menu", () =>
             {

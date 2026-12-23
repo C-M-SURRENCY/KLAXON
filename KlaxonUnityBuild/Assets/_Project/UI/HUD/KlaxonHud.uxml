@@ -63,6 +63,17 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
+        <!-- Faint visor condensation/steam haze (visible only when inside a canteen steam cloud) -->
+        <ui:VisualElement name="visor-steam-haze" class="visor-steam-haze" picking-mode="Ignore" />
+
+        <!-- Subtle crimson damage flash overlay (only when hit by Hunter) -->
+        <ui:VisualElement name="damage-flash" class="damage-flash" picking-mode="Ignore" />
+
+        <!-- Minimal top-edge Evacuation strip (strictly hidden except during Act 3 Evac!) -->
+        <ui:VisualElement name="evac-strip" class="evac-strip hidden" picking-mode="Ignore">
+            <ui:Label name="evac-strip-label" text="EVACUATE TO TRUCK  //  60.0s" class="evac-strip-label" picking-mode="Ignore" />
+        </ui:VisualElement>
+
         <!-- Minimal Centered Dot Crosshair -->
         <ui:VisualElement name="center-reticle" class="center-reticle" picking-mode="Ignore" />
 
@@ -72,6 +83,11 @@
             <ui:VisualElement name="refill-bar-track" class="hold-bar-track hidden" picking-mode="Ignore">
                 <ui:VisualElement name="refill-bar-fill" class="bar-fill-refill" picking-mode="Ignore" />
             </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Minimal deadpan bottom-edge NPC bark subtitle (hidden unless clerk speaks!) -->
+        <ui:VisualElement name="bark-group" class="bark-group hidden" picking-mode="Ignore">
+            <ui:Label name="bark-label" text="" class="bark-label" picking-mode="Ignore" />
         </ui:VisualElement>
 
         <!-- Lethal Company-style Minimal Bottom 4-Slot Hand Bar (fades gently when empty/unused) -->

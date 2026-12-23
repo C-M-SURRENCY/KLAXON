@@ -1,0 +1,806 @@
+using System.Collections.Generic;
+using Klaxon.Containment;
+using Klaxon.Core;
+using Klaxon.Data;
+using Klaxon.Input;
+using Klaxon.Items;
+using Klaxon.Player;
+using Klaxon.Settings;
+using Klaxon.UI;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace Klaxon.Editor
+{
+    /// <summary>
+    /// Builds Assets/_Project/Scenes/StagingLobby.unity:
+    /// Compact Cold-War Soviet bunker staging garage (14m W x 16m L x 4.8m H) with:
+    /// - Corrugated bay roll-up door ("EXIT TO SECTOR 01")
+    /// - Parked Ural/ZiL canopy flatbed truck w/ benches, dome light, rolled rear flap &amp; red Deploy switch
+    /// - Contract Manifest Board (SECTOR 01 + 01..04 crew slot lamps)
+    /// - Simulated Mirror &amp; Crew Locker Station (RT_LobbyMirror 640x640, KlaxonMirror.mat, Layer 9/10 split)
+    /// - Uline supply racks &amp; stenciled crates (verified 0 props blocking kick lights)
+    /// - StylizedLookController (Cel-Dither + F4 toggle), BunkerLightManager (max 2 hero shadow spots + 1 flashlight = 3)
+    /// - Registers build order: 0 TitleScreen, 1 StagingLobby, 2 Phase1_GreyboxTest, 3 Phase2_NetworkTest.
+    /// </summary>
+    public static class StagingLobbySceneBuilder
+    {
+        public const string ScenePath = "Assets/_Project/Scenes/StagingLobby.unity";
+        private const string MaterialsDir = "Assets/_Project/Art/Greybox";
+        private const string MirrorRtPath = "Assets/_Project/Art/Greybox/RT_LobbyMirror.renderTexture";
+        private const string MirrorMatPath = "Assets/_Project/Art/Greybox/KlaxonMirror.mat";
+        private const string PanelSettingsPath = "Assets/_Project/UI/KlaxonPanelSettings.asset";
+        private const string HudUxmlPath = "Assets/_Project/UI/HUD/KlaxonHud.uxml";
+        private const string CustomUxmlPath = "Assets/_Project/UI/Menu/CustomizationScreen.uxml";
+        private const string ShopUxmlPath = "Assets/_Project/UI/Menu/QuartermasterShop.uxml";
+        private const string PauseUxmlPath = "Assets/_Project/UI/Menu/PauseAndSummary.uxml";
+        private const string SettingsUxmlPath = "Assets/_Project/UI/Menu/SettingsScreen.uxml";
+        private const string InputActionsPath = "Assets/_Project/Input/KlaxonInputActions.inputactions";
+
+        [MenuItem("KLAXON/Build Staging Lobby Scene")]
+        public static void BuildScene()
+        {
+            (CharacterCustomizationCatalogSO catalog, GameObject crewPrefab) = CharacterAssetBuilder.BuildAll();
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // Warm, bright, cozy "safe hangout" industrial depot lighting (sharp contrast vs dark bunker!)
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.28f, 0.27f, 0.24f, 1f);
+            RenderSettings.ambientIntensity = 1.02f;
+            RenderSettings.reflectionIntensity = 0.52f;
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = new Color(0.169f, 0.176f, 0.180f, 1f); // #2B2D2E
+            RenderSettings.fogDensity = 0.008f;
+
+            Material floorMat = LoadOrCreateMat("Greybox_Floor", new Color(0.21f, 0.23f, 0.22f), 0.06f, 0.36f);
+            Material wallMat = LoadOrCreateMat("Greybox_ConcreteRough", new Color(0.24f, 0.26f, 0.24f), 0.04f, 0.26f);
+            Material wallDarkMat = LoadOrCreateMat("Greybox_ConcreteDark", new Color(0.17f, 0.19f, 0.18f), 0.04f, 0.20f);
+            Material steelMat = LoadOrCreateMat("Greybox_Steel", new Color(0.23f, 0.25f, 0.26f), 0.72f, 0.45f);
+            Material darkIronMat = LoadOrCreateMat("Greybox_DarkIron", new Color(0.11f, 0.12f, 0.12f), 0.80f, 0.38f);
+            Material oliveMat = LoadOrCreateMat("Greybox_SovietOlive", new Color(0.22f, 0.27f, 0.19f), 0.22f, 0.28f);
+            Material crateMat = LoadOrCreateMat("Greybox_WoodCrate", new Color(0.32f, 0.23f, 0.15f), 0.06f, 0.22f);
+            Material hazardMat = LoadOrCreateMat("Greybox_Hazard", new Color(0.72f, 0.52f, 0.14f), 0.08f, 0.28f);
+            Material rustMat = LoadOrCreateMat("Greybox_RustPipe", new Color(0.32f, 0.18f, 0.12f), 0.65f, 0.32f);
+            Material tireMat = LoadOrCreateMat("Greybox_Tire", new Color(0.08f, 0.08f, 0.08f), 0.05f, 0.18f);
+            Material glassMat = LoadOrCreateMat("Greybox_CabGlass", new Color(0.14f, 0.22f, 0.24f), 0.3f, 0.85f);
+            Material redEmMat = LoadOrCreateMat("Greybox_RedEmissive", new Color(0.95f, 0.16f, 0.10f), 0.1f, 0.65f, true);
+            Material headlightMat = LoadOrCreateMat("Greybox_Headlight", new Color(1.0f, 0.94f, 0.72f), 0.05f, 0.9f, true);
+            Material bulbEmMat = LoadOrCreateMat("Greybox_SterileBulb", new Color(0.95f, 0.90f, 0.78f), 0.05f, 0.9f, true);
+
+            GameObject root = new GameObject("StagingLobby_Garage");
+
+            // ===== 1. Garage Shell (14m W x 16m L x 4.8m H) =====
+            Box("Floor_Bay", root.transform, new Vector3(0f, -0.25f, 0f), new Vector3(14.4f, 0.5f, 16.4f), floorMat);
+            Box("Ceil_Bay", root.transform, new Vector3(0f, 5.05f, 0f), new Vector3(14.6f, 0.5f, 16.6f), wallDarkMat);
+            Box("Wall_West", root.transform, new Vector3(-7.15f, 2.4f, 0f), new Vector3(0.4f, 4.9f, 16.4f), wallMat);
+            // Split Wall_East cleanly around the recessed Quartermaster booth opening (z = -3.12..-0.08, y = 0..3.12)
+            Box("Wall_East_South", root.transform, new Vector3(+7.15f, 2.4f, -5.66f), new Vector3(0.4f, 4.9f, 5.08f), wallMat);
+            Box("Wall_East_North", root.transform, new Vector3(+7.15f, 2.4f, +4.06f), new Vector3(0.4f, 4.9f, 8.28f), wallMat);
+            Box("Wall_East_Lintel", root.transform, new Vector3(+7.15f, 3.985f, -1.60f), new Vector3(0.4f, 1.73f, 3.04f), wallMat);
+            Box("Wall_South", root.transform, new Vector3(0f, 2.4f, -8.15f), new Vector3(14.4f, 4.9f, 0.4f), wallDarkMat);
+            Box("Wall_North_L", root.transform, new Vector3(-4.85f, 2.4f, 8.15f), new Vector3(4.9f, 4.9f, 0.4f), wallDarkMat);
+            Box("Wall_North_R", root.transform, new Vector3(+4.85f, 2.4f, 8.15f), new Vector3(4.9f, 4.9f, 0.4f), wallDarkMat);
+            Box("Wall_North_Top", root.transform, new Vector3(0f, 4.25f, 8.15f), new Vector3(5.0f, 1.3f, 0.42f), wallDarkMat);
+
+            // Corrugated Steel Bay Roll-Up Door ("EXIT TO SECTOR 01")
+            GameObject rollDoor = Box("BayRollUpDoor", root.transform, new Vector3(0f, 1.85f, 7.98f), new Vector3(4.7f, 3.7f, 0.14f), steelMat);
+            TagAsMetal(rollDoor);
+            for (float ry = 0.35f; ry <= 3.35f; ry += 0.42f)
+            {
+                Box($"Corrugation_{ry:0.0}", rollDoor.transform, new Vector3(0f, (ry - 1.85f) / 3.7f, -0.58f), new Vector3(0.98f, 0.04f, 0.18f), darkIronMat, false);
+            }
+
+            CreateZText("ExitDoorStencil", root.transform, "EXIT TO SECTOR 01", new Vector3(0f, 4.22f, 7.82f), 0f, 0.09f, new Color(0.96f, 0.72f, 0.22f, 1f));
+
+            // Concrete blast pillars, heavy ceiling steel trusses & overhead pipes
+            float[] pz = { -4.2f, 1.8f, 6.2f };
+            for (int i = 0; i < pz.Length; i++)
+            {
+                Box($"Pillar_L_{i}", root.transform, new Vector3(-6.75f, 2.4f, pz[i]), new Vector3(0.42f, 4.8f, 0.48f), wallDarkMat);
+                Box($"Pillar_R_{i}", root.transform, new Vector3(+6.75f, 2.4f, pz[i]), new Vector3(0.42f, 4.8f, 0.48f), wallDarkMat);
+                Box($"Truss_{i}", root.transform, new Vector3(0f, 4.55f, pz[i]), new Vector3(13.8f, 0.32f, 0.36f), darkIronMat, false);
+            }
+
+            GameObject pipeL = Cyl("OverheadPipe_L", root.transform, new Vector3(-5.8f, 4.15f, 0f), new Vector3(0.14f, 7.9f, 0.14f), Quaternion.Euler(90f, 0f, 0f), rustMat, false);
+            TagAsMetal(pipeL);
+            GameObject pipeR = Cyl("OverheadPipe_R", root.transform, new Vector3(+5.8f, 4.15f, 0f), new Vector3(0.14f, 7.9f, 0.14f), Quaternion.Euler(90f, 0f, 0f), rustMat, false);
+            TagAsMetal(pipeR);
+
+            // Faded yellow painted loading bay lines leading to the rear of the parked Ural/ZiL truck
+            Box("BayLine_L", root.transform, new Vector3(-2.15f, 0.01f, 0.2f), new Vector3(0.14f, 0.008f, 12.8f), hazardMat, false);
+            Box("BayLine_R", root.transform, new Vector3(+2.15f, 0.01f, 0.2f), new Vector3(0.14f, 0.008f, 12.8f), hazardMat, false);
+            Box("BoardingZone_Pad", root.transform, new Vector3(0f, 0.012f, -1.6f), new Vector3(3.4f, 0.008f, 2.6f), hazardMat, false);
+
+            // ===== 2. Parked Ural/ZiL Canopy Truck (cab north toward EXIT, open tailgate south toward player!) =====
+            SovietTruckIntro truck = BombAndTruckVisualBuilder.BuildSovietTruck(
+                root.transform, null, null, oliveMat, darkIronMat, steelMat, tireMat, glassMat, headlightMat, redEmMat, hazardMat, crateMat, parkedInLobbyMode: true);
+            truck.SetParkedInLobby(new Vector3(0f, 0f, 2.2f), 180f);
+
+            // ===== 3. Red Industrial Deploy Switch Box beside rear tailgate =====
+            GameObject deployRoot = new GameObject("DeploySwitchStation");
+            deployRoot.transform.SetParent(root.transform, false);
+            deployRoot.transform.position = new Vector3(2.35f, 0f, -1.45f);
+            Box("Bollard", deployRoot.transform, new Vector3(0f, 0.65f, 0f), new Vector3(0.16f, 1.30f, 0.16f), darkIronMat);
+            Box("SwitchBox", deployRoot.transform, new Vector3(0f, 1.24f, -0.06f), new Vector3(0.42f, 0.56f, 0.24f), redEmMat);
+            GameObject leverPivot = new GameObject("DeployLeverPivot");
+            leverPivot.transform.SetParent(deployRoot.transform, false);
+            leverPivot.transform.localPosition = new Vector3(0.24f, 1.28f, -0.06f);
+            Box("LeverArm", leverPivot.transform, new Vector3(0f, 0.18f, 0f), new Vector3(0.05f, 0.36f, 0.05f), steelMat, false);
+            Box("LeverKnob", leverPivot.transform, new Vector3(0f, 0.38f, 0f), new Vector3(0.10f, 0.10f, 0.18f), hazardMat, false);
+            GameObject lampOrb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.DestroyImmediate(lampOrb.GetComponent<Collider>());
+            lampOrb.transform.SetParent(deployRoot.transform, false);
+            lampOrb.transform.localPosition = new Vector3(0f, 1.66f, -0.06f);
+            lampOrb.transform.localScale = Vector3.one * 0.20f;
+            Light lampLight = lampOrb.AddComponent<Light>();
+            lampLight.type = LightType.Point;
+            lampLight.range = 5.5f;
+            lampLight.shadows = LightShadows.None;
+            BoxCollider deployCol = deployRoot.AddComponent<BoxCollider>();
+            deployCol.isTrigger = true;
+            deployCol.center = new Vector3(0f, 1.25f, -0.1f);
+            deployCol.size = new Vector3(0.95f, 1.45f, 0.95f);
+            LobbyDeployStation deployStation = deployRoot.AddComponent<LobbyDeployStation>();
+            deployStation.Configure(leverPivot.transform, lampOrb.GetComponent<Renderer>(), lampLight, rollDoor.transform, "Phase1_GreyboxTest");
+            CreateZText("DeployStencil", deployRoot.transform, "DEPLOY\nSECTOR 01", new Vector3(0f, 1.24f, -0.20f), 0f, 0.022f, Color.white);
+
+            // ===== 4. Contract Manifest Board (North-East wall — LIVE 3-Run Quota, Modifier, Wallet & Deadline Lamp!) =====
+            GameObject board = new GameObject("ContractManifestBoard");
+            board.transform.SetParent(root.transform, false);
+            board.transform.position = new Vector3(6.88f, 2.75f, 3.0f);
+            board.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            Box("BoardBack", board.transform, Vector3.zero, new Vector3(3.4f, 2.15f, 0.12f), darkIronMat, false);
+
+            GameObject manifestGo = new GameObject("ContractManifestText");
+            manifestGo.transform.SetParent(board.transform, false);
+            manifestGo.transform.localPosition = new Vector3(0f, 0.42f, -0.08f);
+            TextMesh manifestBoardText = manifestGo.AddComponent<TextMesh>();
+            manifestBoardText.text = "CYCLE 01  |  RUN 1/3  (3 RUNS LEFT)\nQUOTA: 0 / 650 ₽\nMODIFIER: [NONE]\nWALLET: 250 ₽   |   CREW READY: 1/1";
+            manifestBoardText.characterSize = 0.036f;
+            manifestBoardText.fontSize = 36;
+            manifestBoardText.anchor = TextAnchor.MiddleCenter;
+            manifestBoardText.alignment = TextAlignment.Center;
+            manifestBoardText.color = new Color(0.96f, 0.72f, 0.22f, 1f);
+
+            // Pulsing Final Run Deadline Lamp beside Manifest Board!
+            GameObject dlLampObj = Box("DeadlineWarningLamp", board.transform, new Vector3(-1.42f, 0.78f, -0.10f), new Vector3(0.24f, 0.24f, 0.10f), redEmMat, false);
+            Renderer deadlineLampRend = dlLampObj.GetComponent<Renderer>();
+            GameObject dlLightGo = new GameObject("DeadlineWarningLight");
+            dlLightGo.transform.SetParent(board.transform, false);
+            dlLightGo.transform.localPosition = new Vector3(-1.42f, 0.78f, -0.45f);
+            Light deadlineLight = dlLightGo.AddComponent<Light>();
+            deadlineLight.type = LightType.Point;
+            deadlineLight.color = new Color(1.0f, 0.22f, 0.10f, 1f);
+            deadlineLight.intensity = 0.4f;
+            deadlineLight.range = 4.2f;
+            deadlineLight.shadows = LightShadows.None;
+
+            var crewLamps = new Renderer[4];
+            for (int i = 0; i < 4; i++)
+            {
+                float x = -0.96f + i * 0.64f;
+                GameObject pip = Box($"CrewLamp_{i}", board.transform, new Vector3(x, -0.34f, -0.08f), new Vector3(0.24f, 0.24f, 0.05f), hazardMat, false).GetComponent<Renderer>().gameObject;
+                crewLamps[i] = pip.GetComponent<Renderer>();
+                CreateZText($"CrewNum_{i}", board.transform, $"0{i + 1}", new Vector3(x, -0.66f, -0.08f), 0f, 0.048f, new Color(0.92f, 0.92f, 0.88f, 1f));
+            }
+
+            // ===== 4B. Quartermaster Store Cage & Angry Russian Man NPC (East Wall, cozy golden-amber focal point!) =====
+            (QuartermasterNPC qmNpc, QuartermasterCounterInteractable qmInteract, Transform traySpawn, TextMesh rublesText) = BuildQuartermasterBooth(
+                root.transform, wallDarkMat, steelMat, darkIronMat, oliveMat, crateMat, hazardMat, rustMat, redEmMat, bulbEmMat);
+
+            // ===== 5. Simulated Mirror & Locker Customization Station (West Wall!) =====
+            (MirrorCameraController mirrorCtrl, Renderer mirrorSurfaceRend, CustomizationStationInteractable customStation, Transform standSpot) = BuildMirrorLockerStation(
+                root.transform, wallDarkMat, steelMat, darkIronMat, oliveMat, hazardMat, bulbEmMat);
+
+            // ===== 6. Supply Racks & Crates (away from kick-light keep-out cones!) =====
+            BuildSimpleRack(root.transform, "LobbyRack_NW", new Vector3(-5.2f, 0f, 5.2f), 0f, darkIronMat, steelMat, crateMat, hazardMat);
+            BuildSimpleRack(root.transform, "LobbyRack_NE", new Vector3(+5.2f, 0f, 5.2f), 0f, darkIronMat, steelMat, crateMat, hazardMat);
+            Box("LobbyCrate_SW", root.transform, new Vector3(-5.3f, 0.45f, -6.4f), new Vector3(1.2f, 0.9f, 1.1f), crateMat);
+            Box("LobbyCrate_SE", root.transform, new Vector3(+5.3f, 0.45f, -6.1f), new Vector3(1.4f, 0.9f, 1.2f), crateMat);
+
+            // ===== 7. Player + LocalPlayerBody Mirror Avatar (Layer 9) + PlayerFirstPersonArms (Layer 10) =====
+            GameObject playerObj = new GameObject("Player_Lobby");
+            playerObj.tag = "Player";
+            playerObj.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -4.8f), Quaternion.identity);
+            CharacterController cc = playerObj.AddComponent<CharacterController>();
+            cc.radius = 0.38f;
+            cc.height = 1.85f;
+            cc.center = new Vector3(0f, 0.925f, 0f);
+
+            KlaxonInputReader reader = playerObj.AddComponent<KlaxonInputReader>();
+            InputActionAsset inputAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
+            if (inputAsset != null) reader.SetInputActionAsset(inputAsset);
+            PlayerInventory inv = playerObj.AddComponent<PlayerInventory>();
+
+            GameObject camObj = new GameObject("Main Camera");
+            camObj.tag = "MainCamera";
+            camObj.transform.SetParent(playerObj.transform, false);
+            camObj.transform.localPosition = new Vector3(0f, 1.58f, 0f);
+            Camera cam = camObj.AddComponent<Camera>();
+            cam.nearClipPlane = 0.08f;
+            cam.fieldOfView = 82f;
+            cam.allowHDR = true;
+            cam.cullingMask &= ~(1 << KlaxonLayers.LocalPlayerBody);
+            var urpCam = camObj.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            urpCam.renderPostProcessing = true;
+            urpCam.dithering = true;
+            urpCam.antialiasing = UnityEngine.Rendering.Universal.AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            camObj.AddComponent<AudioListener>();
+
+            KlaxonLayers.SetLayerRecursive(playerObj, KlaxonLayers.Player);
+            GreyboxPlayerArms arms = playerObj.AddComponent<GreyboxPlayerArms>();
+            arms.SetCamera(cam);
+            GreyboxPlayerController player = playerObj.AddComponent<GreyboxPlayerController>();
+            player.SetReferences(null, null, null, cam, reader, arms, inv);
+            Phase1GreyboxSceneBuilder.AttachMirrorAvatar(player, cam);
+            arms.EnforceArmsLayer();
+            mirrorCtrl.Configure(mirrorCtrl.MirrorCamera, mirrorSurfaceRend, mirrorCtrl.MirrorCamera.targetTexture, player.transform, 5.5f);
+
+            // ===== 8. BunkerLightManager (max 2 hero shadow SpotLights + 1 flashlight = 3!) + 4 Functional Light Zones =====
+            new GameObject("BunkerLightManager").AddComponent<BunkerLightManager>();
+            // Hero Shadow Spot #1: Mirror/Locker Station (color-accurate neutral-warm 4200K!)
+            CreateOverheadSpot(root.transform, new Vector3(-5.05f, 4.35f, -1.55f), new Color(1.0f, 0.96f, 0.90f, 1f), 42f, 9.0f, 70f, bulbEmMat, darkIronMat, 1101, shadowCandidate: true);
+            // Hero Shadow Spot #2: Truck Rear Bay & Deploy ramp
+            CreateOverheadSpot(root.transform, new Vector3(0f, 4.42f, -1.0f), new Color(1.0f, 0.91f, 0.78f, 1f), 54f, 12.0f, 76f, bulbEmMat, darkIronMat, 1102, shadowCandidate: true);
+
+            // Zone A: 3 Broad Warm Tungsten-Sodium Ceiling Strips (3400-3800K, LightShadows.None)
+            Color warmStrip = new Color(1.0f, 0.84f, 0.64f, 1f);
+            CreateCeilingStrip(root.transform, new Vector3(-2.6f, 4.42f, -4.4f), warmStrip, 18f, 13.5f, bulbEmMat, darkIronMat);
+            CreateCeilingStrip(root.transform, new Vector3(+2.6f, 4.42f, -4.4f), warmStrip, 18f, 13.5f, bulbEmMat, darkIronMat);
+            CreateCeilingStrip(root.transform, new Vector3(0f, 4.42f, 4.2f), warmStrip, 20f, 14.0f, bulbEmMat, darkIronMat);
+
+            // Zone B: Crisp gentle Mirror Fill (intensity 4.4 so bright helmets stay rich, zero glare!)
+            CreateBounceLight(root.transform, new Vector3(-5.75f, 2.05f, -1.55f), new Color(1.0f, 0.96f, 0.90f, 1f), 4.4f, 5.2f);
+
+            // Zone D: Cool overcast blue-grey exterior spill seeping under the bay roll-up door seam!
+            CreateBounceLight(root.transform, new Vector3(0f, 0.28f, 7.65f), new Color(0.54f, 0.68f, 0.80f, 1f), 7.5f, 6.8f);
+
+            // Subtle warm-amber/slate wall kick lights (zero blockers in keep-out zone!)
+            var kickPositions = new List<Vector3>
+            {
+                new Vector3(-6.80f, 0.40f, 2.2f),
+                new Vector3(+6.80f, 0.40f, -5.2f),
+                new Vector3(+6.80f, 0.40f, 4.8f),
+                new Vector3(0f, 0.40f, -7.80f)
+            };
+            CreateKickLight(root.transform, kickPositions[0], new Color(0.42f, 0.60f, 0.74f, 1f), 6.0f, 6.0f, darkIronMat, 1201);
+            CreateKickLight(root.transform, kickPositions[1], new Color(0.92f, 0.60f, 0.24f, 1f), 6.0f, 6.0f, darkIronMat, 1202);
+            CreateKickLight(root.transform, kickPositions[2], new Color(0.44f, 0.66f, 0.50f, 1f), 6.0f, 6.0f, darkIronMat, 1203);
+            CreateKickLight(root.transform, kickPositions[3], new Color(0.42f, 0.60f, 0.74f, 1f), 6.0f, 6.0f, darkIronMat, 1204);
+
+            // Validate 0 props blocking kick lights (>= 1.15m forward clear)
+            int blockedKicks = 0;
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (!t.name.StartsWith("LobbyRack_") && !t.name.StartsWith("LobbyCrate_")) continue;
+                for (int k = 0; k < kickPositions.Count; k++)
+                {
+                    if (Vector3.Distance(new Vector3(t.position.x, 0f, t.position.z), new Vector3(kickPositions[k].x, 0f, kickPositions[k].z)) < 1.35f)
+                        blockedKicks++;
+                }
+            }
+
+            Debug.Log($"[KLAXON LobbyKickGuard] {blockedKicks} props blocking {kickPositions.Count} kick lights");
+
+            // ===== 9. Stylized Cel-Dither (Lobby softened warm override!) + UI Toolkit Documents =====
+            (StylizedLookConfigSO lookCfg, Material lookMat) = StylizedLookAssetBuilder.BuildPipelineAssets();
+            GameObject atmosGo = new GameObject("BunkerAtmosphereController");
+            BunkerAtmosphereController atmos = atmosGo.AddComponent<BunkerAtmosphereController>();
+            atmos.ApplyZoneValues(
+                1.02f, 1.02f,
+                new Color(0.28f, 0.27f, 0.24f, 1f), new Color(0.28f, 0.27f, 0.24f, 1f),
+                new Color(0.169f, 0.176f, 0.180f, 1f), new Color(0.169f, 0.176f, 0.180f, 1f),
+                12f, 48f, 12f, 48f, 2f, 0.52f, 0.52f, 0.008f, 0.008f, 1.02f);
+            StylizedLookController lookCtrl = atmosGo.AddComponent<StylizedLookController>();
+            lookCtrl.SetReferences(lookCfg, lookMat);
+            atmosGo.AddComponent<StagingLobbyAtmosphereOverride>();
+
+            PanelSettings ps = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelSettingsPath);
+            UIDocument settingsDoc = MakeUiDoc("SettingsScreen_UI", ps, AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(SettingsUxmlPath), 50);
+            SettingsScreenController settingsCtrl = settingsDoc.gameObject.AddComponent<SettingsScreenController>();
+            settingsCtrl.SetReferences(settingsDoc, inputAsset);
+
+            UIDocument pauseDoc = MakeUiDoc("PauseSummary_UI", ps, AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(PauseUxmlPath), 20);
+            PauseAndSummaryController pauseCtrl = pauseDoc.gameObject.AddComponent<PauseAndSummaryController>();
+            pauseCtrl.SetSettingsScreen(settingsCtrl);
+
+            UIDocument hudDoc = MakeUiDoc("KlaxonHud_UI", ps, AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(HudUxmlPath), 0);
+            KlaxonHudController hudCtrl = hudDoc.gameObject.AddComponent<KlaxonHudController>();
+            hudCtrl.BindInventory(inv);
+
+            UIDocument customDoc = MakeUiDoc("CustomizationScreen_UI", ps, AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(CustomUxmlPath), 30);
+            CustomizationScreenController customCtrl = customDoc.gameObject.AddComponent<CustomizationScreenController>();
+            customCtrl.SetReferences(customDoc, catalog, player, mirrorCtrl);
+            customStation.Configure(customCtrl, standSpot);
+
+            UIDocument shopDoc = MakeUiDoc("QuartermasterShop_UI", ps, AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(ShopUxmlPath), 32);
+            QuartermasterShopController shopCtrl = shopDoc.gameObject.AddComponent<QuartermasterShopController>();
+            shopCtrl.SetReferences(shopDoc, qmNpc, traySpawn, player);
+            qmInteract.Configure(shopCtrl);
+
+            GameObject lobbyGo = new GameObject("StagingLobbyController");
+            StagingLobbyController lobbyCtrl = lobbyGo.AddComponent<StagingLobbyController>();
+            lobbyCtrl.SetReferences(player, hudCtrl, deployStation, customCtrl, pauseCtrl, crewLamps, pauseDoc, shopCtrl, qmNpc, rublesText, manifestBoardText, deadlineLampRend, deadlineLight);
+
+            // FishNet scene networking (KlaxonPlayerNetBridge + CrewRitualController + Nagant + Kalinka + KlaxonLobbyNetSync + ContractCycleManager + F9 NetworkOverlay)
+            playerObj.AddComponent<KlaxonPlayerNetBridge>();
+            playerObj.AddComponent<CrewRitualController>();
+            playerObj.AddComponent<NagantRevolverController>();
+            playerObj.AddComponent<RussianJigController>();
+            GameObject lobbyNetGo = new GameObject("KlaxonLobbyNetSync");
+            lobbyNetGo.AddComponent<FishNet.Object.NetworkObject>();
+            lobbyNetGo.AddComponent<KlaxonLobbyNetSync>();
+            lobbyNetGo.AddComponent<ContractCycleManager>();
+            UIDocument netDoc = MakeUiDoc("NetworkOverlay_UI", ps, AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/_Project/UI/HUD/NetworkOverlay.uxml"), 40);
+            NetworkOverlayController netOverlay = netDoc.gameObject.AddComponent<NetworkOverlayController>();
+            netOverlay.SetReferences(netDoc, null, null, hiddenInitially: true);
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            RegisterBuildOrder();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log($"[KLAXON] Built StagingLobby scene at {ScenePath} and registered build order 0..3.");
+        }
+
+        private static (MirrorCameraController mirrorCtrl, Renderer mirrorRend, CustomizationStationInteractable station, Transform standSpot) BuildMirrorLockerStation(
+            Transform parent, Material wallDarkMat, Material steelMat, Material darkIronMat, Material oliveMat, Material hazardMat, Material bulbMat)
+        {
+            GameObject group = new GameObject("MirrorLockerStation");
+            group.transform.SetParent(parent, false);
+            group.transform.position = new Vector3(-6.86f, 0f, -1.55f);
+
+            // Bank of weathered Soviet olive/slate steel crew lockers (one slightly ajar w/ spare helmet!)
+            for (int i = 0; i < 3; i++)
+            {
+                float lz = -2.45f + i * 0.72f;
+                TagAsMetal(Box($"CrewLocker_{i}", group.transform, new Vector3(0.26f, 1.0f, lz), new Vector3(0.52f, 2.0f, 0.68f), oliveMat));
+                if (i == 1)
+                {
+                    GameObject ajarDoor = Box("AjarLockerDoor", group.transform, new Vector3(0.68f, 1.0f, lz - 0.14f), new Vector3(0.04f, 1.92f, 0.64f), steelMat, false);
+                    ajarDoor.transform.localRotation = Quaternion.Euler(0f, -52f, 0f);
+                    Cyl("SpareHelmet", group.transform, new Vector3(0.30f, 1.50f, lz), new Vector3(0.28f, 0.11f, 0.28f), Quaternion.identity, hazardMat, false);
+                }
+            }
+
+            // Create RenderTexture RT_LobbyMirror (640x640, bilinear, no mipmaps) + KlaxonMirror.mat
+            RenderTexture rt = AssetDatabase.LoadAssetAtPath<RenderTexture>(MirrorRtPath);
+            if (rt == null)
+            {
+                rt = new RenderTexture(640, 640, 16, RenderTextureFormat.ARGB32)
+                {
+                    name = "RT_LobbyMirror",
+                    filterMode = FilterMode.Bilinear,
+                    useMipMap = false,
+                    autoGenerateMips = false
+                };
+                AssetDatabase.CreateAsset(rt, MirrorRtPath);
+            }
+
+            Material mirrorMat = AssetDatabase.LoadAssetAtPath<Material>(MirrorMatPath);
+            Shader mSh = Shader.Find("Klaxon/MirrorGlass") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            if (mirrorMat == null)
+            {
+                mirrorMat = new Material(mSh);
+                AssetDatabase.CreateAsset(mirrorMat, MirrorMatPath);
+            }
+            else mirrorMat.shader = mSh;
+            mirrorMat.SetTexture("_MainTex", rt);
+            mirrorMat.SetFloat("_FlipX", 1f);
+            EditorUtility.SetDirty(mirrorMat);
+
+            // Large bolted dark steel wall mirror (1.25m W x 1.65m H at eye/torso height, facing +X!)
+            Box("MirrorFrame", group.transform, new Vector3(0.10f, 1.38f, 0f), new Vector3(0.14f, 1.78f, 1.38f), darkIronMat, false);
+            GameObject mirrorQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.DestroyImmediate(mirrorQuad.GetComponent<Collider>());
+            mirrorQuad.name = "MirrorSurfaceQuad";
+            mirrorQuad.transform.SetParent(group.transform, false);
+            mirrorQuad.transform.localPosition = new Vector3(0.18f, 1.38f, 0f);
+            mirrorQuad.transform.localRotation = Quaternion.Euler(0f, -90f, 0f); // faces +X straight out into bay!
+            mirrorQuad.transform.localScale = new Vector3(1.25f, 1.65f, 1f);
+            Renderer mirrorRend = mirrorQuad.GetComponent<Renderer>();
+            mirrorRend.sharedMaterial = mirrorMat;
+
+            // Dedicated MirrorCamera mounted right at the mirror plane pointing straight outward (+X)
+            GameObject camGo = new GameObject("MirrorCamera");
+            camGo.transform.SetParent(group.transform, false);
+            camGo.transform.localPosition = new Vector3(0.24f, 1.38f, 0f);
+            camGo.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            Camera mCam = camGo.AddComponent<Camera>();
+            mCam.targetTexture = rt;
+            mCam.nearClipPlane = 0.12f;
+            mCam.farClipPlane = 18.0f;
+            mCam.fieldOfView = 44f;
+            mCam.allowHDR = true;
+            mCam.enabled = false; // Gated automatically by MirrorCameraController!
+
+            MirrorCameraController mCtrl = group.AddComponent<MirrorCameraController>();
+            mCtrl.Configure(mCam, mirrorRend, rt, null, 5.5f);
+
+            // Warm-neutral framing bar lamp right above mirror
+            Box("MirrorLampBar", group.transform, new Vector3(0.32f, 2.38f, 0f), new Vector3(0.14f, 0.08f, 0.90f), bulbMat, false);
+
+            // Optimal player framing spot standing in front of mirror looking straight into it (-X)
+            GameObject standSpot = new GameObject("MirrorStandSpot");
+            standSpot.transform.SetParent(group.transform, false);
+            standSpot.transform.localPosition = new Vector3(1.95f, 0.05f, 0f);
+            standSpot.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+
+            BoxCollider hit = group.AddComponent<BoxCollider>();
+            hit.isTrigger = true;
+            hit.center = new Vector3(0.95f, 1.3f, 0f);
+            hit.size = new Vector3(1.8f, 2.0f, 2.2f);
+            CustomizationStationInteractable station = group.AddComponent<CustomizationStationInteractable>();
+            return (mCtrl, mirrorRend, station, standSpot.transform);
+        }
+
+        private static void CreateOverheadSpot(Transform parent, Vector3 pos, Color col, float intensity, float range, float angle, Material bulbMat, Material cageMat, int id, bool shadowCandidate)
+        {
+            GameObject root = new GameObject($"LobbySpot_{id}");
+            root.transform.SetParent(parent, false);
+            root.transform.position = pos;
+            Cyl("Collar", root.transform, Vector3.up * 0.16f, new Vector3(0.46f, 0.08f, 0.46f), Quaternion.identity, cageMat, false);
+            GameObject bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.DestroyImmediate(bulb.GetComponent<Collider>());
+            bulb.transform.SetParent(root.transform, false);
+            bulb.transform.localScale = new Vector3(0.24f, 0.16f, 0.24f);
+            Renderer br = bulb.GetComponent<Renderer>();
+            br.sharedMaterial = bulbMat;
+            GameObject lGo = new GameObject("Spot");
+            lGo.transform.SetParent(root.transform, false);
+            lGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Light l = lGo.AddComponent<Light>();
+            l.type = LightType.Spot;
+            l.color = col;
+            l.intensity = intensity;
+            l.range = range;
+            l.spotAngle = angle;
+            l.innerSpotAngle = angle * 0.50f;
+            l.shadows = LightShadows.None;
+            root.AddComponent<BunkerLightFixture>().Configure(l, br, intensity, col, id, shadowCandidate, false);
+        }
+
+        private static void CreateKickLight(Transform parent, Vector3 pos, Color col, float intensity, float range, Material cageMat, int id)
+        {
+            GameObject root = new GameObject($"KickLight_{id}");
+            root.transform.SetParent(parent, false);
+            root.transform.position = pos;
+            Box("Housing", root.transform, Vector3.zero, new Vector3(0.10f, 0.14f, 0.36f), cageMat, false);
+            GameObject bar = Box("Bar", root.transform, Vector3.zero, new Vector3(0.12f, 0.08f, 0.28f), cageMat, false);
+            Material m = LoadOrCreateMat($"Greybox_KickBar_{id}", col, 0.05f, 0.8f, true);
+            m.SetColor("_EmissionColor", col * 3.0f);
+            EditorUtility.SetDirty(m);
+            bar.GetComponent<Renderer>().sharedMaterial = m;
+            Light l = new GameObject("Pt").AddComponent<Light>();
+            l.transform.SetParent(root.transform, false);
+            l.type = LightType.Point;
+            l.color = col;
+            l.intensity = intensity;
+            l.range = range;
+            l.shadows = LightShadows.None;
+            root.AddComponent<BunkerLightFixture>().Configure(l, bar.GetComponent<Renderer>(), intensity, col, id, false, false, true, 3.0f);
+        }
+
+        private static void CreateBounceLight(Transform parent, Vector3 pos, Color col, float intensity, float range)
+        {
+            Light l = new GameObject("DepotBounceFill").AddComponent<Light>();
+            l.transform.SetParent(parent, false);
+            l.transform.position = pos;
+            l.type = LightType.Point;
+            l.color = col;
+            l.intensity = intensity;
+            l.range = range;
+            l.shadows = LightShadows.None;
+        }
+
+        private static void CreateCeilingStrip(Transform parent, Vector3 pos, Color col, float intensity, float range, Material bulbMat, Material cageMat)
+        {
+            GameObject g = new GameObject("WarmCeilingStrip");
+            g.transform.SetParent(parent, false);
+            g.transform.position = pos;
+            Box("Hood", g.transform, Vector3.up * 0.12f, new Vector3(0.46f, 0.10f, 1.85f), cageMat, false);
+            Box("Tube", g.transform, Vector3.zero, new Vector3(0.28f, 0.06f, 1.68f), bulbMat, false);
+            Light l = g.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = col;
+            l.intensity = intensity;
+            l.range = range;
+            l.shadows = LightShadows.None;
+        }
+
+        private static (QuartermasterNPC npc, QuartermasterCounterInteractable interact, Transform traySpawn, TextMesh rublesText) BuildQuartermasterBooth(
+            Transform parent, Material wallDarkMat, Material steelMat, Material darkIronMat, Material oliveMat, Material crateMat, Material hazardMat, Material rustMat, Material redEmMat, Material bulbMat)
+        {
+            GameObject booth = new GameObject("QuartermasterBooth_Sklad");
+            booth.transform.SetParent(parent, false);
+            booth.transform.position = new Vector3(6.85f, 0f, -1.6f);
+            booth.transform.rotation = Quaternion.Euler(0f, -90f, 0f); // local +Z points West (-X) straight toward bay & mirror!
+
+            // Recessed steel/concrete booth walls, back wall & roof
+            Box("Booth_BackWall", booth.transform, new Vector3(0f, 1.65f, -1.25f), new Vector3(3.4f, 3.3f, 0.20f), wallDarkMat);
+            Box("Booth_SideL", booth.transform, new Vector3(-1.62f, 1.65f, -0.45f), new Vector3(0.20f, 3.3f, 1.75f), wallDarkMat);
+            Box("Booth_SideR", booth.transform, new Vector3(+1.62f, 1.65f, -0.45f), new Vector3(0.20f, 3.3f, 1.75f), wallDarkMat);
+            Box("Booth_Roof", booth.transform, new Vector3(0f, 3.22f, -0.40f), new Vector3(3.55f, 0.20f, 1.95f), darkIronMat);
+
+            // Waist-high scratched steel/wood counter + recessed metal Delivery Tray on player side (+Z)
+            TagAsMetal(Box("Counter_Base", booth.transform, new Vector3(0f, 0.50f, 0.36f), new Vector3(3.15f, 1.0f, 0.52f), steelMat));
+            Box("Counter_TopWood", booth.transform, new Vector3(0f, 1.02f, 0.36f), new Vector3(3.25f, 0.08f, 0.64f), crateMat);
+            TagAsMetal(Box("DeliveryTray_Base", booth.transform, new Vector3(-0.72f, 1.07f, 0.54f), new Vector3(0.84f, 0.03f, 0.44f), darkIronMat));
+            TagAsMetal(Box("DeliveryTray_LipF", booth.transform, new Vector3(-0.72f, 1.11f, 0.74f), new Vector3(0.84f, 0.08f, 0.04f), steelMat));
+            GameObject traySpawn = new GameObject("DeliveryTraySpawn");
+            traySpawn.transform.SetParent(booth.transform, false);
+            traySpawn.transform.localPosition = new Vector3(-0.72f, 1.14f, 0.52f);
+
+            // Wire-mesh security bars across upper opening leaving a clear pass-through slot (~0.95m W x 0.48m H)!
+            for (float bx = -1.42f; bx <= 1.42f; bx += 0.28f)
+            {
+                bool inSlot = bx > -0.50f && bx < 0.50f;
+                float barH = inSlot ? 1.05f : 1.78f;
+                float barY = inSlot ? 2.18f : 1.96f;
+                TagAsMetal(Box($"GrilleBar_{bx:0.0}", booth.transform, new Vector3(bx, barY, 0.38f), new Vector3(0.032f, barH, 0.032f), darkIronMat, false));
+            }
+
+            Box("GrilleHeader", booth.transform, new Vector3(0f, 2.75f, 0.42f), new Vector3(3.25f, 0.14f, 0.14f), darkIronMat, false);
+            // Slightly crooked Soviet stencil sign ("СКЛАД / QUARTERMASTER")
+            GameObject sign = new GameObject("SkladHeaderSign");
+            sign.transform.SetParent(booth.transform, false);
+            sign.transform.localPosition = new Vector3(0f, 3.04f, 0.58f);
+            sign.transform.localRotation = Quaternion.Euler(0f, 0f, -2.2f);
+            Box("SignBoard", sign.transform, Vector3.zero, new Vector3(2.85f, 0.46f, 0.08f), rustMat, false);
+            CreateZText("SignText", sign.transform, "СКЛАД // QUARTERMASTER", new Vector3(0f, 0f, 0.06f), 180f, 0.036f, new Color(1.0f, 0.84f, 0.40f, 1f));
+
+            // Diegetic balance board beside window ("RUBLES: 250₽")
+            Box("RublesBoard", booth.transform, new Vector3(1.12f, 1.85f, 0.48f), new Vector3(0.95f, 0.36f, 0.06f), darkIronMat, false);
+            TextMesh rublesText = CreateZTextMesh("RublesBoardText", booth.transform, $"RUBLES: {CrewWalletPersistence.Balance}₽", new Vector3(1.12f, 1.85f, 0.53f), 180f, 0.030f, new Color(0.45f, 0.96f, 0.50f, 1f));
+
+            // Back-wall dressing: stacked ammo crates, dusty binders, pegboard, blinking tube radio
+            Box("Pegboard", booth.transform, new Vector3(0f, 1.92f, -1.12f), new Vector3(2.2f, 1.15f, 0.05f), darkIronMat, false);
+            Box("ToolSilhouetteA", booth.transform, new Vector3(-0.65f, 1.95f, -1.07f), new Vector3(0.10f, 0.48f, 0.04f), steelMat, false);
+            Box("ToolSilhouetteB", booth.transform, new Vector3(-0.42f, 1.90f, -1.07f), new Vector3(0.28f, 0.14f, 0.04f), steelMat, false);
+            Box("BackCrateA", booth.transform, new Vector3(-1.05f, 1.24f, -0.82f), new Vector3(0.70f, 0.48f, 0.48f), oliveMat, false);
+            Box("BackBinderA", booth.transform, new Vector3(0.96f, 1.18f, -0.88f), new Vector3(0.10f, 0.32f, 0.24f), rustMat, false);
+            Box("BackBinderB", booth.transform, new Vector3(1.10f, 1.18f, -0.88f), new Vector3(0.10f, 0.32f, 0.24f), hazardMat, false);
+            Box("TubeRadio", booth.transform, new Vector3(0.95f, 1.14f, 0.18f), new Vector3(0.32f, 0.22f, 0.20f), oliveMat, false);
+            Box("RadioDial", booth.transform, new Vector3(0.95f, 1.16f, 0.29f), new Vector3(0.16f, 0.08f, 0.02f), redEmMat, false);
+
+            // Warm golden-amber desk lamp lighting the grumpy clerk's face, mustache & counter!
+            GameObject lamp = new GameObject("QuartermasterDeskLamp");
+            lamp.transform.SetParent(booth.transform, false);
+            lamp.transform.localPosition = new Vector3(0.54f, 1.56f, 0.12f);
+            Box("LampShade", lamp.transform, Vector3.up * 0.12f, new Vector3(0.26f, 0.12f, 0.26f), oliveMat, false);
+            Light dLight = lamp.AddComponent<Light>();
+            dLight.type = LightType.Point;
+            dLight.color = new Color(1.0f, 0.72f, 0.32f, 1f);
+            dLight.intensity = 9.5f;
+            dLight.range = 6.2f;
+            dLight.shadows = LightShadows.None;
+
+            // Warm red-amber overhead sign glow drawing players immediately across the room
+            Light signGlow = new GameObject("SkladSignGlow").AddComponent<Light>();
+            signGlow.transform.SetParent(booth.transform, false);
+            signGlow.transform.localPosition = new Vector3(0f, 2.85f, 0.95f);
+            signGlow.type = LightType.Point;
+            signGlow.color = new Color(1.0f, 0.44f, 0.20f, 1f);
+            signGlow.intensity = 7.5f;
+            signGlow.range = 6.8f;
+            signGlow.shadows = LightShadows.None;
+
+            // ===== ANGRY RUSSIAN MAN NPC RIG (placeholder-ready, easy swap for sculpted human model later!) =====
+            Material skinMat = LoadOrCreateMat("Clerk_Skin", new Color(0.76f, 0.58f, 0.46f), 0.04f, 0.25f);
+            Material sweaterMat = LoadOrCreateMat("Clerk_Sweater", new Color(0.28f, 0.24f, 0.20f), 0.02f, 0.15f);
+            Material apronMat = LoadOrCreateMat("Clerk_Apron", new Color(0.24f, 0.26f, 0.18f), 0.05f, 0.20f);
+            Material hairMat = LoadOrCreateMat("Clerk_Hair", new Color(0.22f, 0.20f, 0.18f), 0.05f, 0.15f);
+
+            GameObject clerkRoot = new GameObject("Quartermaster_AngryRussianMan");
+            clerkRoot.transform.SetParent(booth.transform, false);
+            clerkRoot.transform.localPosition = new Vector3(-0.08f, 0f, -0.34f);
+
+            GameObject torso = new GameObject("UpperTorsoPivot");
+            torso.transform.SetParent(clerkRoot.transform, false);
+            Box("Torso_Sweater", torso.transform, new Vector3(0f, 1.12f, 0f), new Vector3(0.62f, 0.64f, 0.36f), sweaterMat, false);
+            Box("Apron_Front", torso.transform, new Vector3(0f, 1.06f, 0.19f), new Vector3(0.46f, 0.62f, 0.04f), apronMat, false);
+
+            GameObject head = new GameObject("HeadPivot");
+            head.transform.SetParent(torso.transform, false);
+            head.transform.localPosition = new Vector3(0f, 1.58f, 0.04f);
+            Box("Head_Jaw", head.transform, Vector3.zero, new Vector3(0.28f, 0.32f, 0.26f), skinMat, false);
+            // Ushanka fur cap pulled low
+            Box("Ushanka_Crown", head.transform, new Vector3(0f, 0.17f, -0.01f), new Vector3(0.32f, 0.16f, 0.30f), darkIronMat, false);
+            Box("Ushanka_EarL", head.transform, new Vector3(-0.17f, 0.06f, 0f), new Vector3(0.06f, 0.22f, 0.22f), darkIronMat, false);
+            Box("Ushanka_EarR", head.transform, new Vector3(+0.17f, 0.06f, 0f), new Vector3(0.06f, 0.22f, 0.22f), darkIronMat, false);
+            Box("Ushanka_Badge", head.transform, new Vector3(0f, 0.16f, 0.15f), new Vector3(0.06f, 0.06f, 0.02f), redEmMat, false);
+            // Heavy furrowed scowling eyebrows + bushy mustache + nose!
+            Box("Brow_L", head.transform, new Vector3(-0.07f, 0.06f, 0.14f), new Vector3(0.10f, 0.032f, 0.03f), hairMat, false).transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
+            Box("Brow_R", head.transform, new Vector3(+0.07f, 0.06f, 0.14f), new Vector3(0.10f, 0.032f, 0.03f), hairMat, false).transform.localRotation = Quaternion.Euler(0f, 0f, +18f);
+            Box("Nose", head.transform, new Vector3(0f, 0.00f, 0.15f), new Vector3(0.06f, 0.07f, 0.06f), skinMat, false);
+            Box("BushyMustache", head.transform, new Vector3(0f, -0.07f, 0.145f), new Vector3(0.20f, 0.065f, 0.045f), hairMat, false);
+
+            GameObject armL = new GameObject("LeftArmPivot");
+            armL.transform.SetParent(torso.transform, false);
+            armL.transform.localPosition = new Vector3(-0.37f, 1.32f, 0.04f);
+            Box("ArmL_Mesh", armL.transform, new Vector3(0f, -0.22f, 0.18f), new Vector3(0.16f, 0.16f, 0.42f), sweaterMat, false);
+            Box("FistL", armL.transform, new Vector3(0f, -0.24f, 0.42f), Vector3.one * 0.12f, skinMat, false);
+
+            GameObject armR = new GameObject("RightArmPivot");
+            armR.transform.SetParent(torso.transform, false);
+            armR.transform.localPosition = new Vector3(+0.37f, 1.32f, 0.04f);
+            Box("ArmR_Mesh", armR.transform, new Vector3(0f, -0.22f, 0.18f), new Vector3(0.16f, 0.16f, 0.42f), sweaterMat, false);
+            Box("FistR", armR.transform, new Vector3(0f, -0.24f, 0.42f), Vector3.one * 0.12f, skinMat, false);
+
+            QuartermasterNPC npc = clerkRoot.AddComponent<QuartermasterNPC>();
+            npc.ConfigureRig(torso.transform, head.transform, armR.transform, armL.transform, head.transform);
+
+            // Interact trigger on counter window
+            GameObject trigGo = new GameObject("QuartermasterInteractZone");
+            trigGo.transform.SetParent(booth.transform, false);
+            trigGo.transform.localPosition = new Vector3(0f, 1.32f, 0.56f);
+            BoxCollider ic = trigGo.AddComponent<BoxCollider>();
+            ic.isTrigger = true;
+            ic.size = new Vector3(2.8f, 1.6f, 0.9f);
+            QuartermasterCounterInteractable interact = trigGo.AddComponent<QuartermasterCounterInteractable>();
+
+            return (npc, interact, traySpawn.transform, rublesText);
+        }
+
+        private static TextMesh CreateZTextMesh(string name, Transform parent, string text, Vector3 localPos, float rotY, float charSize, Color col)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
+            TextMesh tm = go.AddComponent<TextMesh>();
+            tm.text = text;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.fontSize = 48;
+            tm.characterSize = charSize;
+            tm.color = col;
+            Shader zSh = Shader.Find("Klaxon/DepthTestedText");
+            if (zSh != null && tm.font != null && tm.font.material != null)
+            {
+                string whiteMatPath = $"{MaterialsDir}/KlaxonWhiteZText.mat";
+                Material m = AssetDatabase.LoadAssetAtPath<Material>(whiteMatPath);
+                if (m != null) go.GetComponent<MeshRenderer>().sharedMaterial = m;
+            }
+
+            return tm;
+        }
+
+        private static void BuildSimpleRack(Transform parent, string name, Vector3 pos, float rotY, Material darkMat, Material steelMat, Material crateMat, Material hazardMat)
+        {
+            GameObject r = new GameObject(name);
+            r.transform.SetParent(parent, false);
+            r.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, rotY, 0f));
+            BoxCollider bc = r.AddComponent<BoxCollider>();
+            bc.center = new Vector3(0f, 1.05f, 0f);
+            bc.size = new Vector3(0.62f, 2.1f, 1.8f);
+            TagAsMetal(r);
+            Box("Deck0", r.transform, new Vector3(0f, 0.25f, 0f), new Vector3(0.62f, 0.05f, 1.8f), steelMat, false);
+            Box("Deck1", r.transform, new Vector3(0f, 1.00f, 0f), new Vector3(0.62f, 0.05f, 1.8f), steelMat, false);
+            Box("Deck2", r.transform, new Vector3(0f, 1.75f, 0f), new Vector3(0.62f, 0.05f, 1.8f), steelMat, false);
+            Box("CrateA", r.transform, new Vector3(0f, 0.50f, -0.35f), new Vector3(0.46f, 0.44f, 0.46f), crateMat, false);
+            Box("BoxB", r.transform, new Vector3(0f, 1.24f, 0.35f), new Vector3(0.42f, 0.42f, 0.48f), hazardMat, false);
+            Box("P1", r.transform, new Vector3(-0.28f, 1.05f, -0.85f), new Vector3(0.06f, 2.1f, 0.06f), darkMat, false);
+            Box("P2", r.transform, new Vector3(+0.28f, 1.05f, -0.85f), new Vector3(0.06f, 2.1f, 0.06f), darkMat, false);
+            Box("P3", r.transform, new Vector3(-0.28f, 1.05f, +0.85f), new Vector3(0.06f, 2.1f, 0.06f), darkMat, false);
+            Box("P4", r.transform, new Vector3(+0.28f, 1.05f, +0.85f), new Vector3(0.06f, 2.1f, 0.06f), darkMat, false);
+        }
+
+        private static void CreateZText(string name, Transform parent, string text, Vector3 localPos, float rotY, float charSize, Color col)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
+            TextMesh tm = go.AddComponent<TextMesh>();
+            tm.text = text;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.fontSize = 48;
+            tm.characterSize = charSize;
+            tm.color = col;
+            Shader zSh = Shader.Find("Klaxon/DepthTestedText");
+            if (zSh != null && tm.font != null && tm.font.material != null)
+            {
+                string whiteMatPath = $"{MaterialsDir}/KlaxonWhiteZText.mat";
+                Material m = AssetDatabase.LoadAssetAtPath<Material>(whiteMatPath);
+                if (m == null)
+                {
+                    m = new Material(zSh);
+                    AssetDatabase.CreateAsset(m, whiteMatPath);
+                }
+                else m.shader = zSh;
+                m.SetTexture("_MainTex", tm.font.material.mainTexture);
+                m.SetColor("_Color", Color.white);
+                EditorUtility.SetDirty(m);
+                go.GetComponent<MeshRenderer>().sharedMaterial = m;
+            }
+        }
+
+        private static void RegisterBuildOrder()
+        {
+            string[] order =
+            {
+                "Assets/_Project/Scenes/TitleScreen.unity",
+                "Assets/_Project/Scenes/StagingLobby.unity",
+                "Assets/_Project/Scenes/Phase1_GreyboxTest.unity",
+                "Assets/_Project/Scenes/Phase2_NetworkTest.unity"
+            };
+            var list = new List<EditorBuildSettingsScene>();
+            foreach (string path in order)
+            {
+                if (System.IO.File.Exists(path))
+                {
+                    list.Add(new EditorBuildSettingsScene(path, true));
+                }
+            }
+
+            EditorBuildSettings.scenes = list.ToArray();
+        }
+
+        private static UIDocument MakeUiDoc(string name, PanelSettings ps, VisualTreeAsset vta, int order)
+        {
+            GameObject go = new GameObject(name);
+            UIDocument doc = go.AddComponent<UIDocument>();
+            doc.panelSettings = ps;
+            doc.visualTreeAsset = vta;
+            doc.sortingOrder = order;
+            return doc;
+        }
+
+        private static GameObject Box(string name, Transform parent, Vector3 pos, Vector3 scale, Material mat, bool col = true)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            if (!col) Object.DestroyImmediate(go.GetComponent<Collider>());
+            return go;
+        }
+
+        private static GameObject Cyl(string name, Transform parent, Vector3 pos, Vector3 scale, Quaternion rot, Material mat, bool col)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = rot;
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = mat;
+            if (!col) Object.DestroyImmediate(go.GetComponent<Collider>());
+            return go;
+        }
+
+        private static void TagAsMetal(GameObject go)
+        {
+            if (go == null) return;
+            try { go.tag = "Metal"; } catch (UnityException) { }
+        }
+
+        private static Material LoadOrCreateMat(string name, Color col, float metallic, float smoothness, bool emissive = false)
+        {
+            string path = $"{MaterialsDir}/{name}.mat";
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m != null) return m;
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            m = new Material(sh);
+            m.SetColor("_BaseColor", col);
+            m.SetFloat("_Metallic", metallic);
+            m.SetFloat("_Smoothness", smoothness);
+            if (emissive)
+            {
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", col * 1.8f);
+            }
+
+            AssetDatabase.CreateAsset(m, path);
+            return m;
+        }
+    }
+}

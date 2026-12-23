@@ -121,7 +121,7 @@ namespace Klaxon.Settings
         public KlaxonAnisotropicMode anisotropicFiltering = KlaxonAnisotropicMode.Enable;
         public float renderScale = 1.00f; // 0.50 .. 1.00 (default 1.00 native)
         public bool ambientOcclusionFogEnabled = true;
-        public float filmGrainIntensity = 0.05f; // 0.00 .. 0.10 (subtle default 5%)
+        public float filmGrainIntensity = 0.07f; // 0.00 .. 0.10 subtle crisp film grain
         public bool motionBlurEnabled = false;
         public bool chromaticAberrationEnabled = false;
         public bool vignetteEnabled = true;

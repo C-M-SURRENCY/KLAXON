@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c572b9059a4b04ac89374d22e5a847e7, type: 3}
+  m_Name: ContractQuotaConfig
+  m_EditorClassIdentifier: Klaxon.Data::Klaxon.Data.ContractQuotaConfigSO
+  startingWalletRubles: 250
+  runsPerCycle: 3
+  cycle1Quota: 650
+  cycle2Quota: 1150
+  cycle3Quota: 1800
+  cycle4PlusGrowthMult: 1.45
+  quotaRoundStep: 50
+  surplusWalletBonusFraction: 0.25
+  run1BasePayout: 150
+  run2BasePayout: 175
+  run3BasePayout: 200
+  run1SpineChunks: 5
+  run2SpineChunks: 6
+  run3SpineChunks: 7
+  run1EvacSec: 60
+  run2EvacSec: 55
+  run3EvacSec: 50
+  run1LootMult: 1
+  run2LootMult: 1
+  run3LootMult: 1.25

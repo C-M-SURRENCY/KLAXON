@@ -15,8 +15,9 @@ namespace Klaxon.DebugTools
     /// F1: Toggle UI Toolkit debug panel (unlocks cursor for clicking buttons)
     /// F2: Cycle 0–3 simulated teammate spring handles
     /// F3: Cycle bomb heat (0, 40, 75, 98)
-    /// F4: Trigger WallScrape impulse (+8% heat, -12 HP, ACT_DOLLY_WALL_SCRAPE)
+    /// F4: (Reserved for live Cel-Dither / Outline A/B toggle)
     /// F5: Trigger Drop impulse (+15% heat, -25 HP, detach all, ACT_DOLLY_DROP)
+    /// F7: Trigger WallScrape impulse (+8% heat, -12 HP, ACT_DOLLY_WALL_SCRAPE)
     /// </summary>
     public sealed class DebugCheatHarness : MonoBehaviour
     {

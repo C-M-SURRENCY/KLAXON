@@ -17,6 +17,8 @@ namespace Klaxon.BombDolly
         private readonly List<int> _ownedHandles = new List<int>(3);
         private readonly Dictionary<int, GameObject> _dummyHandVisuals = new Dictionary<int, GameObject>(3);
         private Vector3 _sharedMoveIntent;
+        private float _sharedLookYawDeg;
+        private bool _sharedHandbrake;
 
         public int ActiveSimulatedCount => _ownedHandles.Count;
 
@@ -104,11 +106,13 @@ namespace Klaxon.BombDolly
             _dummyHandVisuals.Clear();
         }
 
-        public void SetSharedMoveIntent(Vector3 worldMoveDirection)
+        public void SetSharedMoveIntent(Vector3 worldMoveDirection, float lookYawDeg = 0f, bool handbrakeHeld = false)
         {
             _sharedMoveIntent = worldMoveDirection.sqrMagnitude > 1f
                 ? worldMoveDirection.normalized
                 : worldMoveDirection;
+            _sharedLookYawDeg = lookYawDeg;
+            _sharedHandbrake = handbrakeHeld;
         }
 
         private void FixedUpdate()
@@ -129,8 +133,7 @@ namespace Klaxon.BombDolly
                     continue;
                 }
 
-                Vector3 target = h.CurrentAnchorWorldPosition + _sharedMoveIntent * springLeadDistanceM;
-                dolly.SetHandleTargetWorldPos(handleIdx, target);
+                dolly.SetCrewDriveIntent(h.OccupantId, _sharedMoveIntent, _sharedLookYawDeg, false, _sharedHandbrake);
             }
         }
 

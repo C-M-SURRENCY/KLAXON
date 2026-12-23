@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8429aec657b64b41a94671b0dc9c5ef, type: 3}
+  m_Name: StylizedLookConfig
+  m_EditorClassIdentifier: Klaxon.Settings::Klaxon.Settings.StylizedLookConfigSO
+  enabledByDefault: 1
+  posterizeSteps: 12
+  posterizeStrength: 0.58
+  ditherStrength: 0.4
+  darkAnchorStrength: 0.58
+  deepShadowAnchorColor: {r: 0.0627451, g: 0.078431375, b: 0.09411765, a: 1}
+  outlineStrength: 0.82
+  outlineDepthThreshold: 0.08
+  outlineNormalThreshold: 0.38
+  outlineFadeStartM: 4
+  outlineFadeEndM: 18
+  inkColor: {r: 0.043137256, g: 0.050980393, b: 0.05882353, a: 1}

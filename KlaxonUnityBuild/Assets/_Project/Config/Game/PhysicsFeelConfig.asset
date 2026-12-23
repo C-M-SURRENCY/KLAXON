@@ -1,0 +1,135 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 858d1660d010f4223a31707f7a196cfc, type: 3}
+  m_Name: PhysicsFeelConfig
+  m_EditorClassIdentifier: Klaxon.Data::Klaxon.Data.PhysicsFeelConfigSO
+  forceRampSec: 0.16
+  maxAccel1Hand: 2.4
+  maxAccel2Hand: 3.05
+  maxAccel3Hand: 3.65
+  maxAccel4Hand: 4.25
+  maxSpeed1Hand: 1.35
+  maxSpeed2Hand: 1.85
+  maxSpeed3Hand: 2.35
+  maxSpeed4Hand: 2.85
+  lateralCrabComfortMult: 0.85
+  isotropicRollingFriction: 0.42
+  idleStopDampingMult: 2.6
+  puddleGripMult: 0.48
+  rotateTorqueNm: 1450
+  uprightSpringNm: 1850
+  uprightDamperNm: 340
+  dropTiltTriggerDeg: 32
+  dollyCenterOfMassOffset: {x: 0, y: -0.34, z: 0}
+  lookSteerDeadzoneDeg: 12
+  lookSteerKp: 2800
+  lookSteerKd: 1150
+  maxSteerTorqueNm: 2400
+  maxTurnRateDegPerSec: 48
+  crewAngularDamp: 3.6
+  freeLookMaxAngleDeg: 140
+  handbrakeClampRate: 11
+  handbrakeHeatPerSec: 4.5
+  handbrakeMinSpeedForHeat: 1
+  puddleTrackDurationSec: 10
+  puddleTrackSpacingM: 0.44
+  exteriorAmbientIntensity: 0.92
+  interiorAmbientIntensity: 0.68
+  emergencyAmbientIntensity: 0.32
+  exteriorReflectionIntensity: 1
+  interiorReflectionIntensity: 0.14
+  exteriorAmbientColor: {r: 0.62, g: 0.66, b: 0.65, a: 1}
+  interiorAmbientColor: {r: 0.072, g: 0.088, b: 0.098, a: 1}
+  exteriorFogColor: {r: 0.32, g: 0.34, b: 0.32, a: 1}
+  interiorFogColor: {r: 0.047, g: 0.063, b: 0.078, a: 1}
+  exteriorFogDensity: 0.02
+  interiorFogDensity: 0.034
+  exteriorFogStart: 12
+  exteriorFogEnd: 48
+  interiorFogStart: 4
+  interiorFogEnd: 30
+  zoneBlendSpeed: 2.6
+  hunterFlickerStartDistM: 11
+  hunterFlickerMaxDistM: 3.2
+  hunterAwakenDepthZ: 18
+  hunterAwakenSpineProgress: 0.38
+  hunterAwakenLoudNoiseRadiusM: 24
+  hunterStalkSpeedMps: 1.35
+  hunterInvestigateSpeedMps: 1.85
+  hunterPursuitSpeedMps: 2.45
+  hunterEnragedPursuitSpeedMps: 2.85
+  hunterRetreatToVentSpeedMps: 2.55
+  hunterVentTransitSpeedMps: 5.5
+  hunterTelegraphMinSec: 0.9
+  hunterTelegraphMaxSec: 1.4
+  hunterAttackWindUpSec: 0.55
+  hunterAttackDamage: 55
+  hunterChaseGiveUpSec: 14
+  hunterLostTargetGiveUpSec: 9
+  hunterVentCooldownMinSec: 22
+  hunterVentCooldownMaxSec: 38
+  hunterVentExitMinDistM: 8
+  hunterVentExitMaxDistM: 22
+  hunterCrawlBlendSec: 0.45
+  hunterHearThreshold: 0.22
+  hunterClosePursuitDistM: 14
+  hunterOcclusionWallCutoffHz: 850
+  hunterOcclusionClearCutoffHz: 22000
+  walkSpeedMps: 3.9
+  sprintSpeedMps: 6.8
+  crouchSpeedMps: 2.15
+  groundAccelMps2: 28
+  groundDecelMps2: 24
+  airAccelMps2: 9.5
+  standHeightM: 1.85
+  crouchHeightM: 1.15
+  crouchLerpSpeed: 11
+  jumpHeightM: 1.12
+  gravity: -21.5
+  fallGravityMult: 1.5
+  coyoteTimeSec: 0.12
+  jumpBufferSec: 0.12
+  telemetryCoreSpeedMult: 0.78
+  puddleTractionMult: 0.56
+  impulseDragPerSec: 9
+  sprintFovBoostDeg: 7
+  strafeRollDeg: 1.6
+  torsoLeanMaxDeg: 8.5
+  waddleAmpDeg: 3.4
+  throwChargeTimeSec: 1.05
+  throwMinSpeedMps: 4.2
+  throwMaxSpeedMps: 14.5
+  dropForwardSpeedMps: 2.1
+  propImpactAcousticScale: 1.8
+  propImpactMinSpeedMps: 1.6
+  propImpactCooldownSec: 0.35
+  dollyMassKg: 360
+  sector1PassiveHeatScale: 0.72
+  wallScrapeHeatPenalty: 5
+  wallScrapeIntegrityDamage: 8
+  doorBumpHeatPenalty: 4
+  doorBumpIntegrityDamage: 6
+  doorBumpCooldownSec: 1.25
+  hunterBombSlashHeat: 12
+  hunterBombSlashDamage: 18
+  hunterBombSlashCooldownSec: 3.5
+  watchmanStalkSpeedMps: 2.7
+  watchmanAttackDamage: 45
+  watchmanAttackWindUpSec: 0.48
+  flashlightIntensity: 33
+  flashlightInnerAngleDeg: 22
+  flashlightOuterAngleDeg: 58
+  flashlightShadowNearPlane: 0.26
+  nagantBodyStunSec: 3.5
+  nagantHeadshotStunSec: 5.5
+  nagantAcousticRadiusM: 42
+  nagantNearBombHeatTick: 3

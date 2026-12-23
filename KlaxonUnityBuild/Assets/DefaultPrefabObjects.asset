@@ -13,4 +13,24 @@ MonoBehaviour:
   m_Name: DefaultPrefabObjects
   m_EditorClassIdentifier: FishNet.Runtime::FishNet.Managing.Object.DefaultPrefabObjects
   _prefabs:
+  - {fileID: 6852108098104199667, guid: cd89174b17d514c4b9c15a9fc160900e, type: 3}
+  - {fileID: 4630827973184977847, guid: 722f1fc677b724405a2dcdd2b2110385, type: 3}
+  - {fileID: 2569945623836564389, guid: 7a22f31b740cf4899b56ecc7409a3dd7, type: 3}
+  - {fileID: 5551999403454244614, guid: db6a7e108d9714ea1ad89e1324ea0738, type: 3}
+  - {fileID: 3677017107135460461, guid: f92e3c1ae58b74395a66999239b31849, type: 3}
+  - {fileID: 5280584017482749166, guid: 31bd01e88d2ef4a36be8d3fa4f10e61d, type: 3}
+  - {fileID: 6315211197796024168, guid: 62bb2844e63f543ae9268218aa56229f, type: 3}
+  - {fileID: 979159095721881734, guid: a9bf1327aafa24dcf9830e7a485a5e22, type: 3}
+  - {fileID: 6299129495307282608, guid: 759f310ab19c44cd6840bf5f0ed5fb8e, type: 3}
+  - {fileID: 3453178201761859856, guid: 9a09f2b1d1bd74b61ab5f09c044c98f1, type: 3}
   - {fileID: 5175464774599170085, guid: 40deacca0779141f6b1e14d7d914ba01, type: 3}
+  - {fileID: 1200362057636129192, guid: 285a45a19881d4c25915bad09e008b9e, type: 3}
+  - {fileID: 8996588444439377418, guid: 769531e5e219942f887545e1c0e814f4, type: 3}
+  - {fileID: 7145418161189232732, guid: 4e5c0685eac944e5faf9460520cab8d8, type: 3}
+  - {fileID: 360168856051097947, guid: 9f818c01cbb704eb39291c9f87b00d59, type: 3}
+  - {fileID: 4905913074640109698, guid: bb285b64d061f43e39a069484118f3f7, type: 3}
+  - {fileID: 2725972132076576980, guid: 8e414f2e91adc4b878a9eeabf7079585, type: 3}
+  - {fileID: 6538615688207639947, guid: ed09018b4794b4b49b2231555df341c0, type: 3}
+  - {fileID: 9027052351389951994, guid: 4237b7fb72d2b407c823e94fb136b3a8, type: 3}
+  - {fileID: 7462138644937768028, guid: 787e2d0d0f24c41f8853e749a88f1dde, type: 3}
+  - {fileID: 1913726076791267944, guid: 76319e7518b0f429a8810ec7d712a0a7, type: 3}

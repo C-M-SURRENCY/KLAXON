@@ -1,59 +1,57 @@
 using Klaxon.Networking;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace Klaxon.UI
 {
     /// <summary>
-    /// Minimal pure UI Toolkit connection overlay for Phase 2 netcode testing.
-    /// Host Local / Join Local / Host Steam Lobby / Invite / Disconnect + live ping/role/heat/handle-mask readout.
+    /// Minimal pure UI Toolkit network overlay / corner readout.
+    /// Shows Role (HOST/CLIENT), Ping (ms), Players (X/4), Copy Lobby ID, Invite Steam, Disconnect.
+    /// Toggled with F9 in StagingLobby / Phase1_GreyboxTest (stays always visible in Phase2_NetworkTest).
     /// </summary>
     public sealed class NetworkOverlayController : MonoBehaviour
     {
         [SerializeField] private UIDocument uiDocument;
         [SerializeField] private KlaxonNetworkBootstrap bootstrap;
         [SerializeField] private NetworkBombDolly netDolly;
+        [SerializeField] private bool startHidden;
 
         private VisualElement _root;
+        private VisualElement _panel;
         private Label _roleLabel;
         private Label _pingLabel;
         private Label _heatLabel;
         private Label _statusLabel;
         private Label[] _handlePips = new Label[4];
+        private bool _visible = true;
 
-        public void SetReferences(UIDocument doc, KlaxonNetworkBootstrap netBootstrap, NetworkBombDolly dolly)
+        public void SetReferences(UIDocument doc, KlaxonNetworkBootstrap netBootstrap, NetworkBombDolly dolly, bool hiddenInitially = false)
         {
             uiDocument = doc;
             bootstrap = netBootstrap;
             netDolly = dolly;
+            startHidden = hiddenInitially;
+            _visible = !hiddenInitially;
             BindUi();
         }
 
         private void Awake()
         {
             if (uiDocument == null) uiDocument = GetComponent<UIDocument>();
-            if (bootstrap == null) bootstrap = FindAnyObjectByType<KlaxonNetworkBootstrap>();
+            if (bootstrap == null) bootstrap = KlaxonNetworkBootstrap.Instance ?? FindAnyObjectByType<KlaxonNetworkBootstrap>();
             if (netDolly == null) netDolly = FindAnyObjectByType<NetworkBombDolly>();
+            _visible = !startHidden;
         }
 
-        private void OnEnable()
-        {
-            BindUi();
-        }
-
-        private void Start()
-        {
-            BindUi();
-        }
+        private void OnEnable() => BindUi();
+        private void Start() => BindUi();
 
         private void BindUi()
         {
-            if (uiDocument == null || uiDocument.rootVisualElement == null)
-            {
-                return;
-            }
-
+            if (uiDocument == null || uiDocument.rootVisualElement == null) return;
             _root = uiDocument.rootVisualElement;
+            _panel = _root.Q<VisualElement>("net-overlay-root");
             _roleLabel = _root.Q<Label>("net-role");
             _pingLabel = _root.Q<Label>("net-ping");
             _heatLabel = _root.Q<Label>("net-heat");
@@ -69,8 +67,14 @@ namespace Klaxon.UI
             BindButton("btn-host-local", () => bootstrap?.HostLocal());
             BindButton("btn-join-local", () => bootstrap?.JoinLocal());
             BindButton("btn-host-steam", () => bootstrap?.HostSteamLobby());
-            BindButton("btn-invite-steam", () => bootstrap?.SteamLobby?.OpenInviteOverlay());
-            BindButton("btn-disconnect", () => bootstrap?.Disconnect());
+            BindButton("btn-invite-steam", () => bootstrap?.OpenInviteOverlay());
+            BindButton("btn-copy-id", () => bootstrap?.CopyLobbyIdToClipboard());
+            BindButton("btn-disconnect", () => bootstrap?.Disconnect(returnToTitle: true));
+
+            if (_panel != null)
+            {
+                _panel.style.display = _visible ? DisplayStyle.Flex : DisplayStyle.None;
+            }
         }
 
         private void BindButton(string name, System.Action onClick)
@@ -91,7 +95,14 @@ namespace Klaxon.UI
                 if (_root == null) return;
             }
 
-            if (bootstrap == null) bootstrap = FindAnyObjectByType<KlaxonNetworkBootstrap>();
+            if (Keyboard.current != null && Keyboard.current.f9Key.wasPressedThisFrame)
+            {
+                _visible = !_visible;
+                if (_panel != null) _panel.style.display = _visible ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            if (!_visible) return;
+            if (bootstrap == null) bootstrap = KlaxonNetworkBootstrap.Instance ?? FindAnyObjectByType<KlaxonNetworkBootstrap>();
             if (netDolly == null) netDolly = FindAnyObjectByType<NetworkBombDolly>();
 
             if (bootstrap != null)
@@ -103,12 +114,13 @@ namespace Klaxon.UI
 
                 if (_pingLabel != null)
                 {
-                    _pingLabel.text = $"PING: {bootstrap.PingMs} ms | CLIENTS: {bootstrap.ConnectedClientCount}";
+                    _pingLabel.text = $"PING: {bootstrap.PingMs} ms | PLAYERS: {bootstrap.ConnectedClientCount}/4";
                 }
 
                 if (_statusLabel != null)
                 {
-                    _statusLabel.text = $"STATUS: {bootstrap.StatusMessage}";
+                    string idSuffix = !string.IsNullOrEmpty(bootstrap.ActiveLobbyIdString) ? $" | ID: {bootstrap.ActiveLobbyIdString}" : string.Empty;
+                    _statusLabel.text = $"STATUS: {bootstrap.StatusMessage}{idSuffix}";
                 }
             }
 
@@ -128,6 +140,10 @@ namespace Klaxon.UI
                     if (occupied) pip.AddToClassList("net-pip-active");
                     else pip.RemoveFromClassList("net-pip-active");
                 }
+            }
+            else if (_heatLabel != null)
+            {
+                _heatLabel.text = "BOMB: IN-SCENE / DIEGETIC PANEL";
             }
         }
     }

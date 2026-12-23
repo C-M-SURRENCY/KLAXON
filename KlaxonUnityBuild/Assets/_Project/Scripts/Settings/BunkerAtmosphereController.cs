@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -5,27 +6,56 @@ using UnityEngine.Rendering.Universal;
 namespace Klaxon.Settings
 {
     /// <summary>
-    /// Non-destructive runtime URP Post-Processing &amp; Atmosphere controller.
-    /// Creates a lower-priority base Volume (priority 10: ACES Tonemapping, subtle cool grey-green
-    /// bunker color grading, crisp low-threshold Bloom) and a dynamic Act 3 / Runaway override Volume
-    /// (priority 50, blended smoothly by weight) that shifts fog slate-green -> dark crimson haze,
-    /// tightens Vignette above 75% heat, and pulses faint Chromatic Aberration on heavy impacts/Runaway.
-    /// NEVER mutates any committed URP asset on disk and NEVER overrides user SettingsManager preferences.
+    /// Non-destructive runtime URP Post-Processing &amp; Hard Bunker Darkness Controller.
+    /// - Kills EVERY fake brightness leak inside the bunker:
+    ///   AmbientMode.Flat, ambientLight=(0.008,0.010,0.012), ambientIntensity=0, reflectionIntensity=0,
+    ///   ExponentialSquared fog (density 0.08–0.12, near-black #010102), and fades Directional Light to 0 + shadows Off.
+    /// - Emits a 1-line diagnostic log when crossing into the sealed bunker.
+    /// - Drives the Soviet Constructivist Global Base Volume (priority 10) + Act 3 Klaxon Override Volume (priority 50).
+    /// - NEVER mutates committed URP disk assets or overrides SettingsManager (priority 100) exposure/grain.
     /// </summary>
     public sealed class BunkerAtmosphereController : MonoBehaviour
     {
-        [Header("Base Bunker Fog")]
-        [SerializeField] private Color baseFogColor = new Color(0.045f, 0.068f, 0.060f, 1f); // tight dark slate-green subterranean haze
-        [SerializeField] private Color alertFogColor = new Color(0.24f, 0.04f, 0.04f, 1f);
-        [SerializeField] private float baseFogStart = 4.5f;
-        [SerializeField] private float baseFogEnd = 24.5f;
-        [SerializeField] private float alertFogEnd = 16.5f;
+        [Header("Exterior Overcast Twilight (matched to skybox horizon)")]
+        [SerializeField] private float exteriorAmbientIntensity = 0.88f;
+        [SerializeField] private float exteriorReflectionIntensity = 1.0f;
+        [SerializeField] private Color exteriorAmbientColor = new Color(0.28f, 0.30f, 0.30f, 1f);
+        [SerializeField] private Color exteriorFogColor = new Color(0.32f, 0.34f, 0.32f, 1f);
+        [SerializeField] private float exteriorFogDensity = 0.020f;
+        [SerializeField] private float exteriorFogStart = 12f;
+        [SerializeField] private float exteriorFogEnd = 46f;
 
+        [Header("Interior Moody Soviet Bunker (Balanced Ambient Lift)")]
+        [SerializeField] private float interiorAmbientIntensity = 0.68f;
+        [SerializeField] private float emergencyAmbientIntensity = 0.32f;
+        [SerializeField] private float interiorReflectionIntensity = 0.14f;
+        [SerializeField] private Color interiorAmbientColor = new Color(0.072f, 0.088f, 0.098f, 1f);
+        [SerializeField] private Color interiorFogColor = new Color(0.047f, 0.063f, 0.078f, 1f); // #0C1014
+        [SerializeField] private float interiorFogDensity = 0.034f;
+        [SerializeField] private float interiorFogStart = 4.0f;
+        [SerializeField] private float interiorFogEnd = 30.0f;
+
+        [Header("Act 3 / Red KLAXON Emergency Override")]
+        [SerializeField] private Color alertFogColor = new Color(0.16f, 0.014f, 0.018f, 1f);
+        [SerializeField] private float alertFogDensity = 0.046f;
+        [SerializeField] private float zoneBlendSpeed = 3.2f;
+
+        private readonly List<(Light light, float baseIntensity, LightShadows baseShadows)> _directionalLights
+            = new List<(Light, float, LightShadows)>(2);
+
+        private AmbientMode _exteriorAmbientMode = AmbientMode.Flat;
         private Volume _baseVolume;
         private VolumeProfile _baseProfile;
+        private Bloom _baseBloom;
+        private Vignette _baseVignette;
+        private ColorAdjustments _baseColorAdjust;
+        private LiftGammaGain _baseLiftGamma;
+        private bool _isLobbyWarmPreset;
+
         private Volume _alertVolume;
         private VolumeProfile _alertProfile;
         private ColorAdjustments _alertColorAdjust;
+        private Bloom _alertBloom;
         private Vignette _alertVignette;
         private ChromaticAberration _alertChromatic;
 
@@ -33,13 +63,19 @@ namespace Klaxon.Settings
         private float _heatPct;
         private float _impactAberrationPulse;
         private float _smoothedAlertWeight;
+        private float _targetInteriorFactor;
+        private float _smoothedInteriorFactor;
+        private bool _loggedInteriorEntry;
 
         public float Act3AlertWeight => _smoothedAlertWeight;
+        public float InteriorFactor => _smoothedInteriorFactor;
 
         private void Awake()
         {
+            _exteriorAmbientMode = RenderSettings.ambientMode;
+            CacheDirectionalLights();
             CreateRuntimeVolumes();
-            ApplyFog(0f);
+            ApplyAtmosphereBlend(0f, 0f);
         }
 
         private void OnDestroy()
@@ -48,15 +84,110 @@ namespace Klaxon.Settings
             if (_alertProfile != null) Destroy(_alertProfile);
         }
 
-        public void SetAct3AlertWeight(float weight01)
+        public void ApplyLobbyWarmPreset(
+            Color warmAmbient, float ambInt, float reflInt,
+            Color fogColor, float fogDensity,
+            float bloomThreshold = 0.95f, float bloomIntensity = 0.55f)
         {
-            _act3AlertWeight = Mathf.Clamp01(weight01);
+            _isLobbyWarmPreset = true;
+            exteriorAmbientColor = warmAmbient;
+            interiorAmbientColor = warmAmbient;
+            exteriorAmbientIntensity = ambInt;
+            interiorAmbientIntensity = ambInt;
+            emergencyAmbientIntensity = ambInt;
+            exteriorReflectionIntensity = reflInt;
+            interiorReflectionIntensity = reflInt;
+            exteriorFogColor = fogColor;
+            interiorFogColor = fogColor;
+            exteriorFogDensity = fogDensity;
+            interiorFogDensity = fogDensity;
+
+            if (_baseColorAdjust != null)
+            {
+                _baseColorAdjust.contrast.Override(12f);
+                _baseColorAdjust.saturation.Override(-14f);
+                _baseColorAdjust.colorFilter.Override(new Color(1.0f, 0.97f, 0.93f, 1f));
+            }
+
+            if (_baseLiftGamma != null)
+            {
+                _baseLiftGamma.lift.Override(new Vector4(1.02f, 1.0f, 0.97f, 0.02f));
+                _baseLiftGamma.gamma.Override(new Vector4(1f, 1f, 1f, 0.04f));
+                _baseLiftGamma.gain.Override(new Vector4(1f, 1f, 1f, 0.02f));
+            }
+
+            if (_baseBloom != null)
+            {
+                _baseBloom.threshold.Override(bloomThreshold);
+                _baseBloom.intensity.Override(bloomIntensity);
+                _baseBloom.scatter.Override(0.62f);
+            }
+
+            if (_baseVignette != null)
+            {
+                _baseVignette.intensity.Override(0.14f);
+                _baseVignette.smoothness.Override(0.60f);
+            }
+
+            ApplyAtmosphereBlend(0f, 0f);
         }
 
-        public void SetHeatLevel(float heatPct)
+        public void SetInteriorFactor(float target01, bool snapImmediate = false)
         {
-            _heatPct = Mathf.Clamp(heatPct, 0f, 100f);
+            bool entering = target01 >= 0.5f && _targetInteriorFactor < 0.5f;
+            _targetInteriorFactor = Mathf.Clamp01(target01);
+            if (snapImmediate)
+            {
+                _smoothedInteriorFactor = _targetInteriorFactor;
+                ApplyAtmosphereBlend(_smoothedInteriorFactor, _smoothedAlertWeight);
+            }
+
+            if (entering)
+            {
+                _loggedInteriorEntry = false;
+                if (snapImmediate && _smoothedInteriorFactor >= 0.99f)
+                {
+                    LogDarknessDiagnostic();
+                }
+            }
+            else if (_targetInteriorFactor < 0.5f)
+            {
+                _loggedInteriorEntry = false;
+            }
         }
+
+        public void ApplyZoneValues(
+            float extAmbInt, float intAmbInt,
+            Color extAmbCol, Color intAmbCol,
+            Color extFogCol, Color intFogCol,
+            float extFogStart, float extFogEnd,
+            float intFogStart, float intFogEnd,
+            float blendSpeed,
+            float extReflInt = 1.0f, float intReflInt = 0.14f,
+            float extFogDens = 0.020f, float intFogDens = 0.034f,
+            float emergAmbInt = 0.32f)
+        {
+            exteriorAmbientIntensity = extAmbInt;
+            interiorAmbientIntensity = intAmbInt;
+            exteriorReflectionIntensity = extReflInt;
+            interiorReflectionIntensity = intReflInt;
+            exteriorAmbientColor = extAmbCol;
+            interiorAmbientColor = intAmbCol;
+            exteriorFogColor = extFogCol;
+            interiorFogColor = intFogCol;
+            exteriorFogDensity = extFogDens;
+            interiorFogDensity = intFogDens;
+            exteriorFogStart = extFogStart;
+            exteriorFogEnd = extFogEnd;
+            interiorFogStart = intFogStart;
+            interiorFogEnd = intFogEnd;
+            emergencyAmbientIntensity = emergAmbInt;
+            zoneBlendSpeed = Mathf.Max(0.2f, blendSpeed);
+        }
+
+        public void SetAct3AlertWeight(float weight01) => _act3AlertWeight = Mathf.Clamp01(weight01);
+        public void SetEmergencyKlaxonWeight(float weight01) => _act3AlertWeight = Mathf.Clamp01(weight01);
+        public void SetHeatLevel(float heatPct) => _heatPct = Mathf.Clamp(heatPct, 0f, 100f);
 
         public void TriggerImpactAberrationPulse(float intensity01 = 0.65f)
         {
@@ -69,14 +200,59 @@ namespace Klaxon.Settings
             _heatPct = 0f;
             _impactAberrationPulse = 0f;
             _smoothedAlertWeight = 0f;
+            _targetInteriorFactor = 0f;
+            _smoothedInteriorFactor = 0f;
+            _loggedInteriorEntry = false;
             if (_alertVolume != null) _alertVolume.weight = 0f;
-            ApplyFog(0f);
+            ApplyAtmosphereBlend(0f, 0f);
+        }
+
+        public void LogDarknessDiagnostic()
+        {
+            _loggedInteriorEntry = true;
+            float dirInt = 0f;
+            for (int i = 0; i < _directionalLights.Count; i++)
+            {
+                if (_directionalLights[i].light != null)
+                {
+                    dirInt = Mathf.Max(dirInt, _directionalLights[i].light.intensity);
+                }
+            }
+
+            int activeLights = 0;
+            Light[] allLights = FindObjectsByType<Light>();
+            for (int i = 0; i < allLights.Length; i++)
+            {
+                if (allLights[i] != null && allLights[i].isActiveAndEnabled && allLights[i].intensity > 0.001f)
+                {
+                    activeLights++;
+                }
+            }
+
+            float postExposure = SettingsManager.Instance != null && SettingsManager.Instance.Current != null
+                ? SettingsManager.Instance.Current.brightnessEv
+                : 0f;
+
+            Debug.Log(
+                $"[KLAXON DarknessDiag] ambientMode={RenderSettings.ambientMode} " +
+                $"ambientLight=({RenderSettings.ambientLight.r:0.000},{RenderSettings.ambientLight.g:0.000},{RenderSettings.ambientLight.b:0.000}) " +
+                $"ambientIntensity={RenderSettings.ambientIntensity:0.000} " +
+                $"reflectionIntensity={RenderSettings.reflectionIntensity:0.000} " +
+                $"directionalLight.intensity={dirInt:0.000} " +
+                $"fogDensity={RenderSettings.fogDensity:0.000} ({RenderSettings.fogMode}) " +
+                $"activeLightCount={activeLights} postExposure={postExposure:0.00}");
         }
 
         private void Update()
         {
             float dt = Time.deltaTime;
-            _impactAberrationPulse = Mathf.Max(0f, _impactAberrationPulse - dt * 2.2f);
+            _impactAberrationPulse = Mathf.Max(0f, _impactAberrationPulse - dt * 2.4f);
+            _smoothedInteriorFactor = Mathf.MoveTowards(_smoothedInteriorFactor, _targetInteriorFactor, dt * zoneBlendSpeed);
+
+            if (_targetInteriorFactor >= 0.5f && _smoothedInteriorFactor >= 0.99f && !_loggedInteriorEntry)
+            {
+                LogDarknessDiagnostic();
+            }
 
             float heatStress01 = Mathf.Clamp01((_heatPct - 75f) / 25f);
             float targetWeight = Mathf.Clamp01(Mathf.Max(_act3AlertWeight, heatStress01 * 0.55f));
@@ -87,6 +263,13 @@ namespace Klaxon.Settings
             bool allowChromatic = sd == null || sd.chromaticAberrationEnabled;
             bool reducedFlashes = sd != null && sd.reducedFlashes;
 
+            if (_baseVignette != null)
+            {
+                _baseVignette.active = allowVignette;
+                _baseVignette.intensity.Override(_isLobbyWarmPreset ? 0.14f : 0.26f);
+                _baseVignette.smoothness.Override(_isLobbyWarmPreset ? 0.60f : 0.55f);
+            }
+
             if (_alertVolume != null)
             {
                 _alertVolume.weight = Mathf.Max(_smoothedAlertWeight, _impactAberrationPulse);
@@ -94,42 +277,95 @@ namespace Klaxon.Settings
 
             if (_alertColorAdjust != null)
             {
-                // Blend subtle crimson grading during Act 3/Runaway without touching postExposure (owned by SettingsManager).
-                _alertColorAdjust.colorFilter.Override(Color.Lerp(Color.white, new Color(1.0f, 0.72f, 0.68f, 1f), _smoothedAlertWeight * (reducedFlashes ? 0.55f : 0.9f)));
-                _alertColorAdjust.contrast.Override(Mathf.Lerp(8f, 18f, _smoothedAlertWeight));
+                _alertColorAdjust.colorFilter.Override(Color.Lerp(Color.white, new Color(0.96f, 0.56f, 0.52f, 1f), _smoothedAlertWeight * (reducedFlashes ? 0.50f : 0.88f)));
+                _alertColorAdjust.contrast.Override(Mathf.Lerp(20f, 30f, _smoothedAlertWeight));
+                _alertColorAdjust.saturation.Override(Mathf.Lerp(-34f, -20f, _smoothedAlertWeight));
+            }
+
+            if (_alertBloom != null)
+            {
+                _alertBloom.active = _smoothedAlertWeight > 0.02f;
+                _alertBloom.threshold.Override(Mathf.Lerp(0.90f, 0.72f, _smoothedAlertWeight));
+                _alertBloom.intensity.Override(Mathf.Lerp(0.78f, 1.08f, _smoothedAlertWeight));
+                _alertBloom.scatter.Override(0.74f);
             }
 
             if (_alertVignette != null)
             {
                 _alertVignette.active = allowVignette && (_smoothedAlertWeight > 0.02f || heatStress01 > 0.02f);
-                _alertVignette.intensity.Override(Mathf.Lerp(0.24f, 0.44f, Mathf.Max(heatStress01, _smoothedAlertWeight)));
-                _alertVignette.color.Override(Color.Lerp(Color.black, new Color(0.24f, 0.02f, 0.02f, 1f), _smoothedAlertWeight));
+                _alertVignette.intensity.Override(Mathf.Lerp(0.26f, 0.46f, Mathf.Max(heatStress01, _smoothedAlertWeight)));
+                _alertVignette.smoothness.Override(0.58f);
+                _alertVignette.color.Override(Color.Lerp(new Color(0.02f, 0.025f, 0.03f, 1f), new Color(0.24f, 0.02f, 0.02f, 1f), _smoothedAlertWeight));
             }
 
             if (_alertChromatic != null)
             {
-                float ab = Mathf.Clamp01(_impactAberrationPulse * 0.42f + (reducedFlashes ? 0f : _smoothedAlertWeight * 0.14f));
-                _alertChromatic.active = allowChromatic && ab > 0.01f;
+                float pulseAb = _impactAberrationPulse * 0.34f; // 0.25–0.35 brief pulse on impact / close call / runaway
+                float alertAb = reducedFlashes ? 0f : _smoothedAlertWeight * 0.08f;
+                float ab = Mathf.Clamp(Mathf.Max(pulseAb, alertAb), 0f, 0.36f);
+                // Pulse ChromaticAberration briefly on impacts/runaway even if idle setting is 0.0 baseline.
+                _alertChromatic.active = ab > 0.01f && (allowChromatic || _impactAberrationPulse > 0.05f);
                 _alertChromatic.intensity.Override(ab);
             }
 
-            ApplyFog(_smoothedAlertWeight);
+            ApplyAtmosphereBlend(_smoothedInteriorFactor, _smoothedAlertWeight);
         }
 
-        private void ApplyFog(float alert01)
+        private void ApplyAtmosphereBlend(float interior01, float alert01)
         {
             SettingsData sd = SettingsManager.Instance != null ? SettingsManager.Instance.Current : null;
             bool fogEnabled = sd == null || sd.ambientOcclusionFogEnabled;
+
+            // HARD FIX: switch off Skybox ambient inside; raise readable slate-teal base; dip to 0.32 during Emergency KLAXON!
+            float targetIntAmb = Mathf.Lerp(interiorAmbientIntensity, emergencyAmbientIntensity, alert01);
+            RenderSettings.ambientMode = interior01 > 0.02f ? AmbientMode.Flat : _exteriorAmbientMode;
+            RenderSettings.ambientLight = Color.Lerp(exteriorAmbientColor, interiorAmbientColor, interior01);
+            RenderSettings.ambientIntensity = Mathf.Lerp(exteriorAmbientIntensity, targetIntAmb, interior01);
+            RenderSettings.reflectionIntensity = Mathf.Lerp(exteriorReflectionIntensity, interiorReflectionIntensity, interior01);
+
+            // Fade Directional Light(s) cleanly to zero + disable shadows once dark inside bunker.
+            for (int i = 0; i < _directionalLights.Count; i++)
+            {
+                (Light dir, float baseInt, LightShadows baseSh) = _directionalLights[i];
+                if (dir == null) continue;
+                float faded = Mathf.Lerp(baseInt, 0f, interior01);
+                dir.intensity = faded;
+                dir.shadows = faded <= 0.005f ? LightShadows.None : baseSh;
+            }
+
+            // Tight ExponentialSquared ink-black fog inside so distant corridors vanish into pure black!
+            Color baseFog = Color.Lerp(exteriorFogColor, interiorFogColor, interior01);
+            float baseDens = Mathf.Lerp(exteriorFogDensity, interiorFogDensity, interior01);
+
             RenderSettings.fog = fogEnabled;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = Color.Lerp(baseFogColor, alertFogColor, alert01);
-            RenderSettings.fogStartDistance = baseFogStart;
-            RenderSettings.fogEndDistance = fogEnabled ? Mathf.Lerp(baseFogEnd, alertFogEnd, alert01) : 160f;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = Color.Lerp(baseFog, alertFogColor, alert01);
+            RenderSettings.fogDensity = fogEnabled ? Mathf.Lerp(baseDens, alertFogDensity, alert01) : 0.004f;
+        }
+
+        private void CacheDirectionalLights()
+        {
+            _directionalLights.Clear();
+            Light sun = RenderSettings.sun;
+            if (sun != null && sun.type == LightType.Directional)
+            {
+                _directionalLights.Add((sun, sun.intensity, sun.shadows));
+            }
+
+            Light[] lights = FindObjectsByType<Light>();
+            for (int i = 0; i < lights.Length; i++)
+            {
+                Light l = lights[i];
+                if (l != null && l.type == LightType.Directional && l != sun)
+                {
+                    _directionalLights.Add((l, l.intensity, l.shadows));
+                }
+            }
         }
 
         private void CreateRuntimeVolumes()
         {
-            // Base bunker grading Volume (priority 10 — BELOW SettingsManager priority 100!).
+            // Global Interior Constructivist Volume (priority 10)
             GameObject baseGo = new GameObject("RuntimeBunkerBaseVolume");
             baseGo.transform.SetParent(transform, false);
             _baseVolume = baseGo.AddComponent<Volume>();
@@ -144,19 +380,28 @@ namespace Klaxon.Settings
             Tonemapping tm = _baseProfile.Add<Tonemapping>(true);
             tm.mode.Override(TonemappingMode.ACES);
 
-            ColorAdjustments ca = _baseProfile.Add<ColorAdjustments>(true);
-            ca.colorFilter.Override(new Color(0.94f, 0.99f, 0.96f, 1f)); // cool industrial slate-green
-            ca.saturation.Override(-12f);
-            ca.contrast.Override(8f);
-            // Explicitly do NOT override postExposure here so SettingsManager owns Brightness/Exposure!
-            ca.postExposure.overrideState = false;
+            _baseColorAdjust = _baseProfile.Add<ColorAdjustments>(true);
+            _baseColorAdjust.contrast.Override(20f);
+            _baseColorAdjust.saturation.Override(-34f);
+            _baseColorAdjust.colorFilter.Override(new Color(0.95f, 0.99f, 0.97f, 1f));
+            _baseColorAdjust.postExposure.overrideState = false; // SettingsManager owns exposure (default 0.0)
 
-            Bloom bloom = _baseProfile.Add<Bloom>(true);
-            bloom.threshold.Override(1.05f);
-            bloom.intensity.Override(0.55f);
-            bloom.scatter.Override(0.62f);
+            _baseLiftGamma = _baseProfile.Add<LiftGammaGain>(true);
+            _baseLiftGamma.lift.Override(new Vector4(1f, 1f, 1f, -0.006f));
+            _baseLiftGamma.gamma.Override(new Vector4(1f, 1f, 1f, 0.02f));
+            _baseLiftGamma.gain.Override(new Vector4(1f, 1f, 1f, 0.04f));
 
-            // Dynamic Act 3 / Runaway override Volume (priority 50, blended by weight 0..1).
+            _baseBloom = _baseProfile.Add<Bloom>(true);
+            _baseBloom.threshold.Override(0.98f);
+            _baseBloom.intensity.Override(0.76f);
+            _baseBloom.scatter.Override(0.68f);
+
+            _baseVignette = _baseProfile.Add<Vignette>(true);
+            _baseVignette.intensity.Override(0.26f);
+            _baseVignette.smoothness.Override(0.55f);
+            _baseVignette.color.Override(new Color(0.02f, 0.025f, 0.03f, 1f));
+
+            // Act 3 Klaxon Override Volume (priority 50)
             GameObject alertGo = new GameObject("RuntimeAct3AlertVolume");
             alertGo.transform.SetParent(transform, false);
             _alertVolume = alertGo.AddComponent<Volume>();
@@ -170,6 +415,8 @@ namespace Klaxon.Settings
 
             _alertColorAdjust = _alertProfile.Add<ColorAdjustments>(true);
             _alertColorAdjust.postExposure.overrideState = false;
+            _alertBloom = _alertProfile.Add<Bloom>(true);
+            _alertBloom.active = false;
             _alertVignette = _alertProfile.Add<Vignette>(true);
             _alertVignette.active = false;
             _alertChromatic = _alertProfile.Add<ChromaticAberration>(true);

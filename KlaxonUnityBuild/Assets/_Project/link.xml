@@ -1,0 +1,33 @@
+<linker>
+    <!-- Preserve FishNet runtime serialization, RPC delegates, SyncVars & codegen types under IL2CPP -->
+    <assembly fullname="FishNet.Runtime" preserve="all" />
+    <assembly fullname="GameKit.Dependencies" preserve="all" />
+    <assembly fullname="FishyFacepunch" preserve="all" />
+
+    <!-- Preserve Facepunch.Steamworks callbacks, structs & interop -->
+    <assembly fullname="Facepunch.Steamworks.Posix" preserve="all" />
+    <assembly fullname="Facepunch.Steamworks.Win64" preserve="all" />
+
+    <!-- Preserve Unity Input System runtime bindings & processors -->
+    <assembly fullname="Unity.InputSystem" preserve="all" />
+
+    <!-- Preserve KLAXON assemblies & Assembly-CSharp (Klaxon namespace) -->
+    <assembly fullname="Assembly-CSharp">
+        <namespace fullname="Klaxon" preserve="all" />
+    </assembly>
+    <assembly fullname="Klaxon.Core" preserve="all" />
+    <assembly fullname="Klaxon.Data" preserve="all" />
+    <assembly fullname="Klaxon.Input" preserve="all" />
+    <assembly fullname="Klaxon.Acoustics" preserve="all" />
+    <assembly fullname="Klaxon.Networking" preserve="all" />
+    <assembly fullname="Klaxon.Voice" preserve="all" />
+    <assembly fullname="Klaxon.BunkerGen" preserve="all" />
+    <assembly fullname="Klaxon.BombDolly" preserve="all" />
+    <assembly fullname="Klaxon.Items" preserve="all" />
+    <assembly fullname="Klaxon.Economy" preserve="all" />
+    <assembly fullname="Klaxon.Containment" preserve="all" />
+    <assembly fullname="Klaxon.Player" preserve="all" />
+    <assembly fullname="Klaxon.AI" preserve="all" />
+    <assembly fullname="Klaxon.Settings" preserve="all" />
+    <assembly fullname="Klaxon.UI" preserve="all" />
+</linker>

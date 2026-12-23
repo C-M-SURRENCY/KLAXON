@@ -33,10 +33,55 @@ namespace Klaxon.Items
         public float LastActivityTime => _lastActivityTime;
         public float RefillProgressNormalized => Mathf.Clamp01(_refillProgressSec / GameConstants.PIPE_REFILL_HOLD_SEC);
 
+        public SovietFlashlightItem FindOwnedFlashlight()
+        {
+            for (int i = 0; i < SlotCount; i++)
+            {
+                if (_slots[i] != null && _slots[i].Kind == WorldItemKind.SovietFlashlight)
+                {
+                    return _slots[i].GetComponent<SovietFlashlightItem>() ?? _slots[i].gameObject.AddComponent<SovietFlashlightItem>();
+                }
+            }
+
+            return null;
+        }
+
         public WorldItemPickup GetSlot(int index)
         {
             if (index < 0 || index >= SlotCount) return null;
             return _slots[index];
+        }
+
+        public System.Collections.Generic.List<WorldItemKind> GetHeldItemKinds()
+        {
+            var list = new System.Collections.Generic.List<WorldItemKind>(SlotCount);
+            for (int i = 0; i < SlotCount; i++)
+            {
+                if (_slots[i] != null && !_slots[i].IsShattered)
+                {
+                    list.Add(_slots[i].Kind);
+                }
+            }
+
+            return list;
+        }
+
+        public bool TryInsertCarried(WorldItemPickup pickup)
+        {
+            if (pickup == null) return false;
+            int idx = FindFirstEmptySlot();
+            if (idx < 0) return false;
+            _slots[idx] = pickup;
+            pickup.SetHeldInInventory(true);
+            _lastActivityTime = Time.time;
+            if (idx == _activeSlot || ActiveItem == null)
+            {
+                _activeSlot = idx;
+                OnActiveItemChanged?.Invoke(_activeSlot, ActiveItem);
+            }
+
+            OnInventoryChanged?.Invoke();
+            return true;
         }
 
         public bool IsEmpty
@@ -190,6 +235,7 @@ namespace Klaxon.Items
                     }
 
                     AcousticBus.Emit(AcousticEventId.ACT_CO2_BLAST, origin, 20f, 1, 0);
+                    SendMessage("ApplyCo2VisorFog", 1.5f, SendMessageOptions.DontRequireReceiver);
                     OnInventoryChanged?.Invoke();
                     return true;
 
@@ -205,6 +251,43 @@ namespace Klaxon.Items
                     item.ArmAsThrownTimer(origin + forward * 0.65f, forward * 6.5f + Vector3.up * 2.2f);
                     OnActiveItemChanged?.Invoke(_activeSlot, null);
                     OnInventoryChanged?.Invoke();
+                    return true;
+
+                case WorldItemKind.ThermiteFlare:
+                    _slots[_activeSlot] = null;
+                    item.ArmAsThrownThermite(origin + forward * 0.65f, forward * 7.0f + Vector3.up * 2.1f);
+                    OnActiveItemChanged?.Invoke(_activeSlot, null);
+                    OnInventoryChanged?.Invoke();
+                    return true;
+
+                case WorldItemKind.GramophoneRadio:
+                    _slots[_activeSlot] = null;
+                    item.ArmAsGramophoneRadio(origin + forward * 0.65f, forward * 5.2f + Vector3.up * 1.4f);
+                    OnActiveItemChanged?.Invoke(_activeSlot, null);
+                    OnInventoryChanged?.Invoke();
+                    return true;
+
+                case WorldItemKind.DuctTape:
+                    if (item.Charges <= 0 || dolly == null || Vector3.Distance(origin, dolly.transform.position) > 4.4f) return false;
+                    item.ConsumeCharge();
+                    dolly.ApplyIntegrityRepair(15f);
+                    AcousticBus.Emit(AcousticEventId.ACT_GREASE_APPLY, dolly.transform.position, 6.5f, 0, 0);
+                    ConsumeAndClearActiveSlot();
+                    return true;
+
+                case WorldItemKind.VodkaFlask:
+                    if (item.Charges <= 0) return false;
+                    item.ConsumeCharge();
+                    SendMessage("ApplyVodkaMoraleBuff", 15.0f, SendMessageOptions.DontRequireReceiver);
+                    ConsumeAndClearActiveSlot();
+                    return true;
+
+                case WorldItemKind.CartBell:
+                    if (item.Charges <= 0 || dolly == null || Vector3.Distance(origin, dolly.transform.position) > 4.4f) return false;
+                    item.ConsumeCharge();
+                    dolly.InstallCartBell();
+                    AcousticBus.Emit(AcousticEventId.ACT_TIMER_RING, dolly.transform.position, 14.0f, 1, 0);
+                    ConsumeAndClearActiveSlot();
                     return true;
 
                 default:

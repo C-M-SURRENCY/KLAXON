@@ -51,6 +51,7 @@ namespace Klaxon.Containment
             _timer -= Time.deltaTime;
             if (_timer <= 0f)
             {
+                if (_rng == null) _rng = new System.Random(seed);
                 double r = _rng.NextDouble();
                 if (r < flickerStrength * 0.22)
                 {

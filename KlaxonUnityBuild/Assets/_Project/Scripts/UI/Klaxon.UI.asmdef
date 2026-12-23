@@ -5,6 +5,7 @@
         "Klaxon.Core",
         "Klaxon.Data",
         "Klaxon.Input",
+        "Klaxon.Acoustics",
         "Klaxon.Networking",
         "Klaxon.Voice",
         "Klaxon.BombDolly",
@@ -12,7 +13,9 @@
         "Klaxon.Economy",
         "Klaxon.Containment",
         "Klaxon.Player",
+        "Klaxon.AI",
         "Klaxon.Settings",
+        "Klaxon.BunkerGen",
         "Unity.InputSystem",
         "FishNet.Runtime"
     ],

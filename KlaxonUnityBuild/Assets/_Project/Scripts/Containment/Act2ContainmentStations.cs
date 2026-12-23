@@ -24,6 +24,7 @@ namespace Klaxon.Containment
         [SerializeField] private Transform animatedLever;
 
         private bool _completed;
+        private bool _armed;
         private float _progressSec;
         private MaterialPropertyBlock _mpb;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -33,15 +34,18 @@ namespace Klaxon.Containment
 
         public ContainmentStationType StationType => stationType;
         public bool IsCompleted => _completed;
+        public bool IsArmed => _armed;
         public float HoldDurationSec => stationType == ContainmentStationType.CoolantBreaker
             ? GameConstants.BREAKER_FLIP_HOLD_SEC
             : GameConstants.STABILIZER_ROD_HOLD_SEC;
 
         public string PromptKey => _completed
             ? $"{stationLabel} — ENGAGED"
-            : _progressSec > 0.01f
-                ? $"[HOLD E] {stationLabel} ({_progressSec:0.0}s / {HoldDurationSec:0.0}s)"
-                : $"[HOLD E] ENGAGE {stationLabel}";
+            : !_armed
+                ? $"{stationLabel} — LOCK BOMB IN CRADLE"
+                : _progressSec > 0.01f
+                    ? $"[HOLD E] {stationLabel} ({_progressSec:0.0}s / {HoldDurationSec:0.0}s)"
+                    : $"[HOLD E] ENGAGE {stationLabel}";
 
         private void Awake()
         {
@@ -58,7 +62,13 @@ namespace Klaxon.Containment
             RefreshVisual();
         }
 
-        public bool CanInteract(PlayerContext ctx) => !_completed;
+        public void SetArmed(bool armed)
+        {
+            _armed = armed;
+            RefreshVisual();
+        }
+
+        public bool CanInteract(PlayerContext ctx) => _armed && !_completed;
 
         public void OnInteractStart(PlayerContext ctx) => _progressSec = 0f;
 
@@ -91,7 +101,21 @@ namespace Klaxon.Containment
         public void ResetStation()
         {
             _completed = false;
+            _armed = false;
             _progressSec = 0f;
+            RefreshVisual();
+        }
+
+        public void ApplyNetworkState(bool armed, bool completed)
+        {
+            bool newlyCompleted = completed && !_completed;
+            _armed = armed;
+            _completed = completed;
+            if (newlyCompleted && animatedLever != null)
+            {
+                animatedLever.localRotation *= Quaternion.Euler(45f, 0f, 0f);
+            }
+
             RefreshVisual();
         }
 
@@ -99,33 +123,28 @@ namespace Klaxon.Containment
         {
             if (indicatorRenderer == null) return;
             if (_mpb == null) _mpb = new MaterialPropertyBlock();
-            Color c = _completed ? new Color(0.22f, 0.88f, 0.36f, 1f) : new Color(0.95f, 0.56f, 0.12f, 1f);
+            Color c;
+            float intensity;
+            if (_completed)
+            {
+                c = new Color(0.22f, 0.88f, 0.36f, 1f);
+                intensity = 1.6f;
+            }
+            else if (_armed)
+            {
+                c = new Color(1.0f, 0.62f, 0.12f, 1f);
+                intensity = 2.6f;
+            }
+            else
+            {
+                c = new Color(0.22f, 0.24f, 0.23f, 1f);
+                intensity = 0.05f;
+            }
+
             indicatorRenderer.GetPropertyBlock(_mpb);
             _mpb.SetColor(BaseColorId, c);
-            _mpb.SetColor(EmissionColorId, c * 1.4f);
+            _mpb.SetColor(EmissionColorId, c * intensity);
             indicatorRenderer.SetPropertyBlock(_mpb);
         }
-    }
-
-    /// <summary>
-    /// Act 2 Containment Room bomb cradle trigger zone.
-    /// </summary>
-    public sealed class ContainmentCradleZone : MonoBehaviour
-    {
-        public event Action<BombDollyController> OnBombEnteredCradle;
-        public bool HasBomb { get; private set; }
-
-        private void OnTriggerEnter(Collider other)
-        {
-            if (HasBomb) return;
-            BombDollyController dolly = other.GetComponentInParent<BombDollyController>();
-            if (dolly != null)
-            {
-                HasBomb = true;
-                OnBombEnteredCradle?.Invoke(dolly);
-            }
-        }
-
-        public void ResetCradle() => HasBomb = false;
     }
 }

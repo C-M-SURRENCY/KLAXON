@@ -13,23 +13,23 @@ MonoBehaviour:
   m_Name: BombDollyConfig
   m_EditorClassIdentifier: Klaxon.Data::Klaxon.Data.BombDollyConfigSO
   massKg: 380
-  centerOfMassOffset: {x: 0, y: -0.38, z: 0}
+  centerOfMassOffset: {x: 0, y: -0.44, z: 0}
   linearAirDamping: 0.14
   angularAirDamping: 1.95
   pitchDipTorquePerMps2: 210
   suspensionRestLengthM: 0.26
   wheelRadiusM: 0.16
-  suspensionSpringK: 11500
-  suspensionDamperC: 1480
-  maxSuspensionForceN: 6200
+  suspensionSpringK: 13800
+  suspensionDamperC: 1954
+  maxSuspensionForceN: 7200
   wheelMountLocalPositions:
   - {x: -0.48, y: 0.3, z: 0.82}
   - {x: 0.48, y: 0.3, z: 0.82}
   - {x: -0.48, y: 0.3, z: -0.82}
   - {x: 0.48, y: 0.3, z: -0.82}
-  rollingFrictionCoeff: 0.58
-  brakeSlideFactor: 0.28
-  fourGripBrakeMult: 1.75
+  rollingFrictionCoeff: 0.94
+  brakeSlideFactor: 0.92
+  fourGripBrakeMult: 2.05
   lateralGripCoeff: 5.2
   lateralSlideThresholdMps: 1.3
   lateralSlideGripMult: 0.24
@@ -64,18 +64,18 @@ MonoBehaviour:
   soloOffAxisPullTorqueNm: 240
   rhythmicWobbleTorqueNm: 210
   wobbleFrequencyHz: 2.1
-  uprightSpringNm: 1650
-  uprightDamperNm: 310
+  uprightSpringNm: 2050
+  uprightDamperNm: 440
   casingSwayMaxDeg: 9
   casingSwaySpringK: 28
   casingSwayDamperC: 3.8
   cradleClunkAngleDeg: 4.2
   cradleClunkCooldownSec: 0.48
-  sectorPassiveHeatScale: 0.85
+  sectorPassiveHeatScale: 0.72
   wallScrapeMinSpeedMps: 0.45
   wallScrapeCooldownSec: 1.25
-  wallScrapeHeatPenalty: 8
-  wallScrapeIntegrityDamage: 12
+  wallScrapeHeatPenalty: 5
+  wallScrapeIntegrityDamage: 8
   dropTiltDeg: 35
   dropCooldownSec: 2
   dropHeatPenalty: 15

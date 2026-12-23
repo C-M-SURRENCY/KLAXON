@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Klaxon.Data
 {
     /// <summary>
-    /// Tuning ScriptableObject for the heavy 4-point raycast/spring-suspension bomb dolly.
-    /// All mass, inertia, drag, suspension, grip-standoff, turn-rate, camera-bob, and juice
-    /// constants are exposed for live Play-mode tuning.
+    /// Legacy/structural tuning ScriptableObject for the bomb dolly (suspension geometry, camera bob, cradle sway).
+    /// NOTE: PhysicsFeelConfig.asset is the SINGLE SOURCE OF TRUTH for live mass, drive accel/speed,
+    /// steering, handbrake, and heat penalties at runtime.
     /// </summary>
     [CreateAssetMenu(fileName = "BombDollyConfig", menuName = "Klaxon/Bomb Dolly Config")]
     public sealed class BombDollyConfigSO : ScriptableObject
@@ -21,9 +21,9 @@ namespace Klaxon.Data
         [Header("4-Point Raycast Suspension (Deeper Sag & Rebound)")]
         public float suspensionRestLengthM = 0.26f;
         public float wheelRadiusM = 0.16f;
-        public float suspensionSpringK = 11500f;   // ~0.081m sag under 380kg (plush ~31% travel)
-        public float suspensionDamperC = 1480f;    // slightly underdamped for heavy rebound
-        public float maxSuspensionForceN = 6200f;
+        public float suspensionSpringK = 13800f;   // +20% stiffened heavy steel thump
+        public float suspensionDamperC = 1954f;    // +32% damped (no boat bobbing!)
+        public float maxSuspensionForceN = 7200f;
         public Vector3[] wheelMountLocalPositions =
         {
             new Vector3(-0.48f, 0.30f, +0.82f), // FL
@@ -33,9 +33,9 @@ namespace Klaxon.Data
         };
 
         [Header("Directional Rolling vs Lateral Caster Friction")]
-        public float rollingFrictionCoeff = 0.58f;       // sluggish heavy roll resistance
-        public float brakeSlideFactor = 0.28f;           // unmistakable coast/slide after releasing input
-        public float fourGripBrakeMult = 1.75f;          // crisp braking when all 4 hands stop together
+        public float rollingFrictionCoeff = 0.94f;       // dense planted heavy steel roll resistance
+        public float brakeSlideFactor = 0.92f;           // plants firmly on release (~0.35–0.55m coast!)
+        public float fourGripBrakeMult = 2.05f;          // crisp firm stop when crew stops together
         public float lateralGripCoeff = 5.2f;            // grippy sideways when slow
         public float lateralSlideThresholdMps = 1.30f;   // breaks into caster slide on sharp turns
         public float lateralSlideGripMult = 0.24f;       // slippery slide once broken loose

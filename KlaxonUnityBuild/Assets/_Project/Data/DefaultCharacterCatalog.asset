@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3fd29f0d8c92e4319a178dd0246916f4, type: 3}
+  m_Name: DefaultCharacterCatalog
+  m_EditorClassIdentifier: Klaxon.Data::Klaxon.Data.CharacterCustomizationCatalogSO
+  helmetStyles:
+  - displayName: Standard Tin Dish
+    meshPrefabSlot: {fileID: 0}
+  - displayName: Ribbed Miner Dome
+    meshPrefabSlot: {fileID: 0}
+  - displayName: Radio Comms Cap
+    meshPrefabSlot: {fileID: 0}
+  - displayName: Welded Utility Helm
+    meshPrefabSlot: {fileID: 0}
+  helmetColors:
+  - displayName: Olive Drab
+    color: {r: 0.32, g: 0.37, b: 0.25, a: 1}
+  - displayName: Weathered Amber
+    color: {r: 0.78, g: 0.56, b: 0.16, a: 1}
+  - displayName: Hazard Red
+    color: {r: 0.68, g: 0.2, b: 0.16, a: 1}
+  - displayName: Faded Cyan
+    color: {r: 0.28, g: 0.54, b: 0.56, a: 1}
+  - displayName: Bone White
+    color: {r: 0.76, g: 0.74, b: 0.68, a: 1}
+  - displayName: Charcoal
+    color: {r: 0.18, g: 0.19, b: 0.2, a: 1}
+  visorTints:
+  - displayName: Clear Scratched
+    color: {r: 0.66, g: 0.74, b: 0.72, a: 1}
+  - displayName: Amber Industrial
+    color: {r: 0.92, g: 0.58, b: 0.14, a: 1}
+  - displayName: Smoked Green
+    color: {r: 0.24, g: 0.42, b: 0.3, a: 1}
+  - displayName: Dark Tinted
+    color: {r: 0.08, g: 0.09, b: 0.1, a: 1}
+  suitColors:
+  - displayName: Soviet Olive
+    color: {r: 0.25, g: 0.3, b: 0.22, a: 1}
+  - displayName: Slate Grey
+    color: {r: 0.28, g: 0.31, b: 0.33, a: 1}
+  - displayName: Mustard Ochre
+    color: {r: 0.54, g: 0.43, b: 0.19, a: 1}
+  - displayName: Faded Rust
+    color: {r: 0.42, g: 0.23, b: 0.18, a: 1}
+  - displayName: Coal Black
+    color: {r: 0.14, g: 0.15, b: 0.16, a: 1}
+  patchStyles:
+  - displayName: Plain
+    meshPrefabSlot: {fileID: 0}
+  - displayName: Unit Chevron
+    meshPrefabSlot: {fileID: 0}
+  - displayName: Hazard Bar
+    meshPrefabSlot: {fileID: 0}
+  - displayName: Bio-Circle
+    meshPrefabSlot: {fileID: 0}

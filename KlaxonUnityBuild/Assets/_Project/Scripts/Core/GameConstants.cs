@@ -17,8 +17,8 @@ namespace Klaxon.Core
         public const float DETONATION_WHITE_FLASH_SEC = 0.65f;
         public const float DETONATION_REPLAY_SEC = 4.5f;
 
-        // Bomb Dolly Dimensions & Physics (meters, kg)
-        public const float DOLLY_MASS_KG = 240.0f;
+        // Bomb Dolly Dimensions & Physics (meters, kg) — NOTE: PhysicsFeelConfig.asset governs live drive/speed/accel/mass feel!
+        public const float DOLLY_MASS_KG = 380.0f;
         public const float DOLLY_LINEAR_DRAG = 3.2f;
         public const float DOLLY_ANGULAR_DRAG = 4.8f;
         public const float DOLLY_LENGTH_M = 2.20f;
@@ -40,7 +40,8 @@ namespace Klaxon.Core
         public const float BOMB_HEAT_MAX = 100.0f;
         public const float BOMB_HEAT_START = 15.0f;
         public const float BASE_PASSIVE_HEAT_RATE_PER_SEC = 0.35f;
-        public const float WALL_SCRAPE_HEAT_PENALTY = 8.0f;
+        public const float WALL_SCRAPE_HEAT_PENALTY = 5.0f;
+        public const float DOOR_BUMP_HEAT_PENALTY = 4.0f;
         public const float DROP_HEAT_PENALTY = 15.0f;
         public const float RUNAWAY_THRESHOLD_HEAT = 100.0f;
         public const float RUNAWAY_FUSE_SEC = 4.0f;
@@ -51,7 +52,8 @@ namespace Klaxon.Core
         public const float INTEGRITY_TIER_1_MAX_HP = 65.0f;
         public const float INTEGRITY_TIER_2_MAX_HP = 35.0f;
         public const float INTEGRITY_START_HP = 100.0f;
-        public const float SCRAPE_INTEGRITY_DAMAGE = 12.0f;
+        public const float SCRAPE_INTEGRITY_DAMAGE = 8.0f;
+        public const float DOOR_BUMP_INTEGRITY_DAMAGE = 6.0f;
         public const float DROP_INTEGRITY_DAMAGE = 25.0f;
 
         // Procedural Bunker Grid

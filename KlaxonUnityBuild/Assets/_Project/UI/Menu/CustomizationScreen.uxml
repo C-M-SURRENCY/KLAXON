@@ -1,0 +1,72 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="CustomizationScreen.uss" />
+    <ui:VisualElement name="custom-root" class="custom-overlay hidden" picking-mode="Ignore">
+        <ui:VisualElement class="custom-drawer">
+            <ui:Label text="CREW GEAR // LOCKER" class="custom-title" />
+            <ui:Label text="UNIT STAGING MIRROR — SECTOR 01" class="custom-subtitle" />
+
+            <ui:VisualElement class="custom-row">
+                <ui:Label text="HELMET" class="custom-label" />
+                <ui:VisualElement class="custom-stepper">
+                    <ui:Button name="btn-helm-prev" text="&lt;" class="custom-arrow" />
+                    <ui:Label name="val-helm" text="Standard Tin Dish" class="custom-value" />
+                    <ui:Button name="btn-helm-next" text="&gt;" class="custom-arrow" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="custom-row">
+                <ui:Label text="HELMET TAPE" class="custom-label" />
+                <ui:VisualElement class="custom-stepper">
+                    <ui:Button name="btn-hcol-prev" text="&lt;" class="custom-arrow" />
+                    <ui:Label name="val-hcol" text="Olive Drab" class="custom-value" />
+                    <ui:Button name="btn-hcol-next" text="&gt;" class="custom-arrow" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="custom-row">
+                <ui:Label text="VISOR TINT" class="custom-label" />
+                <ui:VisualElement class="custom-stepper">
+                    <ui:Button name="btn-visor-prev" text="&lt;" class="custom-arrow" />
+                    <ui:Label name="val-visor" text="Clear Scratched" class="custom-value" />
+                    <ui:Button name="btn-visor-next" text="&gt;" class="custom-arrow" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="custom-row">
+                <ui:Label text="SUIT / COAT" class="custom-label" />
+                <ui:VisualElement class="custom-stepper">
+                    <ui:Button name="btn-suit-prev" text="&lt;" class="custom-arrow" />
+                    <ui:Label name="val-suit" text="Soviet Olive" class="custom-value" />
+                    <ui:Button name="btn-suit-next" text="&gt;" class="custom-arrow" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="custom-row">
+                <ui:Label text="PATCH" class="custom-label" />
+                <ui:VisualElement class="custom-stepper">
+                    <ui:Button name="btn-patch-prev" text="&lt;" class="custom-arrow" />
+                    <ui:Label name="val-patch" text="Unit Chevron" class="custom-value" />
+                    <ui:Button name="btn-patch-next" text="&gt;" class="custom-arrow" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="custom-row">
+                <ui:Label text="CREW STENCIL" class="custom-label" />
+                <ui:VisualElement class="custom-stepper">
+                    <ui:Button name="btn-stencil-prev" text="&lt;" class="custom-arrow" />
+                    <ui:Label name="val-stencil" text="01" class="custom-value" />
+                    <ui:Button name="btn-stencil-next" text="&gt;" class="custom-arrow" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement class="custom-divider" />
+
+            <ui:VisualElement class="custom-btn-pair">
+                <ui:Button name="btn-custom-random" text="RANDOMIZE" class="custom-btn" />
+                <ui:Button name="btn-custom-reset" text="RESET" class="custom-btn" />
+            </ui:VisualElement>
+
+            <ui:Button name="btn-custom-done" text="DONE [ESC]" class="custom-btn custom-btn-primary" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

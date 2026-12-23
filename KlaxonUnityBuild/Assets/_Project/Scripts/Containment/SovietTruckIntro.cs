@@ -37,6 +37,7 @@ namespace Klaxon.Containment
         [SerializeField] private Transform[] wheelTransforms = new Transform[6];
         [SerializeField] private Transform dollyBedAnchor;
         [SerializeField] private Transform playerBedAnchor;
+        [SerializeField] private Transform[] seatAnchors = new Transform[4];
         [SerializeField] private BombDollyController bombDolly;
         [SerializeField] private Transform playerRig;
         [SerializeField] private AudioSource engineSource;
@@ -61,11 +62,13 @@ namespace Klaxon.Containment
         public event Action<TruckIntroPhase> OnPhaseChanged;
         public event Action OnIntroComplete;
         public event Action<bool> OnPlayerAnchorStateChanged;
+        public event Action<bool, float> OnSeatedStateChanged; // (seated, baseYawDeg)
 
         public TruckIntroPhase Phase => _phase;
         public bool IsPlayingIntro => _phase == TruckIntroPhase.Reversing || _phase == TruckIntroPhase.LoweringRamp;
         public Transform DollyBedAnchor => dollyBedAnchor;
         public Transform PlayerBedAnchor => playerBedAnchor;
+        public Transform[] SeatAnchors => seatAnchors;
         public Vector3 StopPosition => stopPosition;
 
         public float NormalizedProgress
@@ -128,16 +131,30 @@ namespace Klaxon.Containment
             Transform dollyAnchor,
             Transform playerAnchor,
             BombDollyController dolly,
-            Transform player)
+            Transform player,
+            Transform[] seats = null,
+            bool shouldPlayOnStart = true)
         {
             bodyBounceRoot = bounceRoot;
             tailgatePivot = tailgate;
             wheelTransforms = wheels;
             dollyBedAnchor = dollyAnchor;
             playerBedAnchor = playerAnchor;
+            if (seats != null) seatAnchors = seats;
+            playOnStart = shouldPlayOnStart;
             bombDolly = dolly;
             playerRig = player;
             if (bodyBounceRoot != null) _bodyBaseLocalPos = bodyBounceRoot.localPosition;
+        }
+
+        public void SetParkedInLobby(Vector3 lobbyPos, float yawDeg)
+        {
+            playOnStart = false;
+            startPosition = lobbyPos;
+            stopPosition = lobbyPos;
+            transform.SetPositionAndRotation(lobbyPos, Quaternion.Euler(0f, yawDeg, 0f));
+            SetTailgateAngle(tailgateLoweredAngleDeg);
+            _phase = TruckIntroPhase.Complete;
         }
 
         public void SetDollyAndPlayer(BombDollyController dolly, Transform player)
@@ -161,7 +178,7 @@ namespace Klaxon.Containment
                 SyncAnchoredDolly();
             }
 
-            SyncAnchoredPlayer();
+            SyncSeatedPlayer();
             if (engineSource != null && _engineClip != null)
             {
                 engineSource.clip = _engineClip;
@@ -171,6 +188,9 @@ namespace Klaxon.Containment
             }
 
             SetPhase(TruckIntroPhase.Reversing);
+            Transform seat = GetAssignedSeat();
+            float seatYaw = seat != null ? seat.eulerAngles.y : 0f;
+            OnSeatedStateChanged?.Invoke(true, seatYaw);
             OnPlayerAnchorStateChanged?.Invoke(true);
         }
 
@@ -208,6 +228,7 @@ namespace Klaxon.Containment
 
             SyncAnchoredPlayer();
             SetPhase(TruckIntroPhase.Complete);
+            OnSeatedStateChanged?.Invoke(false, 0f);
             OnPlayerAnchorStateChanged?.Invoke(false);
             OnIntroComplete?.Invoke();
         }
@@ -216,6 +237,34 @@ namespace Klaxon.Containment
         {
             if (engineSource != null) engineSource.mute = silenced;
             if (sfxSource != null) sfxSource.mute = silenced;
+        }
+
+        public void ApplyNetworkPhase(TruckIntroPhase phase, float normalizedProgress)
+        {
+            if (phase == TruckIntroPhase.Complete && _phase != TruckIntroPhase.Complete)
+            {
+                CompleteImmediately();
+                return;
+            }
+
+            if (phase != _phase)
+            {
+                SetPhase(phase);
+                if (phase == TruckIntroPhase.LoweringRamp && sfxSource != null && _brakeHissClip != null)
+                {
+                    sfxSource.PlayOneShot(_brakeHissClip, 0.72f);
+                }
+            }
+
+            float total = Mathf.Max(0.1f, reverseDurationSec + rampLowerDurationSec);
+            if (phase == TruckIntroPhase.Reversing)
+            {
+                _phaseTimer = Mathf.Clamp(normalizedProgress * total, 0f, reverseDurationSec);
+            }
+            else if (phase == TruckIntroPhase.LoweringRamp)
+            {
+                _phaseTimer = Mathf.Clamp(normalizedProgress * total - reverseDurationSec, 0f, rampLowerDurationSec);
+            }
         }
 
         private void Update()
@@ -268,7 +317,7 @@ namespace Klaxon.Containment
                 }
 
                 SyncAnchoredDolly();
-                SyncAnchoredPlayer();
+                SyncSeatedPlayer();
 
                 if (u >= 1f)
                 {
@@ -304,7 +353,7 @@ namespace Klaxon.Containment
                 }
 
                 SyncAnchoredDolly();
-                SyncAnchoredPlayer();
+                SyncSeatedPlayer();
 
                 if (u >= 1f)
                 {
@@ -320,6 +369,8 @@ namespace Klaxon.Containment
                     }
 
                     SetPhase(TruckIntroPhase.Complete);
+                    SyncAnchoredPlayer();
+                    OnSeatedStateChanged?.Invoke(false, 0f);
                     OnPlayerAnchorStateChanged?.Invoke(false);
                     OnIntroComplete?.Invoke();
                 }
@@ -338,6 +389,31 @@ namespace Klaxon.Containment
             {
                 bombDolly.Body.position = dollyBedAnchor.position;
                 bombDolly.Body.rotation = dollyBedAnchor.rotation;
+            }
+        }
+
+        private Transform GetAssignedSeat()
+        {
+            if (seatAnchors == null || seatAnchors.Length == 0) return playerBedAnchor;
+            int idx = Mathf.Abs(LobbySessionState.SelectedSeatIndex) % seatAnchors.Length;
+            return seatAnchors[idx] != null ? seatAnchors[idx] : playerBedAnchor;
+        }
+
+        private void SyncSeatedPlayer()
+        {
+            Transform seat = GetAssignedSeat();
+            if (playerRig == null || seat == null) return;
+            CharacterController cc = playerRig.GetComponent<CharacterController>();
+            if (cc != null)
+            {
+                bool prev = cc.enabled;
+                cc.enabled = false;
+                playerRig.position = seat.position;
+                cc.enabled = prev;
+            }
+            else
+            {
+                playerRig.position = seat.position;
             }
         }
 
@@ -389,6 +465,8 @@ namespace Klaxon.Containment
                 engineSource.maxDistance = 36f;
             }
 
+            KlaxonAudioGroups.Route(engineSource, KlaxonAudioChannel.Ambient);
+
             if (sfxSource == null)
             {
                 sfxSource = gameObject.AddComponent<AudioSource>();
@@ -398,6 +476,8 @@ namespace Klaxon.Containment
                 sfxSource.minDistance = 3f;
                 sfxSource.maxDistance = 36f;
             }
+
+            KlaxonAudioGroups.Route(sfxSource, KlaxonAudioChannel.SFX);
 
             const int sr = 22050;
 

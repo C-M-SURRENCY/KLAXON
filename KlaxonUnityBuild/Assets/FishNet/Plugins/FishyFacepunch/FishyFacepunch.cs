@@ -95,12 +95,22 @@ namespace FishyFacepunch
             CreateChannelData();
 
 #if !UNITY_SERVER
-            if (!SteamClient.IsValid) //Steam might have already been initialized by something else
+            try
             {
-                SteamClient.Init(_steamAppID, true);
-            }
+                if (!SteamClient.IsValid) //Steam might have already been initialized by something else
+                {
+                    SteamClient.Init(_steamAppID, true);
+                }
 
-            SteamNetworking.AllowP2PPacketRelay(true);
+                if (SteamClient.IsValid)
+                {
+                    SteamNetworking.AllowP2PPacketRelay(true);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[FishyFacepunch] SteamClient.Init({_steamAppID}) deferred (Steam not running?): {ex.Message}. Use Direct IP (Tugboat) or Solo.");
+            }
 #endif
             _clientHost.Initialize(this);
             _client.Initialize(this);

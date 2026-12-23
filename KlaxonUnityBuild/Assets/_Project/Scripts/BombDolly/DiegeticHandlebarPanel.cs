@@ -34,14 +34,33 @@ namespace Klaxon.BombDolly
         [SerializeField] private float needleMaxAngleDeg = -72f;  // 100% heat (right / redline)
 
         private float _displayedHeat;
+        private SecondOrderDynamicsFloat _needleDyn;
+        private bool _needleStuck;
+        private float _stuckHeatValue;
+        private float _stuckFlickTimer;
+        private float _lastSeenSnapDeg;
         private float _netCoolantPulse;
         private MaterialPropertyBlock _mpb;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
+        public bool IsNeedleStuck => _needleStuck;
+
+        /// <summary>
+        /// Called by [V] Crew Micro-Ritual ("Tap the Glass"): clears analog needle friction stickiness,
+        /// delivers a spring flick impulse, and briefly stabilizes chatter!
+        /// </summary>
+        public void TapGlass()
+        {
+            _needleStuck = false;
+            _stuckFlickTimer = 0.45f;
+            _needleDyn.AddImpulse(UnityEngine.Random.Range(42f, 68f) * (UnityEngine.Random.value > 0.5f ? 1f : -1f));
+        }
+
         private void Awake()
         {
             _mpb = new MaterialPropertyBlock();
+            _needleDyn = new SecondOrderDynamicsFloat(3.4f, 0.62f, 1.2f, GameConstants.BOMB_HEAT_START);
             if (localDolly == null) localDolly = GetComponentInParent<BombDollyController>();
             if (networkDolly == null) networkDolly = GetComponentInParent<NetworkBombDolly>();
         }
@@ -121,17 +140,38 @@ namespace Klaxon.BombDolly
                 crackFlicker = localDolly.TierCrackFlickerTimer > 0f;
             }
 
-            // Smooth physical needle lag + unmistakable snap-jump whip on bumps/scrapes!
-            _displayedHeat = Mathf.Lerp(_displayedHeat, targetHeat, Mathf.Clamp01(dt * 8.5f));
+            // Needle friction stickiness: sharp bumps above 45% heat can briefly jam the glass needle until >6% shift or [V] Tap Glass!
+            if (needleSnapDeg > 14f && _lastSeenSnapDeg <= 14f && targetHeat > 45f && !isRunaway && !_needleStuck)
+            {
+                if (UnityEngine.Random.value < 0.35f)
+                {
+                    _needleStuck = true;
+                    _stuckHeatValue = _displayedHeat;
+                }
+            }
+            _lastSeenSnapDeg = needleSnapDeg;
+
+            if (_needleStuck && (isRunaway || Mathf.Abs(targetHeat - _stuckHeatValue) > 6.5f))
+            {
+                _needleStuck = false;
+            }
+
+            if (_stuckFlickTimer > 0f) _stuckFlickTimer = Mathf.Max(0f, _stuckFlickTimer - dt);
+
+            // Second-Order Dynamics analog heat needle (micro-flutter + mechanical snap overshoot on bumps!)
+            float effectiveHeat = _needleStuck ? _stuckHeatValue : targetHeat;
+            _displayedHeat = _needleDyn.Update(dt, effectiveHeat);
             float heat01 = Mathf.Clamp01(_displayedHeat / 100f);
             float jitter = isRunaway
                 ? Mathf.Sin(Time.time * 47f) * 6.5f
-                : heat01 > 0.72f ? Mathf.Sin(Time.time * 26f) * 2.2f : 0f;
+                : (_stuckFlickTimer > 0f
+                    ? Mathf.Sin(Time.time * 52f) * 3.5f * (_stuckFlickTimer / 0.45f)
+                    : (_needleStuck ? 0f : (heat01 > 0.72f ? Mathf.Sin(Time.time * 26f) * 2.2f : 0f)));
 
             if (heatNeedlePivot != null)
             {
                 // Snap clockwise (negative Z) toward redline when jolted!
-                float angle = Mathf.Lerp(needleMinAngleDeg, needleMaxAngleDeg, heat01) - needleSnapDeg + jitter;
+                float angle = Mathf.Lerp(needleMinAngleDeg, needleMaxAngleDeg, heat01) - (_needleStuck ? 0f : needleSnapDeg) + jitter;
                 heatNeedlePivot.localRotation = Quaternion.Euler(0f, 0f, angle);
             }
 

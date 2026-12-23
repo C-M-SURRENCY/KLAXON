@@ -322,18 +322,19 @@
     position: absolute;
     left: 50%;
     bottom: 22px;
-    width: 248px;
-    margin-left: -124px;
+    width: 272px;
+    margin-left: -136px;
     flex-direction: row;
     justify-content: space-between;
 }
 
 .hotbar-slot {
-    width: 56px;
-    height: 54px;
+    width: 62px;
+    height: 56px;
+    padding-top: 12px;
     border-width: 1px;
     border-color: rgba(188, 196, 184, 0.34);
-    background-color: rgba(12, 16, 14, 0.36);
+    background-color: rgba(12, 16, 14, 0.42);
     justify-content: center;
     align-items: center;
 }
@@ -341,21 +342,86 @@
 .hotbar-slot-active {
     border-width: 2px;
     border-color: rgba(232, 192, 92, 0.92);
-    background-color: rgba(26, 32, 28, 0.62);
+    background-color: rgba(26, 32, 28, 0.68);
 }
 
 .hotbar-num {
     position: absolute;
-    left: 4px;
+    left: 5px;
     top: 2px;
     font-size: 9px;
-    color: rgba(196, 204, 192, 0.58);
+    margin: 0;
+    padding: 0;
+    color: rgba(206, 214, 202, 0.72);
 }
 
 .hotbar-code {
     color: rgb(238, 236, 218);
+    font-size: 11px;
+    letter-spacing: 0.6px;
+    margin-top: 2px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.visor-steam-haze {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(208, 224, 220, 0.36);
+    opacity: 0;
+}
+
+.damage-flash {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(180, 14, 10, 0.42);
+    opacity: 0;
+}
+
+.evac-strip {
+    position: absolute;
+    left: 50%;
+    top: 12px;
+    width: 320px;
+    margin-left: -160px;
+    padding: 4px 12px;
+    background-color: rgba(68, 12, 10, 0.78);
+    border-width: 1px;
+    border-color: rgba(235, 76, 56, 0.88);
+    align-items: center;
+}
+
+.evac-strip-label {
+    color: rgb(255, 224, 212);
     font-size: 13px;
-    letter-spacing: 1px;
+    letter-spacing: 1.4px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.bark-group {
+    position: absolute;
+    left: 50%;
+    bottom: 92px;
+    width: 460px;
+    margin-left: -230px;
+    padding: 4px 12px;
+    background-color: rgba(16, 16, 14, 0.78);
+    border-left-width: 2px;
+    border-left-color: rgba(224, 178, 72, 0.85);
+    align-items: center;
+}
+
+.bark-label {
+    color: rgb(246, 238, 212);
+    font-size: 13px;
+    letter-spacing: 0.6px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
 }

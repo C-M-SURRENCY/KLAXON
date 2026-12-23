@@ -9,10 +9,10 @@ EditorBuildSettings:
     path: Assets/_Project/Scenes/TitleScreen.unity
     guid: 56efa3fab858f4e6da6052575935450b
   - enabled: 1
+    path: Assets/_Project/Scenes/StagingLobby.unity
+    guid: 52010477e6d3d4c3ab48a0296b7fe552
+  - enabled: 1
     path: Assets/_Project/Scenes/Phase1_GreyboxTest.unity
     guid: 7a2d4910721a5471d958f54f7776644f
-  - enabled: 1
-    path: Assets/_Project/Scenes/Phase2_NetworkTest.unity
-    guid: d41a2f58a625b40fe8474903c7481c4c
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

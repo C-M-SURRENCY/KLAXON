@@ -27,6 +27,7 @@ namespace Klaxon.Networking
 
         public event Action<ulong> OnLobbyCreated;
         public event Action<ulong, ulong> OnLobbyJoined; // (lobbyId, hostSteamId)
+        public event Action<ulong, ulong> OnInviteAccepted; // (lobbyId, hostSteamId)
         public event Action OnLobbyLeft;
         public event Action<string> OnStatusChanged;
 
@@ -85,8 +86,8 @@ namespace Klaxon.Networking
             catch (Exception ex)
             {
                 _steamInitialized = false;
-                SetStatus($"Steam unavailable: {ex.Message}");
-                Debug.LogWarning($"[KLAXON] SteamClient.Init({steamAppId}) failed: {ex.Message}. Use Local Tugboat (127.0.0.1) to test without Steam.");
+                SetStatus("Steam not running — use Direct IP or Solo.");
+                Debug.LogWarning($"[KLAXON] SteamClient.Init({steamAppId}) failed: {ex.Message}. Use Direct IP (Tugboat) or Solo.");
                 return false;
             }
         }
@@ -116,6 +117,8 @@ namespace Klaxon.Networking
                 lobby.SetData(KeyState, state);
 
                 _currentLobby = lobby;
+                try { SteamFriends.SetRichPresence("connect", lobby.Id.ToString()); } catch { }
+                try { SteamFriends.SetRichPresence("status", $"Sector 0{sector} — {state}"); } catch { }
                 SetStatus($"Steam lobby created: {lobby.Id.Value}");
                 OnLobbyCreated?.Invoke(lobby.Id.Value);
                 return true;
@@ -145,6 +148,7 @@ namespace Klaxon.Networking
 
                 _currentLobby = joined.Value;
                 ulong hostId = _currentLobby.Value.Owner.Id.Value;
+                try { SteamFriends.SetRichPresence("connect", lobbyId.ToString()); } catch { }
                 SetStatus($"Joined Steam lobby {lobbyId} (host {hostId})");
                 OnLobbyJoined?.Invoke(lobbyId, hostId);
                 return true;
@@ -194,6 +198,7 @@ namespace Klaxon.Networking
                 }
 
                 _currentLobby = null;
+                try { SteamFriends.ClearRichPresence(); } catch { }
                 SetStatus("Left Steam lobby.");
                 OnLobbyLeft?.Invoke();
             }
@@ -206,7 +211,10 @@ namespace Klaxon.Networking
 
         private async void HandleGameLobbyJoinRequested(Lobby lobby, SteamId friendId)
         {
-            await JoinLobbyByIdAsync(lobby.Id.Value);
+            if (await JoinLobbyByIdAsync(lobby.Id.Value))
+            {
+                OnInviteAccepted?.Invoke(lobby.Id.Value, HostSteamId);
+            }
         }
 
         private void SetStatus(string msg)

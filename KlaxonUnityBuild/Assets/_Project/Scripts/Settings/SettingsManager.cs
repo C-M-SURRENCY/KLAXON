@@ -355,9 +355,12 @@ namespace Klaxon.Settings
                 ApplyShadowQuality(urp, data.shadowQuality);
             }
 
-            // Fog toggle
-            RenderSettings.fog = data.ambientOcclusionFogEnabled ? _baseFogEnabled : false;
-            RenderSettings.fogEndDistance = data.ambientOcclusionFogEnabled ? _baseFogEnd : 160f;
+            // Fog toggle (defer density/color blending to BunkerAtmosphereController when present!)
+            if (FindAnyObjectByType<BunkerAtmosphereController>() == null)
+            {
+                RenderSettings.fog = data.ambientOcclusionFogEnabled ? _baseFogEnabled : false;
+                RenderSettings.fogEndDistance = data.ambientOcclusionFogEnabled ? _baseFogEnd : 160f;
+            }
 
             // Runtime global Volume overrides (never mutates committed profile assets!)
             if (_colorAdjustments != null)
@@ -370,7 +373,9 @@ namespace Klaxon.Settings
             {
                 float grain = Mathf.Clamp(data.filmGrainIntensity, 0f, 0.10f);
                 _filmGrain.active = grain > 0.0005f;
+                _filmGrain.type.Override(FilmGrainLookup.Medium3);
                 _filmGrain.intensity.Override(grain);
+                _filmGrain.response.Override(0.85f);
             }
 
             if (_motionBlur != null)
@@ -379,16 +384,18 @@ namespace Klaxon.Settings
                 _motionBlur.intensity.Override(data.motionBlurEnabled ? 0.25f : 0f);
             }
 
+            // Hand Vignette & ChromaticAberration intensity control cleanly to BunkerAtmosphereController when enabled;
+            // only override to zero when the user explicitly toggles them OFF in Settings.
             if (_chromaticAberration != null)
             {
-                _chromaticAberration.active = data.chromaticAberrationEnabled;
-                _chromaticAberration.intensity.Override(data.chromaticAberrationEnabled ? 0.12f : 0f);
+                _chromaticAberration.active = !data.chromaticAberrationEnabled;
+                _chromaticAberration.intensity.Override(0f);
             }
 
             if (_vignette != null)
             {
-                _vignette.active = data.vignetteEnabled;
-                _vignette.intensity.Override(data.vignetteEnabled ? 0.24f : 0f);
+                _vignette.active = !data.vignetteEnabled;
+                _vignette.intensity.Override(0f);
             }
 
             // AudioMixer logarithmic dB mapping
@@ -443,16 +450,21 @@ namespace Klaxon.Settings
             }
 
             cam.fieldOfView = Mathf.Clamp(data.fieldOfViewDeg, 70f, 110f);
+            cam.allowHDR = true;
 
-            if (cam.TryGetComponent(out UniversalAdditionalCameraData urpCam))
+            if (!cam.TryGetComponent(out UniversalAdditionalCameraData urpCam))
             {
-                urpCam.antialiasing = data.antiAliasing switch
-                {
-                    KlaxonAntiAliasingMode.FXAA => AntialiasingMode.FastApproximateAntialiasing,
-                    KlaxonAntiAliasingMode.SMAA => AntialiasingMode.SubpixelMorphologicalAntiAliasing,
-                    _ => AntialiasingMode.None
-                };
+                urpCam = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
             }
+
+            urpCam.renderPostProcessing = true;
+            urpCam.dithering = true;
+            urpCam.antialiasing = data.antiAliasing switch
+            {
+                KlaxonAntiAliasingMode.FXAA => AntialiasingMode.FastApproximateAntialiasing,
+                KlaxonAntiAliasingMode.SMAA => AntialiasingMode.SubpixelMorphologicalAntiAliasing,
+                _ => AntialiasingMode.None
+            };
         }
 
         private void ApplyMixerParam(string exposedName, float value01)

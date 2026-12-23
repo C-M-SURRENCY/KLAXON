@@ -83,6 +83,21 @@ namespace Klaxon.Core
         FilmReel = 7,
         ClassifiedDossier = 8,
         IsotopeVial = 9,
-        TelemetryCore = 10
+        TelemetryCore = 10,
+        RubberDoorWedge = 11,
+        CartBell = 12,
+        VodkaFlask = 13,
+        SovietFlashlight = 14,
+        DuctTape = 15,
+        ThermiteFlare = 16,
+        GramophoneRadio = 17,
+        NagantRevolver = 18,
+        JunkCinderblock = 19,
+        JunkToolbox = 20,
+        JunkOilDrum = 21,
+        JunkWheelChock = 22,
+        JunkAmmoCrate = 23,
+        JunkWoodPallet = 24,
+        JunkExtinguisherShell = 25
     }
 }

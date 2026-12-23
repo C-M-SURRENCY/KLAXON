@@ -476,6 +476,8 @@ namespace Klaxon.Containment
                 hydraulicAudioSource.maxDistance = 26f;
             }
 
+            KlaxonAudioGroups.Route(hydraulicAudioSource, KlaxonAudioChannel.SFX);
+
             if (customHydraulicClip != null)
             {
                 hydraulicAudioSource.clip = customHydraulicClip;
