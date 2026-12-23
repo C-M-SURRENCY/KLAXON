@@ -1,0 +1,120 @@
+.dispatch-root {
+    -unity-text-generator: standard;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    justify-content: flex-end;
+    align-items: flex-start;
+    padding: 28px;
+}
+
+.dispatch-card {
+    width: 390px;
+    background-color: rgba(16, 19, 17, 0.90);
+    border-width: 2px;
+    border-color: rgba(208, 168, 76, 0.80);
+    padding: 14px 16px;
+}
+
+.dispatch-title {
+    color: rgb(232, 190, 92);
+    font-size: 13px;
+    -unity-font-style: bold;
+    letter-spacing: 1.4px;
+    margin-bottom: 4px;
+}
+
+.dispatch-bark {
+    color: rgb(242, 236, 214);
+    font-size: 14px;
+    -unity-font-style: italic;
+    margin-bottom: 8px;
+}
+
+.dispatch-divider {
+    height: 1px;
+    background-color: rgba(140, 148, 134, 0.35);
+    margin-top: 6px;
+    margin-bottom: 8px;
+}
+
+.dest-btn {
+    align-items: flex-start;
+    justify-content: center;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    background-color: rgba(28, 32, 29, 0.86);
+    border-width: 1px;
+    border-color: rgba(128, 138, 126, 0.55);
+    color: rgb(234, 236, 224);
+}
+
+.dest-btn:hover {
+    background-color: rgba(44, 49, 44, 0.94);
+    border-color: rgba(224, 184, 88, 0.85);
+}
+
+.dest-btn-selected {
+    background-color: rgba(64, 52, 24, 0.92);
+    border-width: 2px;
+    border-color: rgb(238, 192, 82);
+}
+
+.dest-name {
+    font-size: 12px;
+    -unity-font-style: bold;
+    color: rgb(248, 242, 222);
+    letter-spacing: 0.7px;
+}
+
+.dest-sub {
+    font-size: 10px;
+    color: rgb(190, 198, 182);
+    margin-top: 2px;
+}
+
+.dispatch-status {
+    color: rgb(224, 194, 114);
+    font-size: 11px;
+    -unity-font-style: bold;
+    margin-bottom: 8px;
+}
+
+.dispatch-actions {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.dispatch-confirm-btn {
+    flex-grow: 1;
+    height: 36px;
+    margin-right: 8px;
+    background-color: rgba(164, 46, 32, 0.92);
+    border-width: 1px;
+    border-color: rgba(244, 132, 92, 0.88);
+    color: rgb(255, 246, 238);
+    font-size: 12px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+}
+
+.dispatch-confirm-btn:hover {
+    background-color: rgba(196, 58, 38, 0.98);
+}
+
+.dispatch-close-btn {
+    width: 96px;
+    height: 36px;
+    background-color: rgba(34, 38, 35, 0.92);
+    border-width: 1px;
+    border-color: rgba(140, 148, 138, 0.65);
+    color: rgb(216, 222, 212);
+    font-size: 11px;
+    -unity-font-style: bold;
+}
+
+.hidden {
+    display: none;
+}

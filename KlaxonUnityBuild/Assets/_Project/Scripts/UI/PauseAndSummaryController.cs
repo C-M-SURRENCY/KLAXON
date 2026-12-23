@@ -1,6 +1,8 @@
 using System;
 using Klaxon.Core;
+using Klaxon.Networking;
 using Klaxon.Settings;
+using Klaxon.Voice;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -29,6 +31,8 @@ namespace Klaxon.UI
         private Label _summaryBody;
         private Label _summaryStamp;
         private Button _summaryNextBtn;
+        private VisualElement _crewRosterBox;
+        private float _rosterRefreshTimer;
         private bool _isPaused;
         private float _flashTimer;
         private float _flashDuration;
@@ -67,7 +71,11 @@ namespace Klaxon.UI
             Time.timeScale = paused ? 0f : 1f;
             if (_pauseBackdrop != null)
             {
-                if (paused) _pauseBackdrop.RemoveFromClassList("hidden");
+                if (paused)
+                {
+                    _pauseBackdrop.RemoveFromClassList("hidden");
+                    RebuildCrewVoiceRoster();
+                }
                 else _pauseBackdrop.AddToClassList("hidden");
             }
 
@@ -216,6 +224,16 @@ namespace Klaxon.UI
                 SetPaused(!_isPaused);
             }
 
+            if (_isPaused)
+            {
+                _rosterRefreshTimer += Time.unscaledDeltaTime;
+                if (_rosterRefreshTimer >= 0.20f)
+                {
+                    _rosterRefreshTimer = 0f;
+                    RebuildCrewVoiceRoster();
+                }
+            }
+
             if (_flashTimer > 0f)
             {
                 _flashTimer -= Time.unscaledDeltaTime;
@@ -256,6 +274,7 @@ namespace Klaxon.UI
             _summaryBody = root.Q<Label>("summary-body");
             _summaryStamp = root.Q<Label>("summary-stamp");
             _summaryNextBtn = root.Q<Button>("btn-summary-next");
+            _crewRosterBox = root.Q<VisualElement>("pause-crew-roster");
 
             BindBtn(root, "btn-resume", () => SetPaused(false));
             BindBtn(root, "btn-pause-settings", () =>
@@ -315,6 +334,78 @@ namespace Klaxon.UI
                 Time.timeScale = 1f;
                 SceneManager.LoadScene(titleSceneName);
             });
+        }
+
+        private void RebuildCrewVoiceRoster()
+        {
+            if (_crewRosterBox == null) return;
+            _crewRosterBox.Clear();
+
+            Label hdr = new Label("CREW COMMS (PROXIMITY VOIP)");
+            hdr.style.color = new Color(0.84f, 0.68f, 0.32f, 1f);
+            hdr.style.fontSize = 10f;
+            hdr.style.marginBottom = 4f;
+            hdr.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _crewRosterBox.Add(hdr);
+
+            bool any = false;
+            for (int i = 0; i < NetworkPlayer.ActivePlayers.Count; i++)
+            {
+                NetworkPlayer np = NetworkPlayer.ActivePlayers[i];
+                if (np == null) continue;
+                any = true;
+                int slot = Mathf.Clamp(np.StencilSlot.Value, 1, 4);
+                string sym = SettingsManager.Instance != null && SettingsManager.Instance.Current.colorblindTapeSymbols
+                    ? SettingsManager.GetTapeSymbolForSlot(slot) + " "
+                    : string.Empty;
+                int cid = np.OwnerId;
+                bool isSelf = np.IsOwner;
+                bool muted = !isSelf && NetworkVoiceBridge.IsClientMuted(cid);
+                NetworkVoiceBridge vb = np.GetComponent<NetworkVoiceBridge>();
+                float rms = vb != null ? vb.SmoothedRms : 0f;
+                bool speaking = vb != null && vb.IsSpeaking;
+
+                VisualElement row = new VisualElement();
+                row.AddToClassList("crew-roster-row");
+                VisualElement left = new VisualElement();
+                left.AddToClassList("crew-roster-left");
+
+                VisualElement pip = new VisualElement();
+                pip.AddToClassList("crew-voice-pip");
+                pip.style.backgroundColor = muted
+                    ? new Color(0.55f, 0.16f, 0.14f, 1f)
+                    : speaking
+                        ? (rms >= VoiceConstants.YellMinRms ? new Color(0.98f, 0.66f, 0.16f, 1f) : new Color(0.24f, 0.90f, 0.38f, 1f))
+                        : new Color(0.24f, 0.28f, 0.24f, 1f);
+                left.Add(pip);
+
+                string deadTag = np.SyncIsDead.Value ? " [DEAD]" : string.Empty;
+                Label lbl = new Label($"{sym}OP-0{slot}{(isSelf ? " (YOU)" : "")}{deadTag}");
+                lbl.AddToClassList("crew-roster-label");
+                left.Add(lbl);
+                row.Add(left);
+
+                if (!isSelf)
+                {
+                    Button muteBtn = new Button(() =>
+                    {
+                        NetworkVoiceBridge.ToggleClientMuted(cid);
+                        RebuildCrewVoiceRoster();
+                    }) { text = muted ? "UNMUTE" : "MUTE" };
+                    muteBtn.AddToClassList("crew-mute-btn");
+                    if (muted) muteBtn.AddToClassList("crew-mute-btn-active");
+                    row.Add(muteBtn);
+                }
+
+                _crewRosterBox.Add(row);
+            }
+
+            if (!any)
+            {
+                Label solo = new Label("OP-01 (SOLO / OFFLINE)");
+                solo.AddToClassList("crew-roster-label");
+                _crewRosterBox.Add(solo);
+            }
         }
 
         private static void BindBtn(VisualElement root, string name, Action onClick)

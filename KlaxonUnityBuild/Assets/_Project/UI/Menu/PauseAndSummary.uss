@@ -107,6 +107,59 @@
     color: rgb(226, 62, 48);
 }
 
+.crew-roster-box {
+    flex-direction: column;
+    margin-bottom: 12px;
+    padding: 6px 8px;
+    background-color: rgba(12, 16, 14, 0.86);
+    border-width: 1px;
+    border-color: rgba(148, 158, 146, 0.35);
+}
+
+.crew-roster-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    height: 26px;
+    margin-bottom: 3px;
+}
+
+.crew-roster-left {
+    flex-direction: row;
+    align-items: center;
+}
+
+.crew-voice-pip {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    margin-right: 8px;
+    background-color: rgb(58, 66, 58);
+}
+
+.crew-roster-label {
+    color: rgb(224, 232, 222);
+    font-size: 12px;
+    -unity-font-style: bold;
+}
+
+.crew-mute-btn {
+    width: 82px;
+    height: 22px;
+    font-size: 10px;
+    -unity-font-style: bold;
+    background-color: rgb(38, 44, 40);
+    border-width: 1px;
+    border-color: rgba(196, 162, 74, 0.55);
+    color: rgb(238, 240, 228);
+}
+
+.crew-mute-btn-active {
+    background-color: rgb(146, 36, 28);
+    border-color: rgb(238, 98, 84);
+    color: rgb(255, 238, 234);
+}
+
 .hidden {
     display: none;
 }

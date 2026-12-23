@@ -60,7 +60,12 @@ namespace Klaxon.Core
 
         public float Update(float dt, float x)
         {
-            if (!_initialized) Reset(x);
+            if (!_initialized || _w <= 0.0001f || float.IsNaN(_y) || float.IsInfinity(_y) || float.IsNaN(_yd) || float.IsInfinity(_yd))
+            {
+                if (_w <= 0.0001f) Configure(4f, 0.75f, 0.5f);
+                Reset(x);
+                return _y;
+            }
             if (dt <= 0.00001f) return _y;
             dt = Mathf.Min(dt, 0.1f);
 
@@ -79,13 +84,29 @@ namespace Klaxon.Core
                 float t1 = Mathf.Exp(-_z * _w * dt);
                 float alpha = 2f * t1 * (_z <= 1f ? Mathf.Cos(dt * _d) : (float)System.Math.Cosh(dt * _d));
                 float beta = t1 * t1;
-                float t2 = dt / (1f + beta - alpha);
+                float denom = 1f + beta - alpha;
+                if (Mathf.Abs(denom) < 1e-6f)
+                {
+                    Reset(x);
+                    return _y;
+                }
+                float t2 = dt / denom;
                 k1Stable = (1f - beta) * t2;
                 k2Stable = dt * t2;
             }
 
+            if (k2Stable <= 1e-6f || float.IsNaN(k2Stable) || float.IsInfinity(k2Stable))
+            {
+                Reset(x);
+                return _y;
+            }
+
             _y += dt * _yd;
             _yd += dt * (x + _k3 * xd - _y - k1Stable * _yd) / k2Stable;
+            if (float.IsNaN(_y) || float.IsInfinity(_y) || float.IsNaN(_yd) || float.IsInfinity(_yd))
+            {
+                Reset(x);
+            }
             return _y;
         }
     }
@@ -146,7 +167,12 @@ namespace Klaxon.Core
 
         public Vector3 Update(float dt, Vector3 x)
         {
-            if (!_initialized) Reset(x);
+            if (!_initialized || _w <= 0.0001f || float.IsNaN(_y.x) || float.IsNaN(_y.y) || float.IsNaN(_y.z) || float.IsNaN(_yd.x))
+            {
+                if (_w <= 0.0001f) Configure(4f, 0.75f, 0.5f);
+                Reset(x);
+                return _y;
+            }
             if (dt <= 0.00001f) return _y;
             dt = Mathf.Min(dt, 0.1f);
 
@@ -165,13 +191,29 @@ namespace Klaxon.Core
                 float t1 = Mathf.Exp(-_z * _w * dt);
                 float alpha = 2f * t1 * (_z <= 1f ? Mathf.Cos(dt * _d) : (float)System.Math.Cosh(dt * _d));
                 float beta = t1 * t1;
-                float t2 = dt / (1f + beta - alpha);
+                float denom = 1f + beta - alpha;
+                if (Mathf.Abs(denom) < 1e-6f)
+                {
+                    Reset(x);
+                    return _y;
+                }
+                float t2 = dt / denom;
                 k1Stable = (1f - beta) * t2;
                 k2Stable = dt * t2;
             }
 
+            if (k2Stable <= 1e-6f || float.IsNaN(k2Stable) || float.IsInfinity(k2Stable))
+            {
+                Reset(x);
+                return _y;
+            }
+
             _y += dt * _yd;
             _yd += dt * (x + _k3 * xd - _y - k1Stable * _yd) / k2Stable;
+            if (float.IsNaN(_y.x) || float.IsNaN(_y.y) || float.IsNaN(_y.z) || float.IsInfinity(_y.x) || float.IsNaN(_yd.x))
+            {
+                Reset(x);
+            }
             return _y;
         }
     }

@@ -74,6 +74,7 @@ namespace Klaxon.Settings
 
         public static event Action<SettingsData> OnSettingsApplied;
         public static event Action<float, bool> OnVoiceGainChanged; // (gain0to2, isPushToTalk)
+        public static event Action<SettingsData> OnVoiceSettingsChanged;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void EnsureInitialized()
@@ -408,6 +409,7 @@ namespace Klaxon.Settings
             AudioListener.volume = Mathf.Clamp01(data.masterVolume);
 
             OnVoiceGainChanged?.Invoke(Mathf.Clamp(data.micInputGain, 0f, 2f), data.voiceMode == KlaxonVoiceMode.PushToTalk);
+            OnVoiceSettingsChanged?.Invoke(data);
 
             // Localization hook
             LocalizationHook.SetLanguage(data.language);

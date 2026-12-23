@@ -113,7 +113,7 @@ namespace Klaxon.UI
 
             if (player != null && player.MirrorBodyApplier != null)
             {
-                player.MirrorBodyApplier.ApplyIdleBreathing(Time.time);
+                player.MirrorBodyApplier.UpdateAlivePose(Time.deltaTime, Time.time, false, 0f, 0f, 0f, false, 0f, lookingAtMirror: true);
             }
         }
 
@@ -129,16 +129,16 @@ namespace Klaxon.UI
             _valPatch = root.Q<Label>("val-patch");
             _valStencil = root.Q<Label>("val-stencil");
 
-            BindBtn(root, "btn-helm-prev", () => Cycle(ref _state.helmetStyleIndex, -1, catalog != null ? catalog.HelmetStyleCount : 4));
-            BindBtn(root, "btn-helm-next", () => Cycle(ref _state.helmetStyleIndex, +1, catalog != null ? catalog.HelmetStyleCount : 4));
-            BindBtn(root, "btn-hcol-prev", () => Cycle(ref _state.helmetColorIndex, -1, catalog != null ? catalog.HelmetColorCount : 6));
-            BindBtn(root, "btn-hcol-next", () => Cycle(ref _state.helmetColorIndex, +1, catalog != null ? catalog.HelmetColorCount : 6));
-            BindBtn(root, "btn-visor-prev", () => Cycle(ref _state.visorTintIndex, -1, catalog != null ? catalog.VisorTintCount : 4));
-            BindBtn(root, "btn-visor-next", () => Cycle(ref _state.visorTintIndex, +1, catalog != null ? catalog.VisorTintCount : 4));
-            BindBtn(root, "btn-suit-prev", () => Cycle(ref _state.suitColorIndex, -1, catalog != null ? catalog.SuitColorCount : 5));
-            BindBtn(root, "btn-suit-next", () => Cycle(ref _state.suitColorIndex, +1, catalog != null ? catalog.SuitColorCount : 5));
-            BindBtn(root, "btn-patch-prev", () => Cycle(ref _state.patchStyleIndex, -1, catalog != null ? catalog.PatchStyleCount : 4));
-            BindBtn(root, "btn-patch-next", () => Cycle(ref _state.patchStyleIndex, +1, catalog != null ? catalog.PatchStyleCount : 4));
+            BindBtn(root, "btn-helm-prev", () => { Cycle(ref _state.helmetStyleIndex, -1, catalog != null ? catalog.HelmetStyleCount : 4); player?.MirrorBodyApplier?.TriggerSwapBounce(AvatarSwapPart.Helmet); });
+            BindBtn(root, "btn-helm-next", () => { Cycle(ref _state.helmetStyleIndex, +1, catalog != null ? catalog.HelmetStyleCount : 4); player?.MirrorBodyApplier?.TriggerSwapBounce(AvatarSwapPart.Helmet); });
+            BindBtn(root, "btn-hcol-prev", () => { Cycle(ref _state.helmetColorIndex, -1, catalog != null ? catalog.HelmetColorCount : 6); player?.MirrorBodyApplier?.TriggerSwapBounce(AvatarSwapPart.Helmet); });
+            BindBtn(root, "btn-hcol-next", () => { Cycle(ref _state.helmetColorIndex, +1, catalog != null ? catalog.HelmetColorCount : 6); player?.MirrorBodyApplier?.TriggerSwapBounce(AvatarSwapPart.Helmet); });
+            BindBtn(root, "btn-visor-prev", () => { Cycle(ref _state.visorTintIndex, -1, catalog != null ? catalog.VisorTintCount : 4); player?.MirrorBodyApplier?.TriggerSwapBounce(AvatarSwapPart.Visor); });
+            BindBtn(root, "btn-visor-next", () => { Cycle(ref _state.visorTintIndex, +1, catalog != null ? catalog.VisorTintCount : 4); player?.MirrorBodyApplier?.TriggerSwapBounce(AvatarSwapPart.Visor); });
+            BindBtn(root, "btn-suit-prev", () => { Cycle(ref _state.suitColorIndex, -1, catalog != null ? catalog.SuitColorCount : 5); player?.MirrorBodyApplier?.TriggerSwapBounce(AvatarSwapPart.Suit); });
+            BindBtn(root, "btn-suit-next", () => { Cycle(ref _state.suitColorIndex, +1, catalog != null ? catalog.SuitColorCount : 5); player?.MirrorBodyApplier?.TriggerSwapBounce(AvatarSwapPart.Suit); });
+            BindBtn(root, "btn-patch-prev", () => { Cycle(ref _state.patchStyleIndex, -1, catalog != null ? catalog.PatchStyleCount : 4); player?.MirrorBodyApplier?.TriggerSwapBounce(AvatarSwapPart.Patch); });
+            BindBtn(root, "btn-patch-next", () => { Cycle(ref _state.patchStyleIndex, +1, catalog != null ? catalog.PatchStyleCount : 4); player?.MirrorBodyApplier?.TriggerSwapBounce(AvatarSwapPart.Patch); });
             BindBtn(root, "btn-stencil-prev", () => Cycle(ref _state.stencilNumber, -1, 4));
             BindBtn(root, "btn-stencil-next", () => Cycle(ref _state.stencilNumber, +1, 4));
 
@@ -150,12 +150,14 @@ namespace Klaxon.UI
                 _state.suitColorIndex = (byte)_rng.Next(catalog != null ? catalog.SuitColorCount : 5);
                 _state.patchStyleIndex = (byte)_rng.Next(catalog != null ? catalog.PatchStyleCount : 4);
                 ApplyLiveAndRefreshLabels();
+                player?.MirrorBodyApplier?.TriggerSwapBounce(AvatarSwapPart.Helmet);
             });
 
             BindBtn(root, "btn-custom-reset", () =>
             {
                 _state = CharacterAppearanceState.Default;
                 ApplyLiveAndRefreshLabels();
+                player?.MirrorBodyApplier?.TriggerSwapBounce(AvatarSwapPart.Helmet);
             });
 
             BindBtn(root, "btn-custom-done", Close);

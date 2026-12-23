@@ -62,7 +62,7 @@ namespace Klaxon.Player
 
         [Header("Camera Juice & Flashlight")]
         [SerializeField] private float sprintFovBoostDeg = 7.0f;
-        [SerializeField] private float strafeRollDeg = 1.6f;
+        [SerializeField] private float strafeRollDeg = 0.45f;
         [SerializeField] private bool startFlashlightOn = false; // Buyable SovietFlashlight (45₽) required!
 
         private CharacterController _controller;
@@ -130,7 +130,15 @@ namespace Klaxon.Player
         // Crouch, knockback impulse, Alt free-look & charged throwing
         private bool _isCrouching;
         private float _currentHeight = 1.85f;
-        private float _standEyeY = 1.58f;
+        private float _standEyeY = 1.16f;
+        private bool _isDancingJig;
+        private float _jigBeatPhase01;
+
+        public void SetDancingJigState(bool dancing, float beatPhase01)
+        {
+            _isDancingJig = dancing;
+            _jigBeatPhase01 = beatPhase01;
+        }
         private Vector3 _impulseVelocity;
         private bool _isFreeLooking;
         private float _freeLookYawOffsetDeg;
@@ -181,7 +189,7 @@ namespace Klaxon.Player
         private float _smoothedCamDropM;
         private float _smoothedCamRollDeg;
         private float _lastYawDeltaDeg;
-        private Vector3 _cameraBaseLocalPos = new Vector3(0f, 1.58f, 0f);
+        private Vector3 _cameraBaseLocalPos = new Vector3(0f, 1.16f, 0f);
 
         private IInteractable _hoveredInteractable;
         private DollyHandleBar _hoveredHandleBar;
@@ -796,6 +804,23 @@ namespace Klaxon.Player
             {
                 _flashlightPivot.rotation = _flashlightLagRot;
             }
+
+            // Drive live relaxed/alive EOD-7 mirror pose (crouch kneel, waddle, head look, idle fidgets, Kalinka jig!).
+            if (mirrorBodyApplier != null && !_isSeatedRide)
+            {
+                float speedNorm = _planarVelocity.magnitude / Mathf.Max(0.1f, sprintSpeedMps);
+                bool lookMirror = _cursorUnlockedByUi && _externalMovementLocked;
+                mirrorBodyApplier.UpdateAlivePose(
+                    Time.deltaTime,
+                    Time.time,
+                    _isCrouching,
+                    speedNorm,
+                    _pitchDeg * 0.65f,
+                    _freeLookYawOffsetDeg,
+                    _isDancingJig,
+                    _jigBeatPhase01,
+                    lookMirror);
+            }
         }
 
         private void UpdateInventoryInput()
@@ -919,15 +944,18 @@ namespace Klaxon.Player
             else if (_controller.isGrounded && _planarVelocity.magnitude > 0.35f)
             {
                 float speedNorm = Mathf.Clamp01(_planarVelocity.magnitude / sprintSpeedMps);
-                float bobFreq = _isSprinting ? 11.8f : 7.4f;
+                float bobFreq = _isSprinting ? 10.2f : 6.6f;
                 _walkBobPhase += Time.deltaTime * bobFreq;
-                bobOffsetY = Mathf.Sin(_walkBobPhase * 2f) * (_isSprinting ? 0.042f : 0.018f) * speedNorm;
-                bobOffsetX = Mathf.Cos(_walkBobPhase) * (_isSprinting ? 0.022f : 0.008f) * speedNorm;
-                targetRollDeg = -inputReader.Move.x * strafeRollDeg * (_isSprinting ? 1.25f : 0.85f);
+                // Calm, grounded, nausea-free FP wobble (~70% softer than legacy; external avatar keeps goofy waddle!)
+                bobOffsetY = Mathf.Sin(_walkBobPhase * 2f) * (_isSprinting ? 0.014f : 0.006f) * speedNorm;
+                bobOffsetX = Mathf.Cos(_walkBobPhase) * (_isSprinting ? 0.006f : 0.003f) * speedNorm;
+                float waddleAmp = _isSprinting ? 0.95f : 0.55f;
+                targetRollDeg = Mathf.Sin(_walkCycleWaddleSign(_walkBobPhase)) * waddleAmp * speedNorm
+                    - inputReader.Move.x * strafeRollDeg * (_isSprinting ? 0.9f : 0.65f);
             }
 
-            _smoothedCamDropM = Mathf.Lerp(_smoothedCamDropM, targetDrop * bobShakeScale, Time.deltaTime * 6.5f);
-            _smoothedCamRollDeg = Mathf.Lerp(_smoothedCamRollDeg, targetRollDeg * bobShakeScale, Time.deltaTime * 8.5f);
+            _smoothedCamDropM = Mathf.Lerp(_smoothedCamDropM, targetDrop * bobShakeScale, Time.deltaTime * 8.0f);
+            _smoothedCamRollDeg = Mathf.Lerp(_smoothedCamRollDeg, targetRollDeg * bobShakeScale, Time.deltaTime * 10.0f);
 
             // Dynamic sprint FOV boost + local hit-stop FOV punch layered over SettingsManager base FOV!
             float targetFovBoost = _isSprinting && _planarVelocity.magnitude > 2.2f ? sprintFovBoostDeg : 0f;
@@ -969,7 +997,7 @@ namespace Klaxon.Player
             _landingDipM += _landingDipVel * Time.deltaTime;
 
             float standY = _standEyeY;
-            float targetEyeY = _isCrouching ? standY * 0.62f : standY;
+            float targetEyeY = _isCrouching ? 0.78f : standY;
             _cameraBaseLocalPos.y = Mathf.Lerp(_cameraBaseLocalPos.y, targetEyeY, Time.deltaTime * 11f);
 
             playerCamera.transform.localPosition = _cameraBaseLocalPos
@@ -1051,8 +1079,8 @@ namespace Klaxon.Player
                 if (!ceilingBlocked) _isCrouching = false;
             }
 
-            float standH = feelConfig != null ? feelConfig.standHeightM : 1.85f;
-            float crouchH = feelConfig != null ? feelConfig.crouchHeightM : 1.15f;
+            float standH = feelConfig != null ? feelConfig.standHeightM : 1.44f;
+            float crouchH = feelConfig != null ? feelConfig.crouchHeightM : 0.98f;
             float targetH = _isCrouching ? crouchH : standH;
             _currentHeight = Mathf.Lerp(_currentHeight, targetH, Time.deltaTime * (feelConfig != null ? feelConfig.crouchLerpSpeed : 11f));
             _controller.height = _currentHeight;
@@ -1538,16 +1566,20 @@ namespace Klaxon.Player
             const int sr = 22050;
             var rng = new System.Random(3009);
 
-            // Concrete boot step
-            int cLen = (int)(sr * 0.11f);
+            // Heavy muffled EOD-7 thick-boot THUD-thud + soft nylon/canvas suit rustle!
+            int cLen = (int)(sr * 0.145f);
             float[] cBuf = new float[cLen];
             float lp = 0f;
+            float rustleLp = 0f;
             for (int i = 0; i < cLen; i++)
             {
                 float t = i / (float)sr;
                 float n = (float)(rng.NextDouble() * 2.0 - 1.0);
-                lp = Mathf.Lerp(lp, n, 0.25f);
-                cBuf[i] = Mathf.Clamp((Mathf.Sin(t * Mathf.PI * 2f * 84f) * 0.6f + lp * 0.4f) * Mathf.Exp(-t * 36f), -1f, 1f);
+                lp = Mathf.Lerp(lp, n, 0.18f);
+                rustleLp = Mathf.Lerp(rustleLp, n, 0.52f);
+                float thud = (Mathf.Sin(t * Mathf.PI * 2f * 62f) * 0.72f + Mathf.Sin(t * Mathf.PI * 2f * 36f) * 0.35f) * Mathf.Exp(-t * 28f);
+                float rustle = (rustleLp - lp * 0.5f) * Mathf.Exp(-t * 15f) * 0.22f;
+                cBuf[i] = Mathf.Clamp(thud + lp * Mathf.Exp(-t * 30f) * 0.34f + rustle, -1f, 1f);
             }
 
             _stepConcreteClip = AudioClip.Create("Greybox_StepConcrete", cLen, 1, sr, false);
@@ -1622,6 +1654,8 @@ namespace Klaxon.Player
             _breathSource.clip = _breathLoopClip;
             _breathSource.Play();
         }
+
+        private static float _walkCycleWaddleSign(float phase) => phase;
 
         private void UpdateCursorState()
         {

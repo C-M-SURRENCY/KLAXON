@@ -23,7 +23,7 @@ namespace Klaxon.Containment
     /// supports both exterior &amp; interior Hold-E control wheels, smooth continuous hold decay,
     /// crisp hydraulic slide + pneumatic hiss, and optional FishNet BlastDoorNetSync routing.
     /// </summary>
-    public sealed class BlastDoorBulkhead : MonoBehaviour, IProgressInteractable
+    public sealed class BlastDoorBulkhead : MonoBehaviour, IProgressInteractable, IVoiceOccluder
     {
         [Header("Door Geometry & Clearance")]
         [SerializeField] private Transform doorLeafLeft;
@@ -66,6 +66,9 @@ namespace Klaxon.Containment
         public bool IsOpen => _state == BlastDoorState.Open;
         public bool IsClosed => _state == BlastDoorState.Closed;
         public bool IsSealed => _state == BlastDoorState.Sealed;
+        public bool IsOccluding => _openAmount01 < 0.72f;
+        public float OcclusionCutoffHz => 850f;
+        public float OcclusionVolumeMult => 0.56f;
         public bool AllowReopen => allowReopen;
         public float OpenAmount01 => _openAmount01;
         public float HoldDurationSec => holdDurationSec;

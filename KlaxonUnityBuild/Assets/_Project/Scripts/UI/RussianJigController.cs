@@ -26,8 +26,6 @@ namespace Klaxon.UI
         private AudioClip _kalinkaClip;
         private float _noiseTimer;
         private float _beatTimer;
-        private Transform _mirrorAvatarRoot;
-        private Vector3 _mirrorBasePos;
         private bool _mirrorCached;
 
         public bool IsDancing => _dancing;
@@ -72,8 +70,8 @@ namespace Klaxon.UI
                 player.PlayerCamera.transform.localRotation *= Quaternion.Euler(0f, 0f, Mathf.Sin(_beatTimer * Mathf.PI) * 3.8f);
             }
 
-            // Bounce local Mirror avatar so players can watch themselves Kazachok-kick in the mirror!
-            AnimateMirrorSquatKick();
+            // Drive full EOD-7 Kazachok squat-kick dance through CharacterAppearanceApplier (folded arms, kicking boots, flapping groin apron)!
+            player.SetDancingJigState(true, BeatPhase01);
 
             // Emit loud folk-music noise event summoning the Geiger Hunter!
             _noiseTimer -= dt;
@@ -100,25 +98,8 @@ namespace Klaxon.UI
             else
             {
                 if (_musicSrc != null) _musicSrc.Stop();
-                if (_mirrorCached && _mirrorAvatarRoot != null) _mirrorAvatarRoot.localPosition = _mirrorBasePos;
+                player?.SetDancingJigState(false, 0f);
                 Debug.Log("[KLAXON Emote] Kalinka Jig stopped.");
-            }
-        }
-
-        private void AnimateMirrorSquatKick()
-        {
-            if (!_mirrorCached && player != null && player.MirrorBodyApplier != null)
-            {
-                _mirrorAvatarRoot = player.MirrorBodyApplier.transform;
-                _mirrorBasePos = _mirrorAvatarRoot.localPosition;
-                _mirrorCached = true;
-            }
-
-            if (_mirrorCached && _mirrorAvatarRoot != null)
-            {
-                float bounce = Mathf.Abs(Mathf.Sin(_beatTimer * Mathf.PI)) * 0.14f;
-                float swayX = Mathf.Sin(_beatTimer * Mathf.PI) * 0.08f;
-                _mirrorAvatarRoot.localPosition = _mirrorBasePos + new Vector3(swayX, -0.32f + bounce, 0f);
             }
         }
 

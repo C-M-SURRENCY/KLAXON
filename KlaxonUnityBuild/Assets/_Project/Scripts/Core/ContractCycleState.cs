@@ -45,6 +45,7 @@ namespace Klaxon.Core
             public int lootDestroyedValue;
             public int lastSurplusBonus;
             public string pendingQuartermasterBark;
+            public int selectedDestination;
         }
 
         private static bool _loaded;
@@ -64,7 +65,30 @@ namespace Klaxon.Core
         public static int TotalCrewLost { get { EnsureLoaded(); return _data.crewLost; } }
         public static int TotalLootDestroyedValue { get { EnsureLoaded(); return _data.lootDestroyedValue; } }
         public static int LastSurplusBonus { get { EnsureLoaded(); return _data.lastSurplusBonus; } }
+        public static BunkerDestination SelectedDestination { get { EnsureLoaded(); return (BunkerDestination)Mathf.Clamp(_data.selectedDestination, 0, 2); } }
         public static bool IsFinalRun => RunInCycle >= RunsPerCycle;
+
+        public static void SetSelectedDestination(BunkerDestination dest)
+        {
+            EnsureLoaded();
+            _data.selectedDestination = Mathf.Clamp((int)dest, 0, 2);
+            Save();
+            OnContractChanged?.Invoke();
+        }
+
+        public static string FormatDestinationLabel(BunkerDestination dest) => dest switch
+        {
+            BunkerDestination.PumpHouse => "SECTOR 02 — PUMP HOUSE",
+            BunkerDestination.ReactorAnnex => "SECTOR 03 — REACTOR ANNEX",
+            _ => "SECTOR 01 — SALT DEPOT"
+        };
+
+        public static float ComputeDestinationMultiplier(BunkerDestination dest) => dest switch
+        {
+            BunkerDestination.PumpHouse => 1.15f,
+            BunkerDestination.ReactorAnnex => 1.35f,
+            _ => 1.00f
+        };
 
         public static string FormatModifierLabel(ContractModifier mod) => mod switch
         {
@@ -132,7 +156,8 @@ namespace Klaxon.Core
             _ => 50f
         };
 
-        public static float ComputeLootMultiplierForRun(int runInCycle) => runInCycle >= 3 ? 1.25f : 1.00f;
+        public static float ComputeLootMultiplierForRun(int runInCycle) =>
+            (runInCycle >= 3 ? 1.25f : 1.00f) * ComputeDestinationMultiplier(SelectedDestination);
 
         private static void EnsureLoaded()
         {

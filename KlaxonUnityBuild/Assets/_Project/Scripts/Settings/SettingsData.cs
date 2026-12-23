@@ -135,8 +135,11 @@ namespace Klaxon.Settings
         public float voiceVolume = 0.90f;
         public float uiVolume = 0.80f;
         public bool muteWhenUnfocused = true;
-        public KlaxonVoiceMode voiceMode = KlaxonVoiceMode.PushToTalk;
+        public KlaxonVoiceMode voiceMode = KlaxonVoiceMode.OpenMic;
+        public string voiceInputDevice = string.Empty;
+        public string voicePttKey = "t";
         public float micInputGain = 1.00f; // 0.00 .. 2.00 (0-200%)
+        public float voiceNoiseGate = 0.025f; // 0.000 .. 0.180
         public bool subtitlesEnabled = true;
         public KlaxonSubtitleSize subtitleSize = KlaxonSubtitleSize.Medium;
 
@@ -268,7 +271,10 @@ namespace Klaxon.Settings
                     uiVolume = def.uiVolume;
                     muteWhenUnfocused = def.muteWhenUnfocused;
                     voiceMode = def.voiceMode;
+                    voiceInputDevice = def.voiceInputDevice;
+                    voicePttKey = def.voicePttKey;
                     micInputGain = def.micInputGain;
+                    voiceNoiseGate = def.voiceNoiseGate;
                     subtitlesEnabled = def.subtitlesEnabled;
                     subtitleSize = def.subtitleSize;
                     break;

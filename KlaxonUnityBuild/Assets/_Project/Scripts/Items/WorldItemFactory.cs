@@ -141,7 +141,7 @@ namespace Klaxon.Items
             Material bluedSteel = MakeMat(sh, "Nagant_BluedSteel", new Color(0.30f, 0.34f, 0.40f, 1f), 0.56f, 0.58f);
             Material barrelHighlight = MakeMat(sh, "Nagant_SteelHi", new Color(0.38f, 0.42f, 0.48f, 1f), 0.52f, 0.64f);
             Material darkFlute = MakeMat(sh, "Nagant_DarkFlute", new Color(0.09f, 0.10f, 0.12f, 1f), 0.50f, 0.34f);
-            Material walnut = MakeMat(sh, "Nagant_Walnut", new Color(0.46f, 0.22f, 0.11f, 1f), 0.0f, 0.28f);
+            Material walnut = MakeMat(sh, "Nagant_Walnut", new Color(0.28f, 0.13f, 0.07f, 1f), 0.0f, 0.24f);
             Material brass = MakeMat(sh, "Nagant_Brass", new Color(0.96f, 0.78f, 0.24f, 1f), 0.68f, 0.68f);
             brass.EnableKeyword("_EMISSION");
             brass.SetColor("_EmissionColor", new Color(0.90f, 0.68f, 0.18f, 1f) * 0.18f);
@@ -188,7 +188,8 @@ namespace Klaxon.Items
             AddPart(PrimitiveType.Cube, "Grip_Upper", root, new Vector3(0f, -0.026f, -0.036f), new Vector3(0.026f, 0.052f, 0.034f), Quaternion.Euler(27f, 0f, 0f), walnut, disableShadows);
             AddPart(PrimitiveType.Cube, "Grip_Mid", root, new Vector3(0f, -0.066f, -0.055f), new Vector3(0.028f, 0.056f, 0.038f), Quaternion.Euler(19f, 0f, 0f), walnut, disableShadows);
             AddPart(PrimitiveType.Cube, "Grip_Butt", root, new Vector3(0f, -0.102f, -0.067f), new Vector3(0.029f, 0.028f, 0.044f), Quaternion.Euler(10f, 0f, 0f), walnut, disableShadows);
-            AddPart(PrimitiveType.Cube, "Grip_Backstrap", root, new Vector3(0f, -0.056f, -0.070f), new Vector3(0.017f, 0.105f, 0.008f), Quaternion.Euler(19f, 0f, 0f), bluedSteel, disableShadows);
+            AddPart(PrimitiveType.Cube, "Grip_Backstrap", root, new Vector3(0f, -0.056f, -0.0715f), new Vector3(0.017f, 0.105f, 0.008f), Quaternion.Euler(19f, 0f, 0f), bluedSteel, disableShadows);
+            AddPart(PrimitiveType.Cube, "Grip_BackstrapUpper", root, new Vector3(0f, -0.024f, -0.051f), new Vector3(0.016f, 0.048f, 0.008f), Quaternion.Euler(27f, 0f, 0f), bluedSteel, disableShadows);
             AddPart(PrimitiveType.Cube, "Grip_Frontstrap", root, new Vector3(0f, -0.064f, -0.039f), new Vector3(0.016f, 0.088f, 0.007f), Quaternion.Euler(19f, 0f, 0f), bluedSteel, disableShadows);
             AddPart(PrimitiveType.Cube, "Grip_ButtCap", root, new Vector3(0f, -0.116f, -0.070f), new Vector3(0.030f, 0.008f, 0.046f), Quaternion.Euler(10f, 0f, 0f), bluedSteel, disableShadows);
             AddPart(PrimitiveType.Cylinder, "Grip_EscutcheonL", root, new Vector3(-0.0145f, -0.064f, -0.054f), new Vector3(0.009f, 0.002f, 0.009f), Quaternion.Euler(0f, 0f, 90f), brass, disableShadows);
@@ -243,14 +244,14 @@ namespace Klaxon.Items
             AddPart(PrimitiveType.Cube, "FrontSightBlade", root, new Vector3(0f, 0.0545f, 0.196f), new Vector3(0.0034f, 0.013f, 0.011f), Quaternion.Euler(12f, 0f, 0f), bluedSteel, disableShadows);
             AddPart(PrimitiveType.Cube, "FrontSightPip", root, new Vector3(0f, 0.0575f, 0.1905f), new Vector3(0.0038f, 0.0040f, 0.0032f), Quaternion.identity, ivoryPip, disableShadows);
 
-            // 6. Sculpted spur hammer
+            // 6. Sculpted spur hammer (compact enough to sit cleanly beneath the rear V-notch when resting!)
             GameObject hamGo = new GameObject("HammerPivot");
             hamGo.transform.SetParent(root, false);
-            hamGo.transform.localPosition = new Vector3(0f, 0.026f, -0.021f);
+            hamGo.transform.localPosition = new Vector3(0f, 0.024f, -0.021f);
             hammerPivot = hamGo.transform;
-            AddPart(PrimitiveType.Cube, "HammerBody", hammerPivot, new Vector3(0f, 0.019f, -0.006f), new Vector3(0.0095f, 0.036f, 0.013f), Quaternion.Euler(-16f, 0f, 0f), bluedSteel, disableShadows);
-            AddPart(PrimitiveType.Cube, "HammerSpur", hammerPivot, new Vector3(0f, 0.037f, -0.018f), new Vector3(0.011f, 0.014f, 0.022f), Quaternion.Euler(-38f, 0f, 0f), darkFlute, disableShadows);
-            AddPart(PrimitiveType.Cube, "HammerPin", hammerPivot, new Vector3(0f, 0.022f, 0.006f), new Vector3(0.006f, 0.007f, 0.012f), Quaternion.identity, darkFlute, disableShadows);
+            AddPart(PrimitiveType.Cube, "HammerBody", hammerPivot, new Vector3(0f, 0.015f, -0.005f), new Vector3(0.0088f, 0.028f, 0.012f), Quaternion.Euler(-16f, 0f, 0f), bluedSteel, disableShadows);
+            AddPart(PrimitiveType.Cube, "HammerSpur", hammerPivot, new Vector3(0f, 0.029f, -0.015f), new Vector3(0.0096f, 0.011f, 0.019f), Quaternion.Euler(-40f, 0f, 0f), darkFlute, disableShadows);
+            AddPart(PrimitiveType.Cube, "HammerPin", hammerPivot, new Vector3(0f, 0.018f, 0.006f), new Vector3(0.0056f, 0.0065f, 0.011f), Quaternion.identity, darkFlute, disableShadows);
 
             // 7. Muzzle tip & gas-gap anchors
             GameObject muzzleGo = new GameObject("MuzzleTip");

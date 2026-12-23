@@ -204,10 +204,31 @@ namespace Klaxon.Editor
             CreateBox("ChassisRail_R", bounceRoot.transform, new Vector3(+0.78f, 0.36f, -0.45f), new Vector3(0.18f, 0.24f, 6.8f), darkIronMat, false);
             CreateBox("CargoBed_Deck", bounceRoot.transform, new Vector3(0f, 0.50f, 0f), new Vector3(2.85f, 0.12f, 4.80f), steelMat, true);
 
-            // Steel/wood drop-sides + cab bulkhead wall (keep rear +Z open for tailgate ramp!)
+            // Steel/wood drop-sides + cab bulkhead wall WITH tall rear pass-through window (1.04m W x 0.74m H: y = 1.48..2.22)!
             CreateBox("BedSide_Left", bounceRoot.transform, new Vector3(-1.38f, 1.02f, 0f), new Vector3(0.10f, 0.94f, 4.80f), oliveMat, true);
             CreateBox("BedSide_Right", bounceRoot.transform, new Vector3(+1.38f, 1.02f, 0f), new Vector3(0.10f, 0.94f, 4.80f), oliveMat, true);
-            CreateBox("BedWall_CabFront", bounceRoot.transform, new Vector3(0f, 1.56f, -2.35f), new Vector3(2.85f, 2.00f, 0.12f), oliveMat, true);
+            CreateBox("BedWall_Lower", bounceRoot.transform, new Vector3(0f, 1.02f, -2.35f), new Vector3(2.85f, 0.92f, 0.12f), oliveMat, true);
+            CreateBox("BedWall_CheekL", bounceRoot.transform, new Vector3(-0.9725f, 1.85f, -2.35f), new Vector3(0.905f, 0.74f, 0.12f), oliveMat, true);
+            CreateBox("BedWall_CheekR", bounceRoot.transform, new Vector3(+0.9725f, 1.85f, -2.35f), new Vector3(0.905f, 0.74f, 0.12f), oliveMat, true);
+            CreateBox("BedWall_Lintel", bounceRoot.transform, new Vector3(0f, 2.40f, -2.35f), new Vector3(2.85f, 0.36f, 0.12f), oliveMat, true);
+            CreateBox("DividerRail_L", bounceRoot.transform, new Vector3(-0.54f, 1.85f, -2.28f), new Vector3(0.06f, 0.78f, 0.08f), darkIronMat, false);
+            CreateBox("DividerRail_R", bounceRoot.transform, new Vector3(+0.54f, 1.85f, -2.28f), new Vector3(0.06f, 0.78f, 0.08f), darkIronMat, false);
+
+            // Roll-down ribbed steel CabDividerGate shutter (open in Lobby, CLOSED throughout Phase1 intro & mission!)
+            GameObject shutterGo = new GameObject("CabDividerShutter");
+            shutterGo.transform.SetParent(bounceRoot.transform, false);
+            Vector3 dividerOpenPos = new Vector3(0f, 2.64f, -2.345f);
+            Vector3 dividerClosedPos = new Vector3(0f, 1.85f, -2.345f);
+            shutterGo.transform.localPosition = parkedInLobbyMode ? dividerOpenPos : dividerClosedPos;
+            CreateBox("ShutterPlate", shutterGo.transform, Vector3.zero, new Vector3(1.08f, 0.78f, 0.055f), darkIronMat, true);
+            for (int rib = 0; rib < 6; rib++)
+            {
+                float ry = -0.27f + rib * 0.108f;
+                CreateBox($"ShutterRib_{rib}", shutterGo.transform, new Vector3(0f, ry, 0.015f), new Vector3(1.06f, 0.038f, 0.068f), steelMat, false);
+            }
+            CreateBox("ShutterLipHazard", shutterGo.transform, new Vector3(0f, -0.365f, 0.016f), new Vector3(1.08f, 0.06f, 0.072f), hazardMat, false);
+            CabDividerGate cabDivider = bounceRoot.gameObject.AddComponent<CabDividerGate>();
+            cabDivider.Configure(shutterGo.transform, dividerOpenPos, dividerClosedPos, initiallyClosed: !parkedInLobbyMode);
 
             // ===== ARCHED MILITARY CANVAS CANOPY (drab-olive, open rolled-back rear flap facing +Z!) =====
             float[] hoopZs = { -2.20f, -0.75f, 0.70f, 2.18f };
@@ -227,7 +248,7 @@ namespace Klaxon.Editor
             CreateBox("Canopy_SlopeL", bounceRoot.transform, new Vector3(-0.98f, 2.70f, 0f), new Vector3(0.86f, 0.045f, 4.48f), oliveMat, false).transform.localRotation = Quaternion.Euler(0f, 0f, 28f);
             CreateBox("Canopy_SlopeR", bounceRoot.transform, new Vector3(+0.98f, 2.70f, 0f), new Vector3(0.86f, 0.045f, 4.48f), oliveMat, false).transform.localRotation = Quaternion.Euler(0f, 0f, -28f);
             CreateBox("Canopy_RoofTop", bounceRoot.transform, new Vector3(0f, 2.91f, 0f), new Vector3(1.28f, 0.045f, 4.48f), oliveMat, false);
-            CreateBox("Canopy_FrontCap", bounceRoot.transform, new Vector3(0f, 2.48f, -2.28f), new Vector3(2.68f, 0.86f, 0.045f), oliveMat, false);
+            CreateBox("Canopy_FrontCap", bounceRoot.transform, new Vector3(0f, 2.58f, -2.28f), new Vector3(2.68f, 0.64f, 0.045f), oliveMat, false);
 
             // Rolled-back rear canvas flap tied cleanly above the open tailgate
             CreateCyl("Canopy_RolledRearFlap", bounceRoot.transform, new Vector3(0f, 2.76f, 2.24f), new Vector3(0.24f, 0.68f, 0.24f), Quaternion.Euler(0f, 0f, 90f), oliveMat, false);
@@ -265,13 +286,66 @@ namespace Klaxon.Editor
                 CreateBox($"TroopBench_{tag}_Bk3", bounceRoot.transform, new Vector3(side * 1.24f, 0.76f, 1.60f), new Vector3(0.06f, 0.36f, 0.08f), darkIronMat, false);
             }
 
-            // Boxy Soviet olive cab (local -Z away from bunker door)
-            CreateBox("Cab_MainBox", bounceRoot.transform, new Vector3(0f, 1.56f, -3.15f), new Vector3(2.38f, 1.56f, 1.48f), oliveMat, true);
+            // Hollow boxy Soviet olive cab (local -Z forward out windshield; pass-through window visible in Lobby!)
+            CreateBox("Cab_Floor", bounceRoot.transform, new Vector3(0f, 0.82f, -3.15f), new Vector3(2.38f, 0.08f, 1.48f), darkIronMat, true);
+            CreateBox("Cab_DoorLowerL", bounceRoot.transform, new Vector3(-1.14f, 1.18f, -3.15f), new Vector3(0.10f, 0.68f, 1.48f), oliveMat, true);
+            CreateBox("Cab_DoorLowerR", bounceRoot.transform, new Vector3(+1.14f, 1.18f, -3.15f), new Vector3(0.10f, 0.68f, 1.48f), oliveMat, true);
+            CreateBox("Cab_FirewallFront", bounceRoot.transform, new Vector3(0f, 1.24f, -3.84f), new Vector3(2.38f, 0.78f, 0.12f), oliveMat, true);
+            CreateBox("Cab_Roof", bounceRoot.transform, new Vector3(0f, 2.30f, -3.15f), new Vector3(2.38f, 0.10f, 1.48f), oliveMat, false);
+            CreateBox("Cab_PillarFL", bounceRoot.transform, new Vector3(-1.12f, 1.90f, -3.82f), new Vector3(0.12f, 0.76f, 0.12f), oliveMat, false);
+            CreateBox("Cab_PillarFR", bounceRoot.transform, new Vector3(+1.12f, 1.90f, -3.82f), new Vector3(0.12f, 0.76f, 0.12f), oliveMat, false);
+            CreateBox("Cab_PillarBL", bounceRoot.transform, new Vector3(-1.12f, 1.90f, -2.46f), new Vector3(0.12f, 0.76f, 0.12f), oliveMat, false);
+            CreateBox("Cab_PillarBR", bounceRoot.transform, new Vector3(+1.12f, 1.90f, -2.46f), new Vector3(0.12f, 0.76f, 0.12f), oliveMat, false);
             CreateBox("Cab_Hood", bounceRoot.transform, new Vector3(0f, 1.22f, -4.38f), new Vector3(1.88f, 0.88f, 1.05f), oliveMat, false);
-            CreateBox("Cab_Windshield", bounceRoot.transform, new Vector3(0f, 1.88f, -3.90f), new Vector3(1.96f, 0.56f, 0.06f), glassMat, false);
+            CreateBox("Cab_Windshield", bounceRoot.transform, new Vector3(0f, 1.90f, -3.88f), new Vector3(2.12f, 0.68f, 0.04f), glassMat, false);
+            CreateBox("Cab_Dashboard", bounceRoot.transform, new Vector3(0f, 1.46f, -3.66f), new Vector3(2.16f, 0.24f, 0.36f), darkIronMat, false);
             CreateBox("Cab_BumperFront", bounceRoot.transform, new Vector3(0f, 0.68f, -4.96f), new Vector3(2.50f, 0.24f, 0.22f), darkIronMat, false);
             CreateBox("Cab_Grille", bounceRoot.transform, new Vector3(0f, 1.18f, -4.91f), new Vector3(1.52f, 0.58f, 0.06f), darkIronMat, false);
             CreateBox("RearBumper", bounceRoot.transform, new Vector3(0f, 0.36f, 2.42f), new Vector3(2.60f, 0.16f, 0.18f), hazardMat, false);
+
+            // Steering wheel + column + classic interior backup / rearview mirror angled toward cargo bed!
+            GameObject steerCol = CreateCyl("Cab_SteeringColumn", bounceRoot.transform, new Vector3(-0.24f, 1.48f, -3.56f), new Vector3(0.055f, 0.22f, 0.055f), Quaternion.Euler(52f, 0f, 0f), darkIronMat, false);
+            CreateCyl("Cab_SteeringWheel", bounceRoot.transform, new Vector3(-0.24f, 1.62f, -3.40f), new Vector3(0.38f, 0.025f, 0.38f), Quaternion.Euler(52f, 0f, 0f), darkIronMat, false);
+            CreateBox("Cab_GearShift", bounceRoot.transform, new Vector3(0.14f, 1.38f, -3.38f), new Vector3(0.035f, 0.34f, 0.035f), steelMat, false);
+
+            CreateBox("RearviewMirror_Stalk", bounceRoot.transform, new Vector3(0.0f, 2.09f, -3.60f), new Vector3(0.03f, 0.22f, 0.03f), darkIronMat, false);
+            GameObject mirrorHead = new GameObject("RearviewBackupMirror");
+            mirrorHead.transform.SetParent(bounceRoot.transform, false);
+            mirrorHead.transform.localPosition = new Vector3(0.0f, 1.92f, -3.52f);
+            mirrorHead.transform.localRotation = Quaternion.Euler(14f, 180f, 0f);
+            CreateBox("MirrorCase", mirrorHead.transform, Vector3.zero, new Vector3(0.34f, 0.105f, 0.035f), darkIronMat, false);
+            Shader litSh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Material mirrorGlassMat = new Material(litSh) { name = "Cab_RearviewMirrorGlass" };
+            mirrorGlassMat.SetColor("_BaseColor", new Color(0.72f, 0.78f, 0.80f, 1f));
+            mirrorGlassMat.SetFloat("_Metallic", 0.88f);
+            mirrorGlassMat.SetFloat("_Smoothness", 0.94f);
+            CreateBox("MirrorPlate", mirrorHead.transform, new Vector3(0f, 0f, -0.02f), new Vector3(0.30f, 0.080f, 0.012f), mirrorGlassMat, false);
+
+            // Warm dim interior cab dash light illuminating driver & backup mirror (LightShadows.None, zero bloom glare!)
+            GameObject cabLightGo = new GameObject("CabDashLight");
+            cabLightGo.transform.SetParent(bounceRoot.transform, false);
+            cabLightGo.transform.localPosition = new Vector3(-0.08f, 2.20f, -3.56f);
+            Light cabLight = cabLightGo.AddComponent<Light>();
+            cabLight.type = LightType.Point;
+            cabLight.color = new Color(1.0f, 0.78f, 0.44f, 1f);
+            cabLight.intensity = 1.15f;
+            cabLight.range = 3.2f;
+            cabLight.shadows = LightShadows.None;
+
+            // Stylized forward-facing Soviet Truck Driver NPC (NEVER turns around — watches crew via backup mirror!)
+            BuildTruckDriver(bounceRoot.transform, litSh, oliveMat, darkIronMat, steelMat, hazardMat);
+
+            // Lobby-only interaction trigger right inside the cargo bed aisle beside the pass-through window!
+            if (parkedInLobbyMode)
+            {
+                GameObject trig = new GameObject("DriverWindowInteractZone");
+                trig.transform.SetParent(bounceRoot.transform, false);
+                trig.transform.localPosition = new Vector3(0f, 1.48f, -1.78f);
+                BoxCollider bc = trig.AddComponent<BoxCollider>();
+                bc.isTrigger = true;
+                bc.size = new Vector3(1.50f, 1.45f, 1.25f);
+                trig.AddComponent<Klaxon.UI.TruckDriverInteractable>();
+            }
 
             // Twin round headlights (-Z slicing through fog!)
             for (int side = -1; side <= 1; side += 2)
@@ -333,10 +407,10 @@ namespace Klaxon.Editor
 
             Transform[] seatAnchors =
             {
-                MakeSeat(bounceRoot.transform, "SeatAnchor_0_LeftRear",   new Vector3(-1.02f, 0.56f, 1.38f), 58f),
-                MakeSeat(bounceRoot.transform, "SeatAnchor_1_RightRear",  new Vector3(+1.02f, 0.56f, 1.38f), -58f),
-                MakeSeat(bounceRoot.transform, "SeatAnchor_2_LeftFront",  new Vector3(-1.02f, 0.56f, -0.45f), 46f),
-                MakeSeat(bounceRoot.transform, "SeatAnchor_3_RightFront", new Vector3(+1.02f, 0.56f, -0.45f), -46f)
+                MakeSeat(bounceRoot.transform, "SeatAnchor_0_LeftRear",   new Vector3(-0.92f, 0.56f, 1.38f), 42f),
+                MakeSeat(bounceRoot.transform, "SeatAnchor_1_RightRear",  new Vector3(+0.92f, 0.56f, 1.38f), -42f),
+                MakeSeat(bounceRoot.transform, "SeatAnchor_2_LeftFront",  new Vector3(-0.92f, 0.56f, -0.45f), 38f),
+                MakeSeat(bounceRoot.transform, "SeatAnchor_3_RightFront", new Vector3(+0.92f, 0.56f, -0.45f), -38f)
             };
 
             // Open-top stenciled Soviet Supply Crate mounted on accessible rear-left flank (-X faces Quartermaster in Lobby!)
@@ -424,6 +498,66 @@ namespace Klaxon.Editor
             }
 
             return tm;
+        }
+
+        private static TruckDriverNPC BuildTruckDriver(Transform cabParent, Shader litSh, Material oliveMat, Material darkIronMat, Material steelMat, Material hazardMat)
+        {
+            Material jacketMat = new Material(litSh) { name = "Driver_VatnikJacket" };
+            jacketMat.SetColor("_BaseColor", new Color(0.20f, 0.23f, 0.19f, 1f));
+            jacketMat.SetFloat("_Smoothness", 0.18f);
+
+            Material skinMat = new Material(litSh) { name = "Driver_Skin" };
+            skinMat.SetColor("_BaseColor", new Color(0.68f, 0.52f, 0.42f, 1f));
+            skinMat.SetFloat("_Smoothness", 0.20f);
+
+            Material hairMat = new Material(litSh) { name = "Driver_HairMustache" };
+            hairMat.SetColor("_BaseColor", new Color(0.16f, 0.12f, 0.09f, 1f));
+            hairMat.SetFloat("_Smoothness", 0.14f);
+
+            // Driver faces local +Z -> rotated 180 deg around Y so he faces -Z straight out the windshield!
+            GameObject root = new GameObject("SovietTruckDriver_NPC");
+            root.transform.SetParent(cabParent, false);
+            root.transform.localPosition = new Vector3(-0.22f, 0.96f, -3.02f);
+            root.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+            CreateBox("DriverSeat_Base", root.transform, new Vector3(0f, 0.08f, -0.02f), new Vector3(0.56f, 0.14f, 0.52f), darkIronMat, false);
+            CreateBox("DriverSeat_Back", root.transform, new Vector3(0f, 0.36f, -0.24f), new Vector3(0.54f, 0.46f, 0.10f), darkIronMat, false);
+
+            GameObject torso = new GameObject("DriverTorsoPivot");
+            torso.transform.SetParent(root.transform, false);
+            torso.transform.localPosition = new Vector3(0f, 0.46f, -0.02f);
+            CreateBox("Torso_Vatnik", torso.transform, Vector3.zero, new Vector3(0.52f, 0.56f, 0.34f), jacketMat, false);
+            CreateBox("Collar_Wool", torso.transform, new Vector3(0f, 0.29f, 0.0f), new Vector3(0.32f, 0.10f, 0.30f), darkIronMat, false);
+
+            GameObject head = new GameObject("DriverHeadPivot");
+            head.transform.SetParent(torso.transform, false);
+            head.transform.localPosition = new Vector3(0f, 0.44f, 0.03f);
+            CreateBox("Head_Skull", head.transform, Vector3.zero, new Vector3(0.24f, 0.26f, 0.24f), skinMat, false);
+            CreateBox("Head_BackHair", head.transform, new Vector3(0f, -0.02f, -0.10f), new Vector3(0.23f, 0.18f, 0.08f), hairMat, false);
+            CreateBox("Head_Mustache", head.transform, new Vector3(0f, -0.06f, 0.125f), new Vector3(0.14f, 0.045f, 0.04f), hairMat, false);
+            CreateBox("Cap_Crown", head.transform, new Vector3(0f, 0.14f, -0.01f), new Vector3(0.26f, 0.11f, 0.27f), oliveMat, false);
+            CreateBox("Cap_Brim", head.transform, new Vector3(0f, 0.095f, 0.15f), new Vector3(0.24f, 0.028f, 0.14f), darkIronMat, false);
+            CreateBox("Cap_Badge", head.transform, new Vector3(0f, 0.14f, 0.132f), new Vector3(0.055f, 0.045f, 0.015f), hazardMat, false);
+
+            // Left arm resting forward on the steering wheel (driver local +X = left side)
+            GameObject wheelArm = new GameObject("DriverWheelArmPivot");
+            wheelArm.transform.SetParent(torso.transform, false);
+            wheelArm.transform.localPosition = new Vector3(0.28f, 0.16f, 0.04f);
+            wheelArm.transform.localRotation = Quaternion.Euler(-48f, -12f, 0f);
+            CreateBox("WheelSleeve", wheelArm.transform, new Vector3(0f, -0.22f, 0.10f), new Vector3(0.13f, 0.44f, 0.13f), jacketMat, false);
+            CreateBox("WheelHand", wheelArm.transform, new Vector3(0f, -0.44f, 0.16f), new Vector3(0.11f, 0.10f, 0.12f), skinMat, false);
+
+            // Right arm near gearshift -> lifts up periodically every 10–18s to adjust the center rearview mirror!
+            GameObject mirrorArm = new GameObject("DriverMirrorArmPivot");
+            mirrorArm.transform.SetParent(torso.transform, false);
+            mirrorArm.transform.localPosition = new Vector3(-0.28f, 0.18f, 0.04f);
+            mirrorArm.transform.localRotation = Quaternion.Euler(-22f, 8f, -6f);
+            CreateBox("MirrorSleeve", mirrorArm.transform, new Vector3(0f, -0.22f, 0.12f), new Vector3(0.13f, 0.46f, 0.13f), jacketMat, false);
+            CreateBox("MirrorHand", mirrorArm.transform, new Vector3(0f, -0.44f, 0.22f), new Vector3(0.11f, 0.10f, 0.12f), skinMat, false);
+
+            TruckDriverNPC npc = root.AddComponent<TruckDriverNPC>();
+            npc.ConfigureRig(torso.transform, head.transform, mirrorArm.transform, wheelArm.transform);
+            return npc;
         }
 
         private static Transform MakeSeat(Transform parent, string name, Vector3 localPos, float localYawDeg)

@@ -29,7 +29,7 @@ namespace Klaxon.Containment
     ///   (+4% heat, -6 HP via TriggerDoorBump cooldown 1.25s) and rebounds the leaf backward ~26° so it NEVER wedges/softlocks!
     /// - Hunter can violently slam a closed leaf open during DoorBanging.
     /// </summary>
-    public sealed class ManualDoorLeaf : MonoBehaviour, IInteractable
+    public sealed class ManualDoorLeaf : MonoBehaviour, IInteractable, IVoiceOccluder
     {
         [Header("Geometry & Colliders")]
         [SerializeField] private ManualDoorLeafRole leafRole = ManualDoorLeafRole.Single;
@@ -68,6 +68,9 @@ namespace Klaxon.Containment
         public ManualDoorLeafState LeafState => _state;
         public float AngleDeg => _angleDeg;
         public bool IsClosed => Mathf.Abs(_angleDeg) < 6f;
+        public bool IsOccluding => Mathf.Abs(_angleDeg) < 28f;
+        public float OcclusionCutoffHz => 900f;
+        public float OcclusionVolumeMult => 0.62f;
         public bool IsOpenEnoughForPlayer => Mathf.Abs(_angleDeg) >= 62f;
         public bool IsFullyOpen => Mathf.Abs(_angleDeg) >= openAngleDeg - 8f;
         public bool IsWedgedOpen { get; private set; }

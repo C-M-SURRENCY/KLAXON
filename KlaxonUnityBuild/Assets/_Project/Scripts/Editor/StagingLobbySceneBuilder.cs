@@ -37,6 +37,7 @@ namespace Klaxon.Editor
         private const string HudUxmlPath = "Assets/_Project/UI/HUD/KlaxonHud.uxml";
         private const string CustomUxmlPath = "Assets/_Project/UI/Menu/CustomizationScreen.uxml";
         private const string ShopUxmlPath = "Assets/_Project/UI/Menu/QuartermasterShop.uxml";
+        private const string DriverDispatchUxmlPath = "Assets/_Project/UI/Menu/DriverDispatch.uxml";
         private const string PauseUxmlPath = "Assets/_Project/UI/Menu/PauseAndSummary.uxml";
         private const string SettingsUxmlPath = "Assets/_Project/UI/Menu/SettingsScreen.uxml";
         private const string InputActionsPath = "Assets/_Project/Input/KlaxonInputActions.inputactions";
@@ -77,7 +78,10 @@ namespace Klaxon.Editor
             // ===== 1. Garage Shell (14m W x 16m L x 4.8m H) =====
             Box("Floor_Bay", root.transform, new Vector3(0f, -0.25f, 0f), new Vector3(14.4f, 0.5f, 16.4f), floorMat);
             Box("Ceil_Bay", root.transform, new Vector3(0f, 5.05f, 0f), new Vector3(14.6f, 0.5f, 16.6f), wallDarkMat);
-            Box("Wall_West", root.transform, new Vector3(-7.15f, 2.4f, 0f), new Vector3(0.4f, 4.9f, 16.4f), wallMat);
+            // Split Wall_West cleanly around the recessed Personnel Airlock Chamber opening (z = -7.05..-4.65, y = 0..2.60)
+            Box("Wall_West_South", root.transform, new Vector3(-7.15f, 2.4f, -7.625f), new Vector3(0.4f, 4.9f, 1.15f), wallMat);
+            Box("Wall_West_North", root.transform, new Vector3(-7.15f, 2.4f, +1.775f), new Vector3(0.4f, 4.9f, 12.85f), wallMat);
+            Box("Wall_West_AirlockLintel", root.transform, new Vector3(-7.15f, 3.725f, -5.85f), new Vector3(0.4f, 2.25f, 2.40f), wallMat);
             // Split Wall_East cleanly around the recessed Quartermaster booth opening (z = -3.12..-0.08, y = 0..3.12)
             Box("Wall_East_South", root.transform, new Vector3(+7.15f, 2.4f, -5.66f), new Vector3(0.4f, 4.9f, 5.08f), wallMat);
             Box("Wall_East_North", root.transform, new Vector3(+7.15f, 2.4f, +4.06f), new Vector3(0.4f, 4.9f, 8.28f), wallMat);
@@ -121,33 +125,15 @@ namespace Klaxon.Editor
                 root.transform, null, null, oliveMat, darkIronMat, steelMat, tireMat, glassMat, headlightMat, redEmMat, hazardMat, crateMat, parkedInLobbyMode: true);
             truck.SetParkedInLobby(new Vector3(0f, 0f, 2.2f), 180f);
 
-            // ===== 3. Red Industrial Deploy Switch Box beside rear tailgate =====
-            GameObject deployRoot = new GameObject("DeploySwitchStation");
+            // ===== 3. Bay Roll-Up Deploy Controller (driven by Truck Cab Driver Dispatch — replaces old lever bollard!) =====
+            GameObject deployRoot = new GameObject("BayDeployController");
             deployRoot.transform.SetParent(root.transform, false);
-            deployRoot.transform.position = new Vector3(2.35f, 0f, -1.45f);
-            Box("Bollard", deployRoot.transform, new Vector3(0f, 0.65f, 0f), new Vector3(0.16f, 1.30f, 0.16f), darkIronMat);
-            Box("SwitchBox", deployRoot.transform, new Vector3(0f, 1.24f, -0.06f), new Vector3(0.42f, 0.56f, 0.24f), redEmMat);
-            GameObject leverPivot = new GameObject("DeployLeverPivot");
-            leverPivot.transform.SetParent(deployRoot.transform, false);
-            leverPivot.transform.localPosition = new Vector3(0.24f, 1.28f, -0.06f);
-            Box("LeverArm", leverPivot.transform, new Vector3(0f, 0.18f, 0f), new Vector3(0.05f, 0.36f, 0.05f), steelMat, false);
-            Box("LeverKnob", leverPivot.transform, new Vector3(0f, 0.38f, 0f), new Vector3(0.10f, 0.10f, 0.18f), hazardMat, false);
-            GameObject lampOrb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Object.DestroyImmediate(lampOrb.GetComponent<Collider>());
-            lampOrb.transform.SetParent(deployRoot.transform, false);
-            lampOrb.transform.localPosition = new Vector3(0f, 1.66f, -0.06f);
-            lampOrb.transform.localScale = Vector3.one * 0.20f;
-            Light lampLight = lampOrb.AddComponent<Light>();
-            lampLight.type = LightType.Point;
-            lampLight.range = 5.5f;
-            lampLight.shadows = LightShadows.None;
-            BoxCollider deployCol = deployRoot.AddComponent<BoxCollider>();
-            deployCol.isTrigger = true;
-            deployCol.center = new Vector3(0f, 1.25f, -0.1f);
-            deployCol.size = new Vector3(0.95f, 1.45f, 0.95f);
+            deployRoot.transform.position = new Vector3(0f, 0f, 7.2f);
             LobbyDeployStation deployStation = deployRoot.AddComponent<LobbyDeployStation>();
-            deployStation.Configure(leverPivot.transform, lampOrb.GetComponent<Renderer>(), lampLight, rollDoor.transform, "Phase1_GreyboxTest");
-            CreateZText("DeployStencil", deployRoot.transform, "DEPLOY\nSECTOR 01", new Vector3(0f, 1.24f, -0.20f), 0f, 0.022f, Color.white);
+            deployStation.Configure(null, null, null, rollDoor.transform, "Phase1_GreyboxTest");
+            TruckDriverNPC truckDriver = truck.GetComponentInChildren<TruckDriverNPC>(true);
+            CabDividerGate cabDivider = truck.GetComponentInChildren<CabDividerGate>(true);
+            TruckDriverInteractable driverInteract = truck.GetComponentInChildren<TruckDriverInteractable>(true);
 
             // ===== 4. Contract Manifest Board (North-East wall — LIVE 3-Run Quota, Modifier, Wallet & Deadline Lamp!) =====
             GameObject board = new GameObject("ContractManifestBoard");
@@ -200,17 +186,21 @@ namespace Klaxon.Editor
             // ===== 6. Supply Racks & Crates (away from kick-light keep-out cones!) =====
             BuildSimpleRack(root.transform, "LobbyRack_NW", new Vector3(-5.2f, 0f, 5.2f), 0f, darkIronMat, steelMat, crateMat, hazardMat);
             BuildSimpleRack(root.transform, "LobbyRack_NE", new Vector3(+5.2f, 0f, 5.2f), 0f, darkIronMat, steelMat, crateMat, hazardMat);
-            Box("LobbyCrate_SW", root.transform, new Vector3(-5.3f, 0.45f, -6.4f), new Vector3(1.2f, 0.9f, 1.1f), crateMat);
+            Box("LobbyCrate_SW", root.transform, new Vector3(-3.2f, 0.45f, -7.25f), new Vector3(1.2f, 0.9f, 1.1f), crateMat);
             Box("LobbyCrate_SE", root.transform, new Vector3(+5.3f, 0.45f, -6.1f), new Vector3(1.4f, 0.9f, 1.2f), crateMat);
+
+            // ===== 6B. Recessed Personnel Airlock Chamber (2.6m W x 2.2m D x 2.6m H, beside Mirror Locker!) =====
+            (Transform airDoorL, Transform airDoorR, Renderer airLampRend, Light airLampLight, Transform airSteamTip, Vector3 spawnPad0) =
+                BuildPersonnelAirlockChamber(root.transform, floorMat, wallDarkMat, steelMat, darkIronMat, rustMat, hazardMat);
 
             // ===== 7. Player + LocalPlayerBody Mirror Avatar (Layer 9) + PlayerFirstPersonArms (Layer 10) =====
             GameObject playerObj = new GameObject("Player_Lobby");
             playerObj.tag = "Player";
-            playerObj.transform.SetPositionAndRotation(new Vector3(0f, 0.05f, -4.8f), Quaternion.identity);
+            playerObj.transform.SetPositionAndRotation(spawnPad0, Quaternion.Euler(0f, 76f, 0f)); // unobstructed reveal straight to Quartermaster + Truck ramp!
             CharacterController cc = playerObj.AddComponent<CharacterController>();
-            cc.radius = 0.38f;
-            cc.height = 1.85f;
-            cc.center = new Vector3(0f, 0.925f, 0f);
+            cc.radius = 0.43f;
+            cc.height = 1.44f;
+            cc.center = new Vector3(0f, 0.72f, 0f);
 
             KlaxonInputReader reader = playerObj.AddComponent<KlaxonInputReader>();
             InputActionAsset inputAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
@@ -220,7 +210,7 @@ namespace Klaxon.Editor
             GameObject camObj = new GameObject("Main Camera");
             camObj.tag = "MainCamera";
             camObj.transform.SetParent(playerObj.transform, false);
-            camObj.transform.localPosition = new Vector3(0f, 1.58f, 0f);
+            camObj.transform.localPosition = new Vector3(0f, 1.16f, 0f);
             Camera cam = camObj.AddComponent<Camera>();
             cam.nearClipPlane = 0.08f;
             cam.fieldOfView = 82f;
@@ -323,6 +313,15 @@ namespace Klaxon.Editor
             shopCtrl.SetReferences(shopDoc, qmNpc, traySpawn, player);
             qmInteract.Configure(shopCtrl);
 
+            UIDocument dispatchDoc = MakeUiDoc("DriverDispatch_UI", ps, AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(DriverDispatchUxmlPath), 34);
+            DriverDispatchController dispatchCtrl = dispatchDoc.gameObject.AddComponent<DriverDispatchController>();
+            dispatchCtrl.SetReferences(dispatchDoc, truckDriver, cabDivider, deployStation, player);
+            if (driverInteract != null) driverInteract.Configure(dispatchCtrl);
+
+            // 2.8s Airlock "Suit Up & Release" intro controller (skippable via Tab / Space!)
+            LobbyAirlockIntro airlockIntro = root.AddComponent<LobbyAirlockIntro>();
+            airlockIntro.Configure(player, hudCtrl, catalog, airDoorL, airDoorR, airLampRend, airLampLight, airSteamTip);
+
             GameObject lobbyGo = new GameObject("StagingLobbyController");
             StagingLobbyController lobbyCtrl = lobbyGo.AddComponent<StagingLobbyController>();
             lobbyCtrl.SetReferences(player, hudCtrl, deployStation, customCtrl, pauseCtrl, crewLamps, pauseDoc, shopCtrl, qmNpc, rublesText, manifestBoardText, deadlineLampRend, deadlineLight);
@@ -345,6 +344,70 @@ namespace Klaxon.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log($"[KLAXON] Built StagingLobby scene at {ScenePath} and registered build order 0..3.");
+        }
+
+        private static (Transform leftLeaf, Transform rightLeaf, Renderer lampRend, Light lampLight, Transform steamTip, Vector3 spawnPad0)
+            BuildPersonnelAirlockChamber(Transform parent, Material floorMat, Material wallDarkMat, Material steelMat, Material darkIronMat, Material rustMat, Material hazardMat)
+        {
+            GameObject chamber = new GameObject("PersonnelAirlockChamber");
+            chamber.transform.SetParent(parent, false);
+            // Recessed outward west from x=-7.00..-9.20 (2.2m D), z=-7.15..-4.55 (2.6m W), y=0..2.6m H
+            Box("Airlock_Floor", chamber.transform, new Vector3(-8.15f, -0.25f, -5.85f), new Vector3(2.6f, 0.5f, 2.9f), floorMat);
+            Box("Airlock_Ceil", chamber.transform, new Vector3(-8.15f, 2.75f, -5.85f), new Vector3(2.6f, 0.3f, 2.9f), wallDarkMat);
+            Box("Airlock_BackWall", chamber.transform, new Vector3(-9.35f, 1.30f, -5.85f), new Vector3(0.3f, 2.7f, 2.9f), wallDarkMat);
+            Box("Airlock_SideNorth", chamber.transform, new Vector3(-8.15f, 1.30f, -4.45f), new Vector3(2.5f, 2.7f, 0.25f), wallDarkMat);
+            Box("Airlock_SideSouth", chamber.transform, new Vector3(-8.15f, 1.30f, -7.25f), new Vector3(2.5f, 2.7f, 0.25f), wallDarkMat);
+
+            // 4 spaced steel floor spawn pads (zero overlap for chunky stubby EOD-7 suits; pad 0 on south-front for clear north-east garage reveal!)
+            Vector3[] padPos =
+            {
+                new Vector3(-7.52f, 0.02f, -6.38f),
+                new Vector3(-7.52f, 0.02f, -5.22f),
+                new Vector3(-8.55f, 0.02f, -6.38f),
+                new Vector3(-8.55f, 0.02f, -5.22f)
+            };
+            for (int i = 0; i < padPos.Length; i++)
+            {
+                Box($"SpawnPad_{i}", chamber.transform, padPos[i], new Vector3(0.76f, 0.04f, 0.76f), darkIronMat, false);
+                Box($"SpawnPadRim_{i}", chamber.transform, padPos[i] + Vector3.down * 0.005f, new Vector3(0.84f, 0.02f, 0.84f), hazardMat, false);
+            }
+
+            // Heavy ribbed parting steel airlock doors (flush at x=-7.00, slide ±1.24m along Z!)
+            GameObject doorL = Box("AirlockDoor_L", chamber.transform, new Vector3(-7.00f, 1.28f, -6.46f), new Vector3(0.14f, 2.56f, 1.24f), steelMat);
+            GameObject doorR = Box("AirlockDoor_R", chamber.transform, new Vector3(-7.00f, 1.28f, -5.24f), new Vector3(0.14f, 2.56f, 1.24f), steelMat);
+            TagAsMetal(doorL); TagAsMetal(doorR);
+            for (int r = 0; r < 5; r++)
+            {
+                float ry = -0.36f + r * 0.18f;
+                Box($"RibL_{r}", doorL.transform, new Vector3(0.55f, ry, 0f), new Vector3(0.25f, 0.04f, 0.96f), darkIronMat, false);
+                Box($"RibR_{r}", doorR.transform, new Vector3(0.55f, ry, 0f), new Vector3(0.25f, 0.04f, 0.96f), darkIronMat, false);
+            }
+            Box("DoorFrame_Top", chamber.transform, new Vector3(-6.96f, 2.60f, -5.85f), new Vector3(0.22f, 0.14f, 2.65f), hazardMat, false);
+            CreateZText("AirlockStencil", chamber.transform, "AIRLOCK 01", new Vector3(-6.82f, 2.94f, -5.85f), 270f, 0.046f, new Color(0.96f, 0.72f, 0.22f, 1f));
+
+            // Overhead chamber lamp (amber -> green on release, LightShadows.None!)
+            GameObject lampOrb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.DestroyImmediate(lampOrb.GetComponent<Collider>());
+            lampOrb.name = "AirlockStatusLamp";
+            lampOrb.transform.SetParent(chamber.transform, false);
+            lampOrb.transform.localPosition = new Vector3(-8.00f, 2.48f, -5.85f);
+            lampOrb.transform.localScale = new Vector3(0.24f, 0.14f, 0.24f);
+            Light lampLight = lampOrb.AddComponent<Light>();
+            lampLight.type = LightType.Point;
+            lampLight.color = new Color(0.96f, 0.56f, 0.14f, 1f);
+            lampLight.intensity = 4.2f;
+            lampLight.range = 4.6f;
+            lampLight.shadows = LightShadows.None;
+
+            // Vertical rusted steam pipe venting white puff on release
+            GameObject pipe = Cyl("AirlockSteamPipe", chamber.transform, new Vector3(-7.32f, 1.32f, -4.74f), new Vector3(0.11f, 1.25f, 0.11f), Quaternion.identity, rustMat, false);
+            TagAsMetal(pipe);
+            GameObject steamTip = new GameObject("AirlockSteamTip");
+            steamTip.transform.SetParent(chamber.transform, false);
+            steamTip.transform.localPosition = new Vector3(-7.18f, 1.70f, -5.05f);
+            steamTip.transform.localRotation = Quaternion.Euler(12f, 152f, 0f);
+
+            return (doorL.transform, doorR.transform, lampOrb.GetComponent<Renderer>(), lampLight, steamTip.transform, padPos[0] + Vector3.up * 0.03f);
         }
 
         private static (MirrorCameraController mirrorCtrl, Renderer mirrorRend, CustomizationStationInteractable station, Transform standSpot) BuildMirrorLockerStation(
@@ -405,16 +468,16 @@ namespace Klaxon.Editor
             Renderer mirrorRend = mirrorQuad.GetComponent<Renderer>();
             mirrorRend.sharedMaterial = mirrorMat;
 
-            // Dedicated MirrorCamera mounted right at the mirror plane pointing straight outward (+X)
+            // Dedicated MirrorCamera mounted right at the mirror plane pointing straight outward (+X), framed head-to-boots for stubby EOD-7!
             GameObject camGo = new GameObject("MirrorCamera");
             camGo.transform.SetParent(group.transform, false);
-            camGo.transform.localPosition = new Vector3(0.24f, 1.38f, 0f);
+            camGo.transform.localPosition = new Vector3(0.24f, 0.76f, 0f);
             camGo.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             Camera mCam = camGo.AddComponent<Camera>();
             mCam.targetTexture = rt;
             mCam.nearClipPlane = 0.12f;
             mCam.farClipPlane = 18.0f;
-            mCam.fieldOfView = 44f;
+            mCam.fieldOfView = 54f;
             mCam.allowHDR = true;
             mCam.enabled = false; // Gated automatically by MirrorCameraController!
 
@@ -427,7 +490,7 @@ namespace Klaxon.Editor
             // Optimal player framing spot standing in front of mirror looking straight into it (-X)
             GameObject standSpot = new GameObject("MirrorStandSpot");
             standSpot.transform.SetParent(group.transform, false);
-            standSpot.transform.localPosition = new Vector3(1.95f, 0.05f, 0f);
+            standSpot.transform.localPosition = new Vector3(2.34f, 0.05f, 0f);
             standSpot.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
 
             BoxCollider hit = group.AddComponent<BoxCollider>();

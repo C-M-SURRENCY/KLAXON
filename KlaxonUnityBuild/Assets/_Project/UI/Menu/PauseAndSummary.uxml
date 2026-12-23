@@ -4,6 +4,7 @@
         <ui:VisualElement class="modal-card">
             <ui:Label text="PAUSED" class="modal-title" />
             <ui:Label text="BUNKER OPERATION SUSPENDED" class="modal-body" />
+            <ui:VisualElement name="pause-crew-roster" class="crew-roster-box" />
             <ui:Button name="btn-resume" text="RESUME" class="modal-btn" />
             <ui:Button name="btn-pause-settings" text="SETTINGS" class="modal-btn" />
             <ui:Button name="btn-restart" text="RESTART ARENA" class="modal-btn" />

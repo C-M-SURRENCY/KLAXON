@@ -4,7 +4,11 @@
     "references": [
         "Klaxon.Core",
         "Klaxon.Data",
-        "Klaxon.Networking"
+        "Klaxon.Acoustics",
+        "Klaxon.Networking",
+        "Klaxon.Settings",
+        "Unity.InputSystem",
+        "FishNet.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

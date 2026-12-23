@@ -20,15 +20,17 @@ namespace Klaxon.Player
         [SerializeField] private Camera playerCamera;
 
         [Header("Idle First-Person Pose (camera local space)")]
-        [SerializeField] private Vector3 leftIdleHandLocal = new Vector3(-0.36f, -0.32f, 0.54f);
-        [SerializeField] private Vector3 rightIdleHandLocal = new Vector3(0.35f, -0.28f, 0.52f);
-        [SerializeField] private Vector3 rightCarryItemLocal = new Vector3(0.30f, -0.20f, 0.58f);
-        [SerializeField] private Vector3 twoHandLeftLocal = new Vector3(-0.22f, -0.22f, 0.56f);
-        [SerializeField] private Vector3 twoHandRightLocal = new Vector3(0.22f, -0.22f, 0.56f);
-        [SerializeField] private Vector3 leftShoulderLocal = new Vector3(-0.34f, -0.38f, 0.14f);
-        [SerializeField] private Vector3 rightShoulderLocal = new Vector3(0.34f, -0.38f, 0.14f);
-        [SerializeField] private float armThickness = 0.105f;
-        [SerializeField] private float handSize = 0.13f;
+        [SerializeField] private Vector3 leftIdleHandLocal = new Vector3(-0.33f, -0.28f, 0.46f);
+        [SerializeField] private Vector3 rightIdleHandLocal = new Vector3(0.32f, -0.25f, 0.45f);
+        [SerializeField] private Vector3 rightCarryItemLocal = new Vector3(0.28f, -0.18f, 0.52f);
+        [SerializeField] private Vector3 twoHandLeftLocal = new Vector3(-0.21f, -0.20f, 0.50f);
+        [SerializeField] private Vector3 twoHandRightLocal = new Vector3(0.21f, -0.20f, 0.50f);
+        [SerializeField] private Vector3 leftShoulderLocal = new Vector3(-0.30f, -0.34f, 0.12f);
+        [SerializeField] private Vector3 rightShoulderLocal = new Vector3(0.30f, -0.34f, 0.12f);
+        [SerializeField] private float armThickness = 0.155f;
+        [SerializeField] private float handSize = 0.165f;
+        private Transform _leftCuffVisual;
+        private Transform _rightCuffVisual;
 
         private bool _isGrippingDolly;
         private Vector3 _gripLeftWorld;
@@ -141,6 +143,8 @@ namespace Klaxon.Player
             if (rightArmVisual != null) rightArmVisual.gameObject.layer = KlaxonLayers.PlayerFirstPersonArms;
             if (leftHandVisual != null) leftHandVisual.gameObject.layer = KlaxonLayers.PlayerFirstPersonArms;
             if (rightHandVisual != null) rightHandVisual.gameObject.layer = KlaxonLayers.PlayerFirstPersonArms;
+            if (_leftCuffVisual != null) _leftCuffVisual.gameObject.layer = KlaxonLayers.PlayerFirstPersonArms;
+            if (_rightCuffVisual != null) _rightCuffVisual.gameObject.layer = KlaxonLayers.PlayerFirstPersonArms;
         }
 
         public void SetMovementBob(float normalizedSpeed)
@@ -422,8 +426,8 @@ namespace Klaxon.Player
             float useLeftSleeve = _extLeftActive ? _extSleeveScale : 1f;
             float useRightSleeve = _extRightActive ? _extSleeveScale : 1f;
 
-            UpdateLimb(leftArmVisual, leftHandVisual, leftShoulderW, leftTargetW, useLeftSleeve, useLeftGlove, null);
-            UpdateLimb(rightArmVisual, rightHandVisual, rightShoulderW, rightTargetW, useRightSleeve, useRightGlove, _extHasRightRot ? _extRightWorldRot : (Quaternion?)null);
+            UpdateLimb(leftArmVisual, leftHandVisual, _leftCuffVisual, leftShoulderW, leftTargetW, useLeftSleeve, useLeftGlove, null);
+            UpdateLimb(rightArmVisual, rightHandVisual, _rightCuffVisual, rightShoulderW, rightTargetW, useRightSleeve, useRightGlove, _extHasRightRot ? _extRightWorldRot : (Quaternion?)null);
 
             _extRightActive = false;
             _extHasRightRot = false;
@@ -432,7 +436,7 @@ namespace Klaxon.Player
             _extSleeveScale = 1f;
         }
 
-        private void UpdateLimb(Transform sleeve, Transform glove, Vector3 shoulderWorld, Vector3 handWorld, float sleeveScaleMult = 1f, float gloveScaleMult = 1f, Quaternion? gloveRotOverride = null)
+        private void UpdateLimb(Transform sleeve, Transform glove, Transform cuff, Vector3 shoulderWorld, Vector3 handWorld, float sleeveScaleMult = 1f, float gloveScaleMult = 1f, Quaternion? gloveRotOverride = null)
         {
             Vector3 delta = handWorld - shoulderWorld;
             float length = Mathf.Max(0.16f, delta.magnitude);
@@ -444,7 +448,15 @@ namespace Klaxon.Player
                 float sThick = armThickness * sleeveScaleMult;
                 sleeve.position = shoulderWorld + dir * (length * 0.48f);
                 sleeve.rotation = rot;
-                sleeve.localScale = new Vector3(sThick, sThick, length * 0.92f);
+                sleeve.localScale = new Vector3(sThick, sThick, length * 0.90f);
+            }
+
+            if (cuff != null)
+            {
+                float cThick = armThickness * sleeveScaleMult * 1.09f;
+                cuff.position = handWorld - dir * 0.075f;
+                cuff.rotation = rot;
+                cuff.localScale = new Vector3(cThick, cThick, 0.055f);
             }
 
             if (glove != null)
@@ -454,7 +466,7 @@ namespace Klaxon.Player
                 glove.rotation = gloveRotOverride ?? rot;
                 glove.localScale = gloveRotOverride.HasValue
                     ? new Vector3(gSize * 0.72f, gSize * 0.82f, gSize * 0.88f)
-                    : new Vector3(gSize * 0.88f, gSize * 0.96f, gSize * 1.15f);
+                    : new Vector3(gSize * 0.94f, gSize * 0.96f, gSize * 1.12f);
             }
         }
 
@@ -601,6 +613,14 @@ namespace Klaxon.Player
         {
             if (leftArmVisual != null && rightArmVisual != null && leftHandVisual != null && rightHandVisual != null)
             {
+                if (_leftCuffVisual == null || _rightCuffVisual == null)
+                {
+                    Material cuffMat = CreateBlockyMaterial("EOD_WristCuff", new Color(0.06f, 0.065f, 0.068f, 1f));
+                    Transform armRoot = leftArmVisual.parent != null ? leftArmVisual.parent : transform;
+                    if (_leftCuffVisual == null) _leftCuffVisual = CreateBlockPart("LeftArm_VelcroCuff", armRoot, cuffMat);
+                    if (_rightCuffVisual == null) _rightCuffVisual = CreateBlockPart("RightArm_VelcroCuff", armRoot, cuffMat);
+                }
+
                 EnforceArmsLayer();
                 return;
             }
@@ -608,13 +628,16 @@ namespace Klaxon.Player
             GameObject root = new GameObject("PlayerArms_Blocky");
             root.transform.SetParent(transform, false);
 
-            Material sleeveMat = CreateBlockyMaterial("EOD_Sleeve", new Color(0.24f, 0.29f, 0.20f, 1f));
-            Material gloveMat = CreateBlockyMaterial("EOD_Glove", new Color(0.12f, 0.13f, 0.14f, 1f));
+            Material sleeveMat = CreateBlockyMaterial("EOD_Sleeve", new Color(0.25f, 0.30f, 0.21f, 1f));
+            Material gloveMat = CreateBlockyMaterial("EOD_Glove", new Color(0.10f, 0.11f, 0.12f, 1f));
+            Material cuffMatNew = CreateBlockyMaterial("EOD_WristCuff", new Color(0.06f, 0.065f, 0.068f, 1f));
 
             leftArmVisual = CreateBlockPart("LeftArm_Sleeve", root.transform, sleeveMat);
             leftHandVisual = CreateBlockPart("LeftHand_Glove", root.transform, gloveMat);
+            _leftCuffVisual = CreateBlockPart("LeftArm_VelcroCuff", root.transform, cuffMatNew);
             rightArmVisual = CreateBlockPart("RightArm_Sleeve", root.transform, sleeveMat);
             rightHandVisual = CreateBlockPart("RightHand_Glove", root.transform, gloveMat);
+            _rightCuffVisual = CreateBlockPart("RightArm_VelcroCuff", root.transform, cuffMatNew);
             KlaxonLayers.SetLayerRecursive(root, KlaxonLayers.PlayerFirstPersonArms);
         }
 

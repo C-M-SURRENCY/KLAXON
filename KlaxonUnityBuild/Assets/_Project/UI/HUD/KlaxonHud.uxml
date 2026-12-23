@@ -90,6 +90,12 @@
             <ui:Label name="bark-label" text="" class="bark-label" picking-mode="Ignore" />
         </ui:VisualElement>
 
+        <!-- Minimal corner voice transmission indicator (hidden when silent; amber/red warns of Hunter earshot!) -->
+        <ui:VisualElement name="voice-hud-pip" class="voice-hud-pip hidden" picking-mode="Ignore">
+            <ui:VisualElement name="voice-hud-dot" class="voice-hud-dot" picking-mode="Ignore" />
+            <ui:Label name="voice-hud-label" text="MIC" class="voice-hud-label" picking-mode="Ignore" />
+        </ui:VisualElement>
+
         <!-- Lethal Company-style Minimal Bottom 4-Slot Hand Bar (fades gently when empty/unused) -->
         <ui:VisualElement name="hotbar-root" class="hotbar-root" picking-mode="Ignore">
             <ui:VisualElement name="slot-0" class="hotbar-slot hotbar-slot-active" picking-mode="Ignore">

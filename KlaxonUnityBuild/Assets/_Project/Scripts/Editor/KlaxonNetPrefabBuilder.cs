@@ -12,6 +12,7 @@ using Klaxon.Data;
 using Klaxon.Items;
 using Klaxon.Networking;
 using Klaxon.UI;
+using Klaxon.Voice;
 using UnityEditor;
 using UnityEngine;
 
@@ -224,16 +225,41 @@ namespace Klaxon.Editor
 
             GameObject root = new GameObject("NetworkPlayer");
             CharacterController cc = root.AddComponent<CharacterController>();
-            cc.radius = 0.38f;
-            cc.height = 1.85f;
-            cc.center = new Vector3(0f, 0.925f, 0f);
+            cc.radius = 0.43f;
+            cc.height = 1.44f;
+            cc.center = new Vector3(0f, 0.72f, 0f);
 
             root.AddComponent<NetworkObject>();
             NetworkPlayer np = root.AddComponent<NetworkPlayer>();
+            NetworkVoiceBridge voiceBridge = root.AddComponent<NetworkVoiceBridge>();
+
+            // Spatialized 3D VOIP VoiceEmitter mounted at stubby EOD-7 helmet/throat height (y = 1.24m)
+            GameObject voiceEmitter = new GameObject("VoiceEmitter");
+            voiceEmitter.transform.SetParent(root.transform, false);
+            voiceEmitter.transform.localPosition = new Vector3(0f, VoiceConstants.EmitterHeightOffsetM, 0f);
+            AudioSource voiceSrc = voiceEmitter.AddComponent<AudioSource>();
+            voiceSrc.playOnAwake = false;
+            voiceSrc.loop = true;
+            voiceSrc.spatialBlend = 1.0f;
+            voiceSrc.dopplerLevel = 0.0f;
+            voiceSrc.minDistance = VoiceConstants.SpatialMinDistM;
+            voiceSrc.maxDistance = VoiceConstants.SpatialMaxDistM;
+            KlaxonAudioGroups.Route(voiceSrc, KlaxonAudioChannel.VOIP);
+            AudioLowPassFilter voiceLpf = voiceEmitter.AddComponent<AudioLowPassFilter>();
+            voiceLpf.cutoffFrequency = VoiceConstants.OpenCutoffHz;
+            AudioHighPassFilter voiceHpf = voiceEmitter.AddComponent<AudioHighPassFilter>();
+            voiceHpf.cutoffFrequency = VoiceConstants.HelmetHighPassHz;
+            RemoteVoicePlayer rvp = voiceEmitter.AddComponent<RemoteVoicePlayer>();
+            VoiceOcclusionFilter occ = voiceEmitter.AddComponent<VoiceOcclusionFilter>();
+            occ.SetVoicePlayer(rvp);
+            SerializedObject vbSo = new SerializedObject(voiceBridge);
+            vbSo.FindProperty("remoteVoicePlayer").objectReferenceValue = rvp;
+            vbSo.FindProperty("occlusionFilter").objectReferenceValue = occ;
+            vbSo.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject camObj = new GameObject("OwnerCamera");
             camObj.transform.SetParent(root.transform, false);
-            camObj.transform.localPosition = new Vector3(0f, 1.58f, 0f);
+            camObj.transform.localPosition = new Vector3(0f, 1.16f, 0f);
             Camera cam = camObj.AddComponent<Camera>();
             AudioListener listener = camObj.AddComponent<AudioListener>();
             cam.enabled = false;

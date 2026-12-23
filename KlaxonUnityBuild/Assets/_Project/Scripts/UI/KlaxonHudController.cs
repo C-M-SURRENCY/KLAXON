@@ -3,6 +3,7 @@ using Klaxon.BombDolly;
 using Klaxon.Core;
 using Klaxon.Items;
 using Klaxon.Settings;
+using Klaxon.Voice;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -54,6 +55,10 @@ namespace Klaxon.UI
         private Label _evacStripLabel;
         private VisualElement _barkGroup;
         private Label _barkLabel;
+        private VisualElement _voiceHudPip;
+        private VisualElement _voiceHudDot;
+        private Label _voiceHudLabel;
+        private Klaxon.Data.CharacterAppearanceApplier _localMirrorAvatar;
         private float _barkTimer;
         private float _steamHazeOpacity;
         private Label[] _acousticLines = new Label[4];
@@ -198,6 +203,9 @@ namespace Klaxon.UI
             _evacStripLabel = _root.Q<Label>("evac-strip-label");
             _barkGroup = _root.Q<VisualElement>("bark-group");
             _barkLabel = _root.Q<Label>("bark-label");
+            _voiceHudPip = _root.Q<VisualElement>("voice-hud-pip");
+            _voiceHudDot = _root.Q<VisualElement>("voice-hud-dot");
+            _voiceHudLabel = _root.Q<Label>("voice-hud-label");
             _acousticLines = new[] { _root.Q<Label>("acoustic-0"), _root.Q<Label>("acoustic-1"), _root.Q<Label>("acoustic-2"), _root.Q<Label>("acoustic-3") };
 
             _hotbarRoot = _root.Q<VisualElement>("hotbar-root");
@@ -226,6 +234,7 @@ namespace Klaxon.UI
 
             UpdateMinimalHotbar();
             UpdatePromptAndHoldBar();
+            UpdateVoiceHudPip();
             ApplyHudSettingsVisuals();
 
             if (_barkTimer > 0f)
@@ -240,6 +249,56 @@ namespace Klaxon.UI
                 UpdateDollyStatus();
                 UpdateAcousticLog();
                 UpdatePhysicsDebug();
+            }
+        }
+
+        private void UpdateVoiceHudPip()
+        {
+            bool tx = FishNetProximityVoiceSystem.IsLocalTransmitting;
+            float rms = FishNetProximityVoiceSystem.LocalSmoothedRms;
+
+            // Mirror chest mic LED + head talk bob on local player's mirror avatar inside StagingLobby!
+            if (_localMirrorAvatar == null)
+            {
+                GameObject mir = GameObject.Find("LocalPlayerMirrorAvatar");
+                if (mir != null) _localMirrorAvatar = mir.GetComponent<Klaxon.Data.CharacterAppearanceApplier>();
+            }
+            if (_localMirrorAvatar != null)
+            {
+                _localMirrorAvatar.SetRadioSpeaking(tx ? rms : 0f);
+            }
+
+            if (_voiceHudPip == null) return;
+            if (!tx || rms < 0.015f)
+            {
+                _voiceHudPip.AddToClassList("hidden");
+                return;
+            }
+
+            _voiceHudPip.RemoveFromClassList("hidden");
+            Color c;
+            string tag;
+            if (rms >= VoiceConstants.ScreamMinRms)
+            {
+                c = new Color(1.0f, 0.24f, 0.18f, 1f);
+                tag = "MIC !!";
+            }
+            else if (rms >= VoiceConstants.YellMinRms)
+            {
+                c = new Color(0.98f, 0.68f, 0.16f, 1f);
+                tag = "MIC !";
+            }
+            else
+            {
+                c = new Color(0.24f, 0.88f, 0.38f, 1f);
+                tag = "MIC";
+            }
+
+            if (_voiceHudDot != null) _voiceHudDot.style.backgroundColor = c;
+            if (_voiceHudLabel != null)
+            {
+                _voiceHudLabel.text = tag;
+                _voiceHudLabel.style.color = c;
             }
         }
 

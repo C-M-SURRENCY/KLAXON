@@ -8,7 +8,13 @@ namespace Klaxon.Editor
 {
     /// <summary>
     /// Creates Assets/_Project/Data/DefaultCharacterCatalog.asset and Assets/_Project/Prefabs/KlaxonCrewAvatar.prefab
-    /// with modular attach sockets (Socket_Helmet, Socket_Visor, Socket_ShoulderPatch) ready for future human-made meshes.
+    /// with stubby, goofy, wide-shouldered olive-drab EOD-7 heavy bomb-suit proportions (~1.42–1.46m H x 0.92–0.96m W):
+    /// - Oversized (~1.22x) domed helmet + heavy hinged blast visor shield
+    /// - Massive flared high horseshoe blast collar swallowing the lower helmet
+    /// - Broad barrel chest + black diagonal harness straps/buckles + chest/back stencil (01..04)
+    /// - Low oversized swinging V-shaped groin/pelvis blast apron
+    /// - Short stubby bowed padded arms (15 deg A-frame) + Velcro cuff straps + chunky mitts
+    /// - Short thick pillar legs with rounded black molded knee pads, Velcro straps, &amp; goofy square-toed boots.
     /// </summary>
     public static class CharacterAssetBuilder
     {
@@ -30,26 +36,34 @@ namespace Klaxon.Editor
 
             EditorUtility.SetDirty(catalog);
 
-            Material suitMat = GetOrCreateLitMat("Crew_SuitBase", new Color(0.25f, 0.30f, 0.22f), 0.12f, 0.24f);
-            Material accentMat = GetOrCreateLitMat("Crew_AccentBase", new Color(0.78f, 0.56f, 0.16f), 0.25f, 0.38f);
-            Material darkMat = GetOrCreateLitMat("Crew_GearDark", new Color(0.11f, 0.12f, 0.12f), 0.65f, 0.36f);
-            Material visorMat = GetOrCreateLitMat("Crew_VisorBase", new Color(0.66f, 0.74f, 0.72f), 0.55f, 0.85f);
-            Material skinMat = GetOrCreateLitMat("Crew_HoodMask", new Color(0.16f, 0.17f, 0.16f), 0.05f, 0.20f);
-            Material patchMat = GetOrCreateLitMat("Crew_PatchBase", new Color(0.84f, 0.62f, 0.18f), 0.08f, 0.25f);
+            Material suitMat = GetOrCreateLitMat("Crew_SuitBase", new Color(0.25f, 0.30f, 0.21f), 0.08f, 0.22f);
+            Material accentMat = GetOrCreateLitMat("Crew_AccentBase", new Color(0.32f, 0.37f, 0.25f), 0.22f, 0.38f);
+            Material darkMat = GetOrCreateLitMat("Crew_GearDark", new Color(0.09f, 0.10f, 0.10f), 0.45f, 0.34f);
+            Material strapMat = GetOrCreateLitMat("Crew_StrapBlack", new Color(0.06f, 0.065f, 0.068f), 0.25f, 0.26f);
+            Material visorMat = GetOrCreateLitMat("Crew_VisorBase", new Color(0.14f, 0.16f, 0.16f), 0.65f, 0.88f);
+            Material skinMat = GetOrCreateLitMat("Crew_HoodMask", new Color(0.14f, 0.15f, 0.14f), 0.05f, 0.18f);
+            Material patchMat = GetOrCreateLitMat("Crew_PatchBase", new Color(0.84f, 0.62f, 0.18f), 0.08f, 0.24f);
 
-            GameObject root = BuildCrewAvatarInstance(catalog, suitMat, accentMat, darkMat, visorMat, skinMat, patchMat);
+            GameObject root = BuildCrewAvatarInstance(catalog, suitMat, accentMat, darkMat, strapMat, visorMat, skinMat, patchMat);
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log($"[KLAXON] Built customization assets: {CatalogPath} & {PrefabPath}.");
+            Debug.Log($"[KLAXON] Built stubby EOD-7 customization assets: {CatalogPath} & {PrefabPath}.");
             return (catalog, prefab);
         }
 
         public static GameObject BuildCrewAvatarInstance(
             CharacterCustomizationCatalogSO catalog,
             Material suitMat, Material accentMat, Material darkMat, Material visorMat, Material skinMat, Material patchMat)
+        {
+            return BuildCrewAvatarInstance(catalog, suitMat, accentMat, darkMat, darkMat, visorMat, skinMat, patchMat);
+        }
+
+        public static GameObject BuildCrewAvatarInstance(
+            CharacterCustomizationCatalogSO catalog,
+            Material suitMat, Material accentMat, Material darkMat, Material strapMat, Material visorMat, Material skinMat, Material patchMat)
         {
             var suitRends = new List<Renderer>();
             var helmAccentRends = new List<Renderer>();
@@ -60,105 +74,133 @@ namespace Klaxon.Editor
             GameObject upperRoot = new GameObject("UpperBodyPivot");
             upperRoot.transform.SetParent(root.transform, false);
 
-            // Legs (hinged at hips y=0.86 so seated pose bends cleanly!)
-            GameObject legL = new GameObject("LegPivot_L");
-            legL.transform.SetParent(upperRoot.transform, false);
-            legL.transform.localPosition = new Vector3(-0.14f, 0.86f, 0f);
-            suitRends.Add(Box("Thigh_L", legL.transform, new Vector3(0f, -0.34f, 0f), new Vector3(0.20f, 0.68f, 0.22f), suitMat));
-            Box("Boot_L", legL.transform, new Vector3(0f, -0.76f, 0.05f), new Vector3(0.21f, 0.20f, 0.32f), darkMat);
+            // Wide chunky padded pelvis block (sits low atop short stubby legs!)
+            suitRends.Add(Box("Pelvis_Block", upperRoot.transform, new Vector3(0f, 0.53f, 0f), new Vector3(0.56f, 0.22f, 0.36f), suitMat));
+            Box("Waist_Belt", upperRoot.transform, new Vector3(0f, 0.63f, 0f), new Vector3(0.60f, 0.08f, 0.39f), strapMat);
+            Box("Waist_Buckle", upperRoot.transform, new Vector3(0f, 0.63f, 0.205f), new Vector3(0.11f, 0.09f, 0.03f), darkMat);
 
-            GameObject legR = new GameObject("LegPivot_R");
-            legR.transform.SetParent(upperRoot.transform, false);
-            legR.transform.localPosition = new Vector3(0.14f, 0.86f, 0f);
-            suitRends.Add(Box("Thigh_R", legR.transform, new Vector3(0f, -0.34f, 0f), new Vector3(0.20f, 0.68f, 0.22f), suitMat));
-            Box("Boot_R", legR.transform, new Vector3(0f, -0.76f, 0.05f), new Vector3(0.21f, 0.20f, 0.32f), darkMat);
+            // Low oversized V-shaped groin blast apron (flaps between the big black knee pads!)
+            GameObject groinPivot = new GameObject("GroinApronPivot");
+            groinPivot.transform.SetParent(upperRoot.transform, false);
+            groinPivot.transform.localPosition = new Vector3(0f, 0.61f, 0.195f);
+            suitRends.Add(Box("GroinApron_Top", groinPivot.transform, new Vector3(0f, -0.07f, 0.02f), new Vector3(0.38f, 0.15f, 0.085f), suitMat, Quaternion.Euler(-5f, 0f, 0f)));
+            suitRends.Add(Box("GroinApron_Mid", groinPivot.transform, new Vector3(0f, -0.17f, 0.03f), new Vector3(0.28f, 0.12f, 0.085f), suitMat, Quaternion.Euler(-5f, 0f, 0f)));
+            suitRends.Add(Box("GroinApron_Tip", groinPivot.transform, new Vector3(0f, -0.25f, 0.035f), new Vector3(0.15f, 0.11f, 0.080f), suitMat, Quaternion.Euler(-5f, 0f, 45f)));
+            Box("GroinApron_TrimL", groinPivot.transform, new Vector3(-0.135f, -0.17f, 0.032f), new Vector3(0.032f, 0.175f, 0.090f), strapMat, Quaternion.Euler(-5f, 0f, 26f));
+            Box("GroinApron_TrimR", groinPivot.transform, new Vector3(0.135f, -0.17f, 0.032f), new Vector3(0.032f, 0.175f, 0.090f), strapMat, Quaternion.Euler(-5f, 0f, -26f));
 
-            // Bulky EOD Soviet coat torso + webbing harness + lead bib + oxygen pack
-            suitRends.Add(Box("TorsoMesh", upperRoot.transform, new Vector3(0f, 1.18f, 0f), new Vector3(0.50f, 0.62f, 0.30f), suitMat));
-            suitRends.Add(Box("CoatSkirt", upperRoot.transform, new Vector3(0f, 0.88f, 0f), new Vector3(0.48f, 0.20f, 0.28f), suitMat));
-            Box("Harness_L", upperRoot.transform, new Vector3(-0.14f, 1.20f, 0.01f), new Vector3(0.06f, 0.56f, 0.33f), darkMat);
-            Box("Harness_R", upperRoot.transform, new Vector3(0.14f, 1.20f, 0.01f), new Vector3(0.06f, 0.56f, 0.33f), darkMat);
-            Box("ChestBelt", upperRoot.transform, new Vector3(0f, 1.00f, 0f), new Vector3(0.52f, 0.08f, 0.32f), darkMat);
-            Box("Backpack_Tank", upperRoot.transform, new Vector3(0f, 1.22f, -0.22f), new Vector3(0.32f, 0.44f, 0.16f), darkMat);
-            Box("Collar_Ring", upperRoot.transform, new Vector3(0f, 1.50f, 0f), new Vector3(0.36f, 0.08f, 0.28f), darkMat);
+            // SUPER STUBBY, wide-set pillar legs (hip y=0.50m, x=±0.175m, big knee pads & goofy oversized boots!)
+            (Transform legL, Transform kneeL) = BuildStubbyLeg("L", -0.175f, upperRoot.transform, suitMat, strapMat, darkMat, suitRends);
+            (Transform legR, Transform kneeR) = BuildStubbyLeg("R", +0.175f, upperRoot.transform, suitMat, strapMat, darkMat, suitRends);
 
-            // Arms
-            GameObject armL = new GameObject("ArmPivot_L");
-            armL.transform.SetParent(upperRoot.transform, false);
-            armL.transform.localPosition = new Vector3(-0.34f, 1.40f, 0f);
-            suitRends.Add(Box("ArmsMesh_L", armL.transform, new Vector3(0f, -0.28f, 0.02f), new Vector3(0.16f, 0.56f, 0.17f), suitMat));
-            Box("Glove_L", armL.transform, new Vector3(0f, -0.58f, 0.03f), new Vector3(0.14f, 0.14f, 0.14f), darkMat);
+            // Broad Stubby Barrel Torso (base y=0.62m -> 0.62..1.06m!)
+            GameObject torsoPivot = new GameObject("TorsoPivot");
+            torsoPivot.transform.SetParent(upperRoot.transform, false);
+            torsoPivot.transform.localPosition = new Vector3(0f, 0.62f, 0f);
 
-            GameObject armR = new GameObject("ArmPivot_R");
-            armR.transform.SetParent(upperRoot.transform, false);
-            armR.transform.localPosition = new Vector3(0.34f, 1.40f, 0f);
-            suitRends.Add(Box("ArmsMesh_R", armR.transform, new Vector3(0f, -0.28f, 0.02f), new Vector3(0.16f, 0.56f, 0.17f), suitMat));
-            Box("Glove_R", armR.transform, new Vector3(0f, -0.58f, 0.03f), new Vector3(0.14f, 0.14f, 0.14f), darkMat);
+            suitRends.Add(Box("TorsoMesh", torsoPivot.transform, new Vector3(0f, 0.22f, 0f), new Vector3(0.60f, 0.44f, 0.37f), suitMat));
+            suitRends.Add(Box("ChestArmor_Plate", torsoPivot.transform, new Vector3(0f, 0.22f, 0.16f), new Vector3(0.52f, 0.36f, 0.11f), suitMat));
+            suitRends.Add(Box("ShoulderPad_L", torsoPivot.transform, new Vector3(-0.33f, 0.39f, 0f), new Vector3(0.22f, 0.13f, 0.35f), suitMat, Quaternion.Euler(0f, 0f, 16f)));
+            suitRends.Add(Box("ShoulderPad_R", torsoPivot.transform, new Vector3(+0.33f, 0.39f, 0f), new Vector3(0.22f, 0.13f, 0.35f), suitMat, Quaternion.Euler(0f, 0f, -16f)));
+
+            // Thick black diagonal shoulder harness straps + heavy chest buckles + side straps
+            Box("HarnessDiag_L", torsoPivot.transform, new Vector3(-0.14f, 0.22f, 0.205f), new Vector3(0.068f, 0.42f, 0.045f), strapMat, Quaternion.Euler(0f, 0f, 12f));
+            Box("HarnessDiag_R", torsoPivot.transform, new Vector3(+0.14f, 0.22f, 0.205f), new Vector3(0.068f, 0.42f, 0.045f), strapMat, Quaternion.Euler(0f, 0f, -12f));
+            Box("ChestStrap_Top", torsoPivot.transform, new Vector3(0f, 0.29f, 0.215f), new Vector3(0.46f, 0.060f, 0.040f), strapMat);
+            Box("ChestBuckle_L", torsoPivot.transform, new Vector3(-0.14f, 0.29f, 0.238f), new Vector3(0.085f, 0.088f, 0.032f), darkMat);
+            Box("ChestBuckle_R", torsoPivot.transform, new Vector3(+0.14f, 0.29f, 0.238f), new Vector3(0.085f, 0.088f, 0.032f), darkMat);
+            Renderer micLedRend = Box("RadioMicLed", torsoPivot.transform, new Vector3(-0.165f, 0.355f, 0.236f), new Vector3(0.044f, 0.044f, 0.028f), darkMat);
+            Box("SideStrap_L", torsoPivot.transform, new Vector3(-0.300f, 0.14f, 0f), new Vector3(0.032f, 0.065f, 0.365f), strapMat);
+            Box("SideStrap_R", torsoPivot.transform, new Vector3(+0.300f, 0.14f, 0f), new Vector3(0.032f, 0.065f, 0.365f), strapMat);
+
+            // Rear ballast/oxygen pack
+            Box("Backpack_Tank", torsoPivot.transform, new Vector3(0f, 0.22f, -0.25f), new Vector3(0.42f, 0.36f, 0.19f), darkMat);
+            Box("Backpack_Strap", torsoPivot.transform, new Vector3(0f, 0.22f, -0.345f), new Vector3(0.44f, 0.055f, 0.03f), strapMat);
+
+            // EXAGGERATED flared high horseshoe EOD-7 blast collar (dominates upper half!)
+            GameObject collarPivot = new GameObject("BlastCollarPivot");
+            collarPivot.transform.SetParent(torsoPivot.transform, false);
+            collarPivot.transform.localPosition = new Vector3(0f, 0.42f, -0.01f);
+            suitRends.Add(Box("Collar_Back", collarPivot.transform, new Vector3(0f, 0.10f, -0.175f), new Vector3(0.54f, 0.26f, 0.15f), suitMat, Quaternion.Euler(-16f, 0f, 0f)));
+            suitRends.Add(Box("Collar_SideL", collarPivot.transform, new Vector3(-0.265f, 0.09f, -0.02f), new Vector3(0.15f, 0.24f, 0.38f), suitMat, Quaternion.Euler(0f, 10f, 16f)));
+            suitRends.Add(Box("Collar_SideR", collarPivot.transform, new Vector3(+0.265f, 0.09f, -0.02f), new Vector3(0.15f, 0.24f, 0.38f), suitMat, Quaternion.Euler(0f, -10f, -16f)));
+            suitRends.Add(Box("Collar_FrontRimL", collarPivot.transform, new Vector3(-0.205f, -0.02f, 0.155f), new Vector3(0.15f, 0.11f, 0.11f), suitMat, Quaternion.Euler(14f, -18f, 0f)));
+            suitRends.Add(Box("Collar_FrontRimR", collarPivot.transform, new Vector3(+0.205f, -0.02f, 0.155f), new Vector3(0.15f, 0.11f, 0.11f), suitMat, Quaternion.Euler(14f, 18f, 0f)));
+            Box("Collar_TrimBack", collarPivot.transform, new Vector3(0f, 0.22f, -0.21f), new Vector3(0.52f, 0.04f, 0.14f), strapMat, Quaternion.Euler(-16f, 0f, 0f));
+
+            // Short Stubby Bowed Padded Arms (wide 15 deg A-frame stance!)
+            (Transform armL, Transform elbowL) = BuildStubbyArm("L", -0.385f, torsoPivot.transform, suitMat, strapMat, darkMat, suitRends);
+            (Transform armR, Transform elbowR) = BuildStubbyArm("R", +0.385f, torsoPivot.transform, suitMat, strapMat, darkMat, suitRends);
 
             // Shoulder patch socket (4 distinct pre-parented options on upper left sleeve!)
             GameObject patchSocket = new GameObject("Socket_ShoulderPatch");
-            patchSocket.transform.SetParent(armL.transform, false);
-            patchSocket.transform.localPosition = new Vector3(-0.088f, -0.10f, 0.02f);
+            patchSocket.transform.SetParent(armL, false);
+            patchSocket.transform.localPosition = new Vector3(-0.105f, -0.09f, 0.02f);
 
             GameObject p0 = new GameObject("Patch_0_Plain"); p0.transform.SetParent(patchSocket.transform, false);
             GameObject p1 = new GameObject("Patch_1_Chevron"); p1.transform.SetParent(patchSocket.transform, false);
-            patchRends.Add(Box("ChevA", p1.transform, new Vector3(0f, 0.02f, -0.025f), new Vector3(0.018f, 0.08f, 0.03f), patchMat, Quaternion.Euler(35f, 0f, 0f)));
-            patchRends.Add(Box("ChevB", p1.transform, new Vector3(0f, 0.02f, 0.025f), new Vector3(0.018f, 0.08f, 0.03f), patchMat, Quaternion.Euler(-35f, 0f, 0f)));
+            patchRends.Add(Box("ChevA", p1.transform, new Vector3(0f, 0.02f, -0.025f), new Vector3(0.020f, 0.08f, 0.032f), patchMat, Quaternion.Euler(35f, 0f, 0f)));
+            patchRends.Add(Box("ChevB", p1.transform, new Vector3(0f, 0.02f, 0.025f), new Vector3(0.020f, 0.08f, 0.032f), patchMat, Quaternion.Euler(-35f, 0f, 0f)));
             GameObject p2 = new GameObject("Patch_2_HazardBar"); p2.transform.SetParent(patchSocket.transform, false);
-            patchRends.Add(Box("BarTop", p2.transform, new Vector3(0f, 0.035f, 0f), new Vector3(0.020f, 0.032f, 0.14f), patchMat));
-            patchRends.Add(Box("BarBot", p2.transform, new Vector3(0f, -0.035f, 0f), new Vector3(0.020f, 0.032f, 0.14f), patchMat));
+            patchRends.Add(Box("BarTop", p2.transform, new Vector3(0f, 0.035f, 0f), new Vector3(0.022f, 0.034f, 0.145f), patchMat));
+            patchRends.Add(Box("BarBot", p2.transform, new Vector3(0f, -0.035f, 0f), new Vector3(0.022f, 0.034f, 0.145f), patchMat));
             GameObject p3 = new GameObject("Patch_3_BioCircle"); p3.transform.SetParent(patchSocket.transform, false);
-            patchRends.Add(Cyl("BioDisc", p3.transform, Vector3.zero, new Vector3(0.11f, 0.012f, 0.11f), Quaternion.Euler(0f, 0f, 90f), patchMat));
+            patchRends.Add(Cyl("BioDisc", p3.transform, Vector3.zero, new Vector3(0.115f, 0.014f, 0.115f), Quaternion.Euler(0f, 0f, 90f), patchMat));
             var patchVariants = new[] { p0, p1, p2, p3 };
 
-            // Head & Balaclava/Hood + Gas Mask Filter
+            // OVERSIZED (~1.22x) Head, Hinged Visor & Domed Helmet (top reaches ~1.42–1.45m!)
             GameObject headPivot = new GameObject("HeadMesh");
-            headPivot.transform.SetParent(upperRoot.transform, false);
-            headPivot.transform.localPosition = new Vector3(0f, 1.66f, 0f);
-            Box("HeadBalaclava", headPivot.transform, Vector3.zero, new Vector3(0.24f, 0.26f, 0.24f), skinMat);
-            Cyl("MaskFilter", headPivot.transform, new Vector3(0f, -0.08f, 0.15f), new Vector3(0.09f, 0.06f, 0.09f), Quaternion.Euler(90f, 0f, 0f), darkMat);
+            headPivot.transform.SetParent(torsoPivot.transform, false);
+            headPivot.transform.localPosition = new Vector3(0f, 0.50f, 0.01f); // world y ≈ 1.12m
+            Box("HeadBalaclava", headPivot.transform, Vector3.zero, new Vector3(0.28f, 0.27f, 0.29f), skinMat);
+            Cyl("MaskFilter", headPivot.transform, new Vector3(0f, -0.085f, 0.175f), new Vector3(0.11f, 0.06f, 0.11f), Quaternion.Euler(90f, 0f, 0f), darkMat);
 
-            // Socket_Visor (goggle frame + tinted glass lens)
+            // Oversized Socket_Visor (heavy hinged black blast shield visor plate + brow bracket + side bolts!)
             GameObject visorSocket = new GameObject("Socket_Visor");
             visorSocket.transform.SetParent(headPivot.transform, false);
-            visorSocket.transform.localPosition = new Vector3(0f, 0.02f, 0.125f);
-            Box("VisorFrame", visorSocket.transform, Vector3.zero, new Vector3(0.23f, 0.105f, 0.045f), darkMat);
-            visorRends.Add(Box("VisorLens", visorSocket.transform, new Vector3(0f, 0f, 0.018f), new Vector3(0.195f, 0.072f, 0.025f), visorMat));
+            visorSocket.transform.localPosition = new Vector3(0f, 0.105f, 0.095f);
+            Box("VisorTopBracket", visorSocket.transform, new Vector3(0f, 0.025f, 0.10f), new Vector3(0.39f, 0.06f, 0.09f), darkMat);
+            Box("VisorFrame_L", visorSocket.transform, new Vector3(-0.180f, -0.10f, 0.10f), new Vector3(0.050f, 0.21f, 0.060f), darkMat);
+            Box("VisorFrame_R", visorSocket.transform, new Vector3(+0.180f, -0.10f, 0.10f), new Vector3(0.050f, 0.21f, 0.060f), darkMat);
+            Box("VisorFrame_Bot", visorSocket.transform, new Vector3(0f, -0.205f, 0.10f), new Vector3(0.405f, 0.048f, 0.064f), darkMat);
+            Cyl("VisorHingeL", visorSocket.transform, new Vector3(-0.205f, 0.0f, 0.055f), new Vector3(0.062f, 0.032f, 0.062f), Quaternion.Euler(0f, 0f, 90f), strapMat);
+            Cyl("VisorHingeR", visorSocket.transform, new Vector3(+0.205f, 0.0f, 0.055f), new Vector3(0.062f, 0.032f, 0.062f), Quaternion.Euler(0f, 0f, 90f), strapMat);
+            visorRends.Add(Box("VisorLens", visorSocket.transform, new Vector3(0f, -0.10f, 0.104f), new Vector3(0.320f, 0.175f, 0.034f), visorMat));
 
-            // Socket_Helmet (4 distinct Soviet silhouettes!)
+            // Oversized Socket_Helmet (top dome ~1.40m, top bracket ~1.44m!)
             GameObject helmSocket = new GameObject("Socket_Helmet");
             helmSocket.transform.SetParent(headPivot.transform, false);
-            helmSocket.transform.localPosition = new Vector3(0f, 0.11f, 0f);
+            helmSocket.transform.localPosition = new Vector3(0f, 0.095f, -0.01f);
 
-            // 0: Standard Tin Dish
-            GameObject h0 = new GameObject("Helmet_0_TinDish"); h0.transform.SetParent(helmSocket.transform, false);
-            helmAccentRends.Add(Cyl("DishDome", h0.transform, new Vector3(0f, 0.02f, 0f), new Vector3(0.32f, 0.10f, 0.32f), Quaternion.identity, accentMat));
-            helmAccentRends.Add(Cyl("DishBrim", h0.transform, new Vector3(0f, -0.05f, 0f), new Vector3(0.39f, 0.018f, 0.39f), Quaternion.identity, accentMat));
-            Box("DishTape", h0.transform, new Vector3(0f, -0.01f, 0f), new Vector3(0.335f, 0.036f, 0.335f), darkMat);
+            // 0: Oversized EOD-7 Heavy Dome (default!)
+            GameObject h0 = new GameObject("Helmet_0_EodDome"); h0.transform.SetParent(helmSocket.transform, false);
+            helmAccentRends.Add(Sphere("DomeMain", h0.transform, new Vector3(0f, 0.02f, 0f), new Vector3(0.41f, 0.31f, 0.43f), accentMat));
+            Box("TopBracket", h0.transform, new Vector3(0f, 0.125f, 0.125f), new Vector3(0.13f, 0.060f, 0.10f), darkMat);
+            Box("RimBand", h0.transform, new Vector3(0f, -0.035f, 0.01f), new Vector3(0.425f, 0.048f, 0.435f), strapMat);
 
             // 1: Ribbed Miner Dome
             GameObject h1 = new GameObject("Helmet_1_MinerDome"); h1.transform.SetParent(helmSocket.transform, false);
-            helmAccentRends.Add(Sphere("Dome", h1.transform, new Vector3(0f, 0.01f, 0f), new Vector3(0.31f, 0.24f, 0.33f), accentMat));
-            helmAccentRends.Add(Box("RibC", h1.transform, new Vector3(0f, 0.09f, 0f), new Vector3(0.05f, 0.12f, 0.31f), darkMat));
-            Box("LampMount", h1.transform, new Vector3(0f, 0.06f, 0.165f), new Vector3(0.07f, 0.06f, 0.06f), darkMat);
+            helmAccentRends.Add(Sphere("Dome", h1.transform, new Vector3(0f, 0.02f, 0f), new Vector3(0.40f, 0.29f, 0.42f), accentMat));
+            Box("RibC", h1.transform, new Vector3(0f, 0.11f, 0f), new Vector3(0.065f, 0.13f, 0.39f), darkMat);
+            Box("LampMount", h1.transform, new Vector3(0f, 0.08f, 0.205f), new Vector3(0.085f, 0.065f, 0.075f), darkMat);
 
             // 2: Radio Comms Cap
             GameObject h2 = new GameObject("Helmet_2_RadioCap"); h2.transform.SetParent(helmSocket.transform, false);
-            helmAccentRends.Add(Box("CapShell", h2.transform, new Vector3(0f, 0.03f, -0.01f), new Vector3(0.28f, 0.19f, 0.30f), accentMat));
-            Box("EarCupL", h2.transform, new Vector3(-0.155f, -0.05f, 0f), new Vector3(0.06f, 0.12f, 0.12f), darkMat);
-            Box("EarCupR", h2.transform, new Vector3(0.155f, -0.05f, 0f), new Vector3(0.06f, 0.12f, 0.12f), darkMat);
-            Cyl("Antenna", h2.transform, new Vector3(-0.16f, 0.18f, -0.06f), new Vector3(0.016f, 0.20f, 0.016f), Quaternion.identity, darkMat);
+            helmAccentRends.Add(Sphere("CapShell", h2.transform, new Vector3(0f, 0.02f, -0.01f), new Vector3(0.37f, 0.28f, 0.39f), accentMat));
+            Box("EarCupL", h2.transform, new Vector3(-0.200f, -0.04f, 0f), new Vector3(0.075f, 0.145f, 0.145f), darkMat);
+            Box("EarCupR", h2.transform, new Vector3(+0.200f, -0.04f, 0f), new Vector3(0.075f, 0.145f, 0.145f), darkMat);
+            Cyl("Antenna", h2.transform, new Vector3(-0.208f, 0.21f, -0.06f), new Vector3(0.020f, 0.22f, 0.020f), Quaternion.identity, darkMat);
 
             // 3: Welded Utility Helm
             GameObject h3 = new GameObject("Helmet_3_WeldedUtility"); h3.transform.SetParent(helmSocket.transform, false);
-            helmAccentRends.Add(Box("BoxShell", h3.transform, new Vector3(0f, 0.03f, 0f), new Vector3(0.32f, 0.22f, 0.32f), accentMat));
-            Box("WeldRim", h3.transform, new Vector3(0f, -0.07f, 0.03f), new Vector3(0.35f, 0.04f, 0.36f), darkMat);
-            Box("BrowPlate", h3.transform, new Vector3(0f, 0.01f, 0.168f), new Vector3(0.30f, 0.07f, 0.04f), darkMat);
+            helmAccentRends.Add(Box("BoxShell", h3.transform, new Vector3(0f, 0.03f, 0f), new Vector3(0.40f, 0.27f, 0.41f), accentMat));
+            Box("WeldRim", h3.transform, new Vector3(0f, -0.07f, 0.035f), new Vector3(0.43f, 0.050f, 0.45f), darkMat);
+            Box("BrowPlate", h3.transform, new Vector3(0f, 0.025f, 0.210f), new Vector3(0.37f, 0.085f, 0.050f), darkMat);
             var helmVariants = new[] { h0, h1, h2, h3 };
 
-            // Stencil Quads / Depth-tested Text ("01".."04") on chest & back
-            TextMesh chestText = CreateStencilText("ChestStencilQuad", upperRoot.transform, new Vector3(0f, 1.24f, 0.165f), 180f);
-            TextMesh backText = CreateStencilText("BackStencilQuad", upperRoot.transform, new Vector3(0f, 1.28f, -0.31f), 0f);
+            // Stencil Quads / Depth-tested Text ("01".."04") on chest plate & rear pack
+            TextMesh chestText = CreateStencilText("ChestStencilQuad", torsoPivot.transform, new Vector3(0f, 0.16f, 0.226f), 180f, 0.025f);
+            TextMesh backText = CreateStencilText("BackStencilQuad", torsoPivot.transform, new Vector3(0f, 0.22f, -0.352f), 0f, 0.028f);
 
             CharacterAppearanceApplier applier = root.AddComponent<CharacterAppearanceApplier>();
             applier.ConfigureRig(
@@ -166,12 +208,58 @@ namespace Klaxon.Editor
                 helmVariants, patchVariants,
                 suitRends.ToArray(), helmAccentRends.ToArray(), visorRends.ToArray(), patchRends.ToArray(),
                 chestText, backText,
-                upperRoot.transform, legL.transform, legR.transform, armL.transform, armR.transform);
+                upperRoot.transform, legL, legR, armL, armR,
+                torsoPivot.transform, headPivot.transform, groinPivot.transform, collarPivot.transform,
+                kneeL, kneeR, elbowL, elbowR, micLedRend);
             applier.Apply(CharacterAppearanceState.Default, catalog);
             return root;
         }
 
-        private static TextMesh CreateStencilText(string name, Transform parent, Vector3 localPos, float rotY)
+        private static (Transform hip, Transform knee) BuildStubbyLeg(
+            string tag, float hipX, Transform parent,
+            Material suitMat, Material strapMat, Material darkMat, List<Renderer> suitRends)
+        {
+            GameObject hip = new GameObject($"LegPivot_{tag}");
+            hip.transform.SetParent(parent, false);
+            hip.transform.localPosition = new Vector3(hipX, 0.50f, 0f);
+            suitRends.Add(Box($"Thigh_{tag}", hip.transform, new Vector3(0f, -0.11f, 0f), new Vector3(0.235f, 0.24f, 0.265f), suitMat));
+            Box($"ThighBand_{tag}", hip.transform, new Vector3(0f, -0.16f, 0f), new Vector3(0.25f, 0.044f, 0.28f), strapMat);
+
+            GameObject knee = new GameObject($"KneePivot_{tag}");
+            knee.transform.SetParent(hip.transform, false);
+            knee.transform.localPosition = new Vector3(0f, -0.22f, 0f); // y = 0.28m off ground
+
+            // Big oversized rounded black molded knee pad + 2 thick shin straps!
+            Sphere($"KneePad_{tag}", knee.transform, new Vector3(0f, 0.01f, 0.135f), new Vector3(0.235f, 0.195f, 0.15f), darkMat);
+            suitRends.Add(Box($"Shin_{tag}", knee.transform, new Vector3(0f, -0.10f, 0f), new Vector3(0.23f, 0.20f, 0.255f), suitMat));
+            Box($"ShinStrap1_{tag}", knee.transform, new Vector3(0f, -0.02f, -0.01f), new Vector3(0.248f, 0.042f, 0.275f), strapMat);
+            Box($"ShinStrap2_{tag}", knee.transform, new Vector3(0f, -0.12f, 0f), new Vector3(0.248f, 0.042f, 0.272f), strapMat);
+
+            // Goofy oversized chunky square-toed armored boot cover (bottom touches y = 0.00m!)
+            Box($"Boot_{tag}", knee.transform, new Vector3(0f, -0.20f, 0.065f), new Vector3(0.275f, 0.16f, 0.38f), darkMat);
+            Box($"BootToe_{tag}", knee.transform, new Vector3(0f, -0.228f, 0.215f), new Vector3(0.265f, 0.105f, 0.12f), strapMat);
+            return (hip.transform, knee.transform);
+        }
+
+        private static (Transform shoulder, Transform elbow) BuildStubbyArm(
+            string tag, float shoulderX, Transform parent,
+            Material suitMat, Material strapMat, Material darkMat, List<Renderer> suitRends)
+        {
+            GameObject shoulder = new GameObject($"ArmPivot_{tag}");
+            shoulder.transform.SetParent(parent, false);
+            shoulder.transform.localPosition = new Vector3(shoulderX, 0.34f, 0f);
+            suitRends.Add(Box($"UpperArm_{tag}", shoulder.transform, new Vector3(0f, -0.105f, 0f), new Vector3(0.20f, 0.23f, 0.21f), suitMat));
+
+            GameObject elbow = new GameObject($"ElbowPivot_{tag}");
+            elbow.transform.SetParent(shoulder.transform, false);
+            elbow.transform.localPosition = new Vector3(0f, -0.20f, 0f);
+            suitRends.Add(Box($"Forearm_{tag}", elbow.transform, new Vector3(0f, -0.095f, 0f), new Vector3(0.19f, 0.21f, 0.20f), suitMat));
+            Box($"WristCuff_{tag}", elbow.transform, new Vector3(0f, -0.17f, 0f), new Vector3(0.208f, 0.056f, 0.218f), strapMat);
+            Box($"Glove_{tag}", elbow.transform, new Vector3(0f, -0.25f, 0.015f), new Vector3(0.185f, 0.16f, 0.195f), darkMat);
+            return (shoulder.transform, elbow.transform);
+        }
+
+        private static TextMesh CreateStencilText(string name, Transform parent, Vector3 localPos, float rotY, float charSize)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -182,7 +270,7 @@ namespace Klaxon.Editor
             tm.anchor = TextAnchor.MiddleCenter;
             tm.alignment = TextAlignment.Center;
             tm.fontSize = 48;
-            tm.characterSize = 0.026f;
+            tm.characterSize = charSize;
             tm.color = new Color(0.92f, 0.88f, 0.72f, 1f);
             Shader zSh = Shader.Find("Klaxon/DepthTestedText");
             if (zSh != null && tm.font != null && tm.font.material != null)
@@ -249,7 +337,14 @@ namespace Klaxon.Editor
         {
             string path = $"{MatsDir}/{name}.mat";
             Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (m != null) return m;
+            if (m != null)
+            {
+                m.SetColor("_BaseColor", col);
+                m.SetFloat("_Metallic", metallic);
+                m.SetFloat("_Smoothness", smoothness);
+                EditorUtility.SetDirty(m);
+                return m;
+            }
             Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             m = new Material(sh);
             m.SetColor("_BaseColor", col);

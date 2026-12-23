@@ -169,7 +169,7 @@ namespace Klaxon.UI
             }
 
             OnFadeAlphaChanged?.Invoke(Mathf.Clamp01((u - 0.15f) / 0.85f));
-            if (_deployTimer >= 0.85f)
+            if (_deployTimer >= 1.05f)
             {
                 Time.timeScale = 1f;
                 if (ExternalDeployHandler == null)

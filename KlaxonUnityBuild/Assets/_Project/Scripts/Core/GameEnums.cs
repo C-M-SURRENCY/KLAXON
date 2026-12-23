@@ -51,6 +51,13 @@ namespace Klaxon.Core
         DoubleLeak
     }
 
+    public enum BunkerDestination : byte
+    {
+        SaltDepot = 0,
+        PumpHouse = 1,
+        ReactorAnnex = 2
+    }
+
     public enum CarryType
     {
         Pocket,

@@ -1,6 +1,7 @@
 using System;
 using Klaxon.Core;
 using Klaxon.Player;
+using Klaxon.Voice;
 using UnityEngine;
 
 namespace Klaxon.UI
@@ -20,6 +21,7 @@ namespace Klaxon.UI
         private static readonly string[] LoiterLines = { "Buy or leave.", "Stop touching glass." };
         private static readonly string[] SaluteScoffLines = { "Save salute for parade.", "Cute. Still no discount.", "Hands down, comrade." };
         private static readonly string[] SaluteNodLines = { "...Good luck down there." };
+        private static readonly string[] YellLines = { "Stop yelling.", "Inside voice, comrade!", "My ears, idiot." };
 
         [Header("Rig Pivots")]
         [SerializeField] private Transform upperTorsoPivot;
@@ -47,6 +49,7 @@ namespace Klaxon.UI
         private float _reactTimer;
         private int _reactMode; // 0=idle, 1=nodBuy, 2=shakeBroke, 3=flashSquint, 4=tapLoiter
         private float _flashlightCooldown;
+        private float _yellCooldown;
         private float _loiterTimer;
         private float _lastInteractTime = -10f;
         private int _spamCount;
@@ -100,10 +103,12 @@ namespace Klaxon.UI
         private void Start()
         {
             _player = FindAnyObjectByType<GreyboxPlayerController>();
+            FishNetProximityVoiceSystem.OnLoudVoiceNearWorldPos += HandleLoudVoice;
         }
 
         private void OnDestroy()
         {
+            FishNetProximityVoiceSystem.OnLoudVoiceNearWorldPos -= HandleLoudVoice;
             if (_gruntClip != null) Destroy(_gruntClip);
             if (_thumpClip != null) Destroy(_thumpClip);
             if (_stampClunkClip != null) Destroy(_stampClunkClip);
@@ -175,6 +180,19 @@ namespace Klaxon.UI
             _reactTimer = 1.25f;
         }
 
+        private void HandleLoudVoice(Vector3 speakerWorldPos, float smoothedRms)
+        {
+            if (_yellCooldown > 0f || smoothedRms < VoiceConstants.QuartermasterYellRms) return;
+            if (Vector3.Distance(transform.position, speakerWorldPos) > VoiceConstants.QuartermasterYellDistM) return;
+
+            _yellCooldown = VoiceConstants.QuartermasterYellCooldownSec;
+            EmitBark(YellLines, brokeVoiceBank, _gruntClip, 0.80f);
+            if (_sfxSource != null && _thumpClip != null) _sfxSource.PlayOneShot(_thumpClip, 0.85f);
+            _reactMode = 2; // sharp scowl / wave-off head shake
+            _reactTimer = 0.95f;
+            _loiterTimer = 0f;
+        }
+
         private void EmitBark(string[] lines, AudioClip[] bank, AudioClip fallback, float pitch)
         {
             string line = lines[_rng.Next(lines.Length)];
@@ -194,6 +212,7 @@ namespace Klaxon.UI
             float dt = Time.deltaTime;
             if (_player == null) _player = FindAnyObjectByType<GreyboxPlayerController>();
             if (_flashlightCooldown > 0f) _flashlightCooldown -= dt;
+            if (_yellCooldown > 0f) _yellCooldown -= dt;
             if (_reactTimer > 0f)
             {
                 _reactTimer -= dt;

@@ -23,6 +23,8 @@ namespace Klaxon.UI
         [SerializeField] private CustomizationScreenController customizationScreen;
         [SerializeField] private QuartermasterShopController shopController;
         [SerializeField] private QuartermasterNPC quartermasterNpc;
+        [SerializeField] private DriverDispatchController dispatchController;
+        [SerializeField] private Klaxon.Containment.TruckDriverNPC driverNpc;
         [SerializeField] private PauseAndSummaryController pauseController;
         [SerializeField] private Renderer[] crewReadyLamps = new Renderer[4];
         [SerializeField] private TextMesh rublesBoardText;
@@ -79,6 +81,7 @@ namespace Klaxon.UI
             if (deployStation != null) deployStation.OnFadeAlphaChanged += SetFadeAlpha;
             if (customizationScreen != null) customizationScreen.OnAppearanceChanged += HandleAppearanceChanged;
             if (quartermasterNpc != null) quartermasterNpc.OnBark += HandleQuartermasterBark;
+            if (driverNpc != null) driverNpc.OnBark += HandleDriverBark;
             CrewWalletPersistence.OnBalanceChanged += RefreshRublesBoard;
             ContractCycleState.OnContractChanged += RefreshContractBoard;
         }
@@ -88,6 +91,7 @@ namespace Klaxon.UI
             if (deployStation != null) deployStation.OnFadeAlphaChanged -= SetFadeAlpha;
             if (customizationScreen != null) customizationScreen.OnAppearanceChanged -= HandleAppearanceChanged;
             if (quartermasterNpc != null) quartermasterNpc.OnBark -= HandleQuartermasterBark;
+            if (driverNpc != null) driverNpc.OnBark -= HandleDriverBark;
             CrewWalletPersistence.OnBalanceChanged -= RefreshRublesBoard;
             ContractCycleState.OnContractChanged -= RefreshContractBoard;
         }
@@ -101,6 +105,13 @@ namespace Klaxon.UI
             if (pauseController == null) pauseController = FindAnyObjectByType<PauseAndSummaryController>();
             if (shopController == null) shopController = FindAnyObjectByType<QuartermasterShopController>();
             if (quartermasterNpc == null) quartermasterNpc = FindAnyObjectByType<QuartermasterNPC>();
+            if (dispatchController == null) dispatchController = FindAnyObjectByType<DriverDispatchController>();
+            if (driverNpc == null) driverNpc = FindAnyObjectByType<Klaxon.Containment.TruckDriverNPC>();
+            if (driverNpc != null)
+            {
+                driverNpc.OnBark -= HandleDriverBark;
+                driverNpc.OnBark += HandleDriverBark;
+            }
             if (quartermasterNpc != null)
             {
                 quartermasterNpc.OnBark -= HandleQuartermasterBark;
@@ -170,6 +181,11 @@ namespace Klaxon.UI
             hudController?.ShowBark($"QUARTERMASTER: \"{line}\"", 2.8f);
         }
 
+        private void HandleDriverBark(string line)
+        {
+            hudController?.ShowBark($"DRIVER: \"{line}\"", 2.8f);
+        }
+
         private void RefreshRublesBoard(int balance)
         {
             if (rublesBoardText != null)
@@ -231,6 +247,7 @@ namespace Klaxon.UI
             {
                 bool uiOpen = (customizationScreen != null && customizationScreen.IsOpen)
                     || (shopController != null && shopController.IsOpen)
+                    || (dispatchController != null && dispatchController.IsOpen)
                     || (pauseController != null && pauseController.IsPaused);
                 hudController.SetPrompt(uiOpen ? string.Empty : player.CurrentPrompt, uiOpen ? 0f : player.HoldProgressNormalized);
             }

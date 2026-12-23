@@ -172,7 +172,8 @@ namespace Klaxon.UI
             var gen = new BunkerGenerator();
             int effectiveChunks = ContractCycleState.ComputeSpineChunksForRun(ContractCycleState.RunInCycle);
             spineChunkCount = Mathf.Clamp(effectiveChunks, 5, 7);
-            LayoutManifest manifest = gen.Generate(ContractCycleState.CurrentCycle, spineChunkCount, sideRoomMin, sideRoomMax, seed);
+            BunkerDestination dest = ContractCycleState.SelectedDestination;
+            LayoutManifest manifest = gen.Generate(ContractCycleState.CurrentCycle, spineChunkCount, sideRoomMin, sideRoomMax, seed, dest);
             _currentManifest = manifest;
 
             var rng = new System.Random(seed ^ 0x5A3C19);
@@ -707,11 +708,11 @@ namespace Klaxon.UI
                 sectorLoop.RebindGeneratedContainment(cradleZone, stations, cradleLamp, wallBoardText);
             }
 
-            // Activate The Watchman (Light-Locked Stalker) on Run 2/3 & Run 3/3! (F7 toggles in Run 1/3 for instant testing!)
+            // Activate The Watchman (Light-Locked Stalker) on Run 2/3, Run 3/3, or Reactor Annex! (F7 toggles in Run 1/3 for instant testing!)
             WatchmanAI watchman = FindAnyObjectByType<WatchmanAI>();
             if (watchman != null)
             {
-                bool spawnWatchman = ContractCycleState.RunInCycle >= 2;
+                bool spawnWatchman = ContractCycleState.RunInCycle >= 2 || dest == BunkerDestination.ReactorAnnex;
                 Vector3 wmPos = manifest.SpineWaypoints.Count > 2
                     ? manifest.SpineWaypoints[Mathf.Min(manifest.SpineWaypoints.Count - 2, 3)]
                     : new Vector3(0f, 0f, 22f);
@@ -720,7 +721,7 @@ namespace Klaxon.UI
 
             string clearCheck = (kickBlocks == 0 && shelvesOk && !manifest.FallbackUsed) ? "PASS" : (shelvesOk && kickBlocks == 0 ? "PASS(FALLBACK)" : "FAIL");
             int totalDoors = doubleDoorsBuilt + sideDoorsBuilt;
-            Debug.Log($"[BunkerGen] Seed={seed} | Spine={manifest.SpineChunkCount} chunks (~{manifest.TotalSpineLengthM:0}m) | SideRooms={manifest.SideRoomCount} | BypassLoop={manifest.BypassCellCount} cells | Vents={manifest.Vents.Count} | Doors={totalDoors} ({doubleDoorsBuilt} double) | ClearCheck={clearCheck} | {kickBlocks} KickLightBlocks");
+            Debug.Log($"[BunkerGen] Site={ContractCycleState.FormatDestinationLabel(dest)} | Seed={seed} | Spine={manifest.SpineChunkCount} chunks (~{manifest.TotalSpineLengthM:0}m) | SideRooms={manifest.SideRoomCount} | BypassLoop={manifest.BypassCellCount} cells | Vents={manifest.Vents.Count} | Doors={totalDoors} ({doubleDoorsBuilt} double) | ClearCheck={clearCheck} | {kickBlocks} KickLightBlocks");
 
             OnBunkerGenerated?.Invoke(seed);
             return manifest;

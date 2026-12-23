@@ -100,7 +100,7 @@ namespace Klaxon.Containment
                 bombDolly = FindAnyObjectByType<BombDollyController>();
             }
 
-            if (playerRig == null)
+            if (playOnStart && playerRig == null)
             {
                 GameObject p = GameObject.FindGameObjectWithTag("Player");
                 if (p != null) playerRig = p.transform;
@@ -226,7 +226,10 @@ namespace Klaxon.Containment
                 bombDolly.SetTransportLocked(false);
             }
 
-            SyncAnchoredPlayer();
+            if (playOnStart)
+            {
+                SyncAnchoredPlayer();
+            }
             SetPhase(TruckIntroPhase.Complete);
             OnSeatedStateChanged?.Invoke(false, 0f);
             OnPlayerAnchorStateChanged?.Invoke(false);
@@ -369,7 +372,10 @@ namespace Klaxon.Containment
                     }
 
                     SetPhase(TruckIntroPhase.Complete);
-                    SyncAnchoredPlayer();
+                    if (playOnStart)
+                    {
+                        SyncAnchoredPlayer();
+                    }
                     OnSeatedStateChanged?.Invoke(false, 0f);
                     OnPlayerAnchorStateChanged?.Invoke(false);
                     OnIntroComplete?.Invoke();

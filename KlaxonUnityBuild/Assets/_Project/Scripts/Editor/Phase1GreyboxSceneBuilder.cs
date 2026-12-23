@@ -2020,9 +2020,9 @@ namespace Klaxon.Editor
             playerObj.tag = "Player";
             playerObj.transform.position = new Vector3(0f, 0.05f, -2.6f);
             CharacterController cc = playerObj.AddComponent<CharacterController>();
-            cc.radius = 0.38f;
-            cc.height = 1.85f;
-            cc.center = new Vector3(0f, 0.925f, 0f);
+            cc.radius = 0.43f;
+            cc.height = 1.44f;
+            cc.center = new Vector3(0f, 0.72f, 0f);
 
             KlaxonInputReader reader = playerObj.AddComponent<KlaxonInputReader>();
             InputActionAsset inputAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
@@ -2034,7 +2034,7 @@ namespace Klaxon.Editor
             GameObject camObj = new GameObject("Main Camera");
             camObj.tag = "MainCamera";
             camObj.transform.SetParent(playerObj.transform, false);
-            camObj.transform.localPosition = new Vector3(0f, 1.58f, 0f);
+            camObj.transform.localPosition = new Vector3(0f, 1.16f, 0f);
             Camera cam = camObj.AddComponent<Camera>();
             cam.nearClipPlane = 0.08f;
             cam.fieldOfView = 82f;

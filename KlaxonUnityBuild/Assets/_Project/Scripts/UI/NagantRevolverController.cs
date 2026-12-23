@@ -516,7 +516,7 @@ namespace Klaxon.UI
                 _cylinderTransform.localRotation = Quaternion.Euler(0f, 0f, cylAngle);
             }
 
-            float targetHammer = _cockedSingleAction ? -52f : (daProgress * -46f);
+            float targetHammer = _cockedSingleAction ? -54f : (daProgress * -48f);
             float hammerDeg = _hammerDyn.Update(clampedDt, targetHammer);
             if (_hammerTransform != null) _hammerTransform.localRotation = Quaternion.Euler(hammerDeg, 0f, 0f);
 
@@ -526,7 +526,7 @@ namespace Klaxon.UI
 
             // Base hip vs crisp ADS (rear V-notch + ivory pip sit at y=+0.0675 in scaled local space -> dead center!)
             Vector3 hipLocal = new Vector3(0.180f, -0.148f, 0.345f);
-            Vector3 adsLocal = new Vector3(0f, -0.0675f, 0.245f);
+            Vector3 adsLocal = new Vector3(0f, -0.0675f, 0.275f);
             Vector3 basePos = Vector3.Lerp(hipLocal, adsLocal, ads01);
 
             Vector3 inspectOffset = new Vector3(-0.145f, 0.055f, -0.055f) * inspect01;
@@ -679,11 +679,16 @@ namespace Klaxon.UI
             {
                 Material pMat = new Material(pSh);
                 pMat.SetFloat("_Surface", 1f);
+                pMat.SetFloat("_Blend", 0f);
+                pMat.SetFloat("_AlphaClip", 0f);
+                pMat.SetOverrideTag("RenderType", "Transparent");
+                pMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                pMat.DisableKeyword("_ALPHATEST_ON");
                 pMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
                 pMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
                 pMat.SetInt("_ZWrite", 0);
-                pMat.renderQueue = 3000;
-                pMat.SetColor("_BaseColor", new Color(0.80f, 0.80f, 0.78f, 0.55f));
+                pMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                pMat.SetColor("_BaseColor", new Color(0.80f, 0.80f, 0.78f, 0.50f));
                 if (circleTex != null) { pMat.SetTexture("_BaseMap", circleTex); pMat.mainTexture = circleTex; }
                 host.GetComponent<ParticleSystemRenderer>().material = pMat;
             }
@@ -714,10 +719,15 @@ namespace Klaxon.UI
             {
                 Material mat = new Material(pSh);
                 mat.SetFloat("_Surface", 1f);
+                mat.SetFloat("_Blend", 2f);
+                mat.SetFloat("_AlphaClip", 0f);
+                mat.SetOverrideTag("RenderType", "Transparent");
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.DisableKeyword("_ALPHATEST_ON");
                 mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
                 mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
                 mat.SetInt("_ZWrite", 0);
-                mat.renderQueue = 3050;
+                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 50;
                 mat.SetColor("_BaseColor", new Color(1.0f, 0.82f, 0.36f, 1f) * 2.8f);
                 if (_sparkTex != null) { mat.SetTexture("_BaseMap", _sparkTex); mat.mainTexture = _sparkTex; }
                 psr.material = mat;

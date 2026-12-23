@@ -90,8 +90,8 @@ MonoBehaviour:
   groundAccelMps2: 28
   groundDecelMps2: 24
   airAccelMps2: 9.5
-  standHeightM: 1.85
-  crouchHeightM: 1.15
+  standHeightM: 1.44
+  crouchHeightM: 0.98
   crouchLerpSpeed: 11
   jumpHeightM: 1.12
   gravity: -21.5

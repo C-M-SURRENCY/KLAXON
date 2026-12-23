@@ -46,9 +46,9 @@ MonoBehaviour:
   twoGripForceMult: 0.62
   threeGripForceMult: 0.9
   fourGripForceMult: 1.32
-  gripStandoffDistM: 0.9
-  gripMinStandoffM: 0.74
-  gripMaxStandoffM: 1.12
+  gripStandoffDistM: 0.96
+  gripMinStandoffM: 0.82
+  gripMaxStandoffM: 1.18
   gripLateralLimitM: 0.56
   gripLookSensitivityMult: 0.42
   gripStrafeSpeedMult: 0.52
@@ -56,11 +56,11 @@ MonoBehaviour:
   releaseClearanceMarginM: 0.14
   releasePushOutSpeedMps: 4.5
   soloCameraDropM: 0.085
-  soloCameraBobAmpM: 0.032
+  soloCameraBobAmpM: 0.008
   soloCameraBobFreqHz: 1.9
   strainArmDropM: 0.045
-  cameraRollSwayDeg: 2.8
-  cameraTurnLagDeg: 1.4
+  cameraRollSwayDeg: 0.85
+  cameraTurnLagDeg: 0.45
   soloOffAxisPullTorqueNm: 240
   rhythmicWobbleTorqueNm: 210
   wobbleFrequencyHz: 2.1

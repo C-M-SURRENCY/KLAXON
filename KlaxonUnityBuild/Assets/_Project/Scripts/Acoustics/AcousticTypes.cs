@@ -18,7 +18,8 @@ namespace Klaxon.Acoustics
         ACT_PATCH_BURNOUT,
         ACT_VIAL_SHATTER,
         ACT_BLAST_DOOR_WHEEL,
-        ACT_KLAXON_SIREN
+        ACT_KLAXON_SIREN,
+        ACT_PLAYER_VOICE
     }
 
     public readonly struct AcousticEvent

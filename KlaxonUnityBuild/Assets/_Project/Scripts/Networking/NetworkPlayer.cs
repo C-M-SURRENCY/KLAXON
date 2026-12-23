@@ -390,7 +390,20 @@ namespace Klaxon.Networking
                         Quaternion.Slerp(transform.rotation, SyncRot.Value, t));
                 }
 
-                if (remoteSuitVisualRoot != null)
+                if (appearanceApplier != null)
+                {
+                    appearanceApplier.UpdateAlivePose(
+                        Time.deltaTime,
+                        Time.time,
+                        SyncCrouch.Value,
+                        SyncSeatedInTruck.Value ? 0f : SyncMoveSpeed01.Value,
+                        SyncLookPitch.Value,
+                        SyncLookYawOffset.Value,
+                        isDancingJig: false,
+                        jigBeatPhase01: 0f,
+                        lookingAtMirror: false);
+                }
+                else if (remoteSuitVisualRoot != null)
                 {
                     float targetYScale = SyncCrouch.Value ? 0.68f : 1.0f;
                     Vector3 s = _baseSuitScale;

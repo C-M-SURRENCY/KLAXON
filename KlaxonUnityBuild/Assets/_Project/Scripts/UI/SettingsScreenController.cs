@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Klaxon.Settings;
+using Klaxon.Voice;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -49,6 +50,14 @@ namespace Klaxon.UI
         // Rebind state
         private InputActionRebindingExtensions.RebindingOperation _activeRebindOp;
         private readonly Dictionary<string, Button> _rebindButtons = new Dictionary<string, Button>();
+        private bool _listeningPttKey;
+        private readonly List<string> _micDevices = new List<string>();
+        private VisualElement _voiceMeterFill;
+        private VisualElement _voiceGateMarker;
+        private Label _voiceMicStatus;
+        private Label _voicePttWarning;
+        private Button _btnVoicePtt;
+        private Button _btnTestMic;
 
         public bool IsOpen => _isOpen;
 
@@ -69,6 +78,8 @@ namespace Klaxon.UI
         private void OnDisable()
         {
             CancelActiveRebind();
+            _listeningPttKey = false;
+            FishNetProximityVoiceSystem.StopLoopbackIfActive();
         }
 
         public void SetReferences(UIDocument doc, InputActionAsset actions)
@@ -86,6 +97,7 @@ namespace Klaxon.UI
             _isDirty = false;
             _isOpen = true;
             BindUi();
+            PopulateVoiceDevices();
             PopulateControlsFromWorkingCopy();
             SwitchTab(_activeTab);
             _backdrop?.RemoveFromClassList("hidden");
@@ -96,6 +108,9 @@ namespace Klaxon.UI
         public void Close()
         {
             CancelActiveRebind();
+            _listeningPttKey = false;
+            FishNetProximityVoiceSystem.Instance.SetLoopbackEnabled(false);
+            UpdateTestMicButtonVisual(false);
             if (_revertModalActive)
             {
                 RevertDisplaySafetyChanges();
@@ -115,7 +130,13 @@ namespace Klaxon.UI
                 return;
             }
 
-            // Esc priority: (1) cancel active rebind, (2) revert display safety modal, (3) close Settings.
+            // Esc priority: (1) cancel active rebind/PTT capture, (2) revert display safety modal, (3) close Settings.
+            if (_listeningPttKey)
+            {
+                PollPttRebindKey();
+                return;
+            }
+
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 if (_activeRebindOp != null)
@@ -147,6 +168,8 @@ namespace Klaxon.UI
                     RevertDisplaySafetyChanges();
                 }
             }
+
+            UpdateVoiceLiveMeter();
         }
 
         private void BindUi()
@@ -163,6 +186,12 @@ namespace Klaxon.UI
             _revertCountdownLabel = _root.Q<Label>("revert-countdown");
             _conflictBanner = _root.Q<Label>("rebind-conflict");
             _rebindContainer = _root.Q<VisualElement>("rebind-container");
+            _voiceMeterFill = _root.Q<VisualElement>("voice-meter-fill");
+            _voiceGateMarker = _root.Q<VisualElement>("voice-gate-marker");
+            _voiceMicStatus = _root.Q<Label>("voice-mic-status");
+            _voicePttWarning = _root.Q<Label>("voice-ptt-warning");
+            _btnVoicePtt = _root.Q<Button>("btn-voice-ptt");
+            _btnTestMic = _root.Q<Button>("btn-test-mic");
 
             _tabButtons = new[]
             {
@@ -197,6 +226,8 @@ namespace Klaxon.UI
             BindButton("btn-back", Close);
             BindButton("btn-keep-display", ConfirmDisplaySafetyChanges);
             BindButton("btn-revert-display", RevertDisplaySafetyChanges);
+            BindButton("btn-voice-ptt", BeginPttRebind);
+            BindButton("btn-test-mic", ToggleMicLoopbackTest);
 
             BuildDisplayDropdowns();
             BuildStaticDropdowns();
@@ -366,8 +397,31 @@ namespace Klaxon.UI
             WireSlider("sl-voice", "val-voice", v => { _workingCopy.voiceVolume = v; SettingsManager.Instance.ApplyPreview(_workingCopy); }, v => $"{Mathf.RoundToInt(v * 100f)}%");
             WireSlider("sl-ui", "val-ui", v => { _workingCopy.uiVolume = v; SettingsManager.Instance.ApplyPreview(_workingCopy); }, v => $"{Mathf.RoundToInt(v * 100f)}%");
             WireToggle("tg-mute-unfocused", v => _workingCopy.muteWhenUnfocused = v);
-            WireDropdownIndex("dd-voice-mode", i => _workingCopy.voiceMode = (KlaxonVoiceMode)i);
-            WireSlider("sl-mic-gain", "val-mic-gain", v => _workingCopy.micInputGain = v, v => $"{Mathf.RoundToInt(v * 100f)}%");
+            WireDropdownIndex("dd-voice-device", i =>
+            {
+                if (i >= 0 && i < _micDevices.Count)
+                {
+                    _workingCopy.voiceInputDevice = i == 0 ? string.Empty : _micDevices[i];
+                    SettingsManager.Instance.ApplyPreview(_workingCopy);
+                }
+            });
+            WireDropdownIndex("dd-voice-mode", i =>
+            {
+                _workingCopy.voiceMode = (KlaxonVoiceMode)i;
+                UpdatePttRowDimState(_workingCopy.voiceMode);
+                SettingsManager.Instance.ApplyPreview(_workingCopy);
+            });
+            WireSlider("sl-mic-gain", "val-mic-gain", v =>
+            {
+                _workingCopy.micInputGain = v;
+                SettingsManager.Instance.ApplyPreview(_workingCopy);
+            }, v => $"{Mathf.RoundToInt(v * 100f)}%");
+            WireSlider("sl-voice-gate", "val-voice-gate", v =>
+            {
+                _workingCopy.voiceNoiseGate = v;
+                UpdateVoiceGateMarker(v);
+                SettingsManager.Instance.ApplyPreview(_workingCopy);
+            }, v => $"{v:0.000}");
             WireToggle("tg-subtitles", v => _workingCopy.subtitlesEnabled = v);
             WireDropdownIndex("dd-sub-size", i => _workingCopy.subtitleSize = (KlaxonSubtitleSize)i);
 
@@ -598,7 +652,18 @@ namespace Klaxon.UI
             SetSlider("sl-ui", "val-ui", _workingCopy.uiVolume, v => $"{Mathf.RoundToInt(v * 100f)}%");
             SetToggle("tg-mute-unfocused", _workingCopy.muteWhenUnfocused);
             SetDropdownIndex("dd-voice-mode", (int)_workingCopy.voiceMode);
+            UpdatePttRowDimState(_workingCopy.voiceMode);
+            if (_micDevices.Count > 0)
+            {
+                int devIdx = string.IsNullOrEmpty(_workingCopy.voiceInputDevice)
+                    ? 0
+                    : _micDevices.FindIndex(d => string.Equals(d, _workingCopy.voiceInputDevice, StringComparison.Ordinal));
+                SetDropdownIndex("dd-voice-device", devIdx >= 0 ? devIdx : 0);
+            }
+            if (_btnVoicePtt != null) _btnVoicePtt.text = FishNetProximityVoiceSystem.FormatPttDisplay(_workingCopy.voicePttKey);
             SetSlider("sl-mic-gain", "val-mic-gain", _workingCopy.micInputGain, v => $"{Mathf.RoundToInt(v * 100f)}%");
+            SetSlider("sl-voice-gate", "val-voice-gate", _workingCopy.voiceNoiseGate, v => $"{v:0.000}");
+            UpdateVoiceGateMarker(_workingCopy.voiceNoiseGate);
             SetToggle("tg-subtitles", _workingCopy.subtitlesEnabled);
             SetDropdownIndex("dd-sub-size", (int)_workingCopy.subtitleSize);
 
@@ -738,6 +803,157 @@ namespace Klaxon.UI
                 if (vsyncOn) note.RemoveFromClassList("hidden");
                 else note.AddToClassList("hidden");
             }
+        }
+
+        private void PopulateVoiceDevices()
+        {
+            _micDevices.Clear();
+            _micDevices.Add("Default");
+            string[] devs = Microphone.devices;
+            if (devs != null)
+            {
+                for (int i = 0; i < devs.Length; i++)
+                {
+                    if (!string.IsNullOrEmpty(devs[i]) && !_micDevices.Contains(devs[i]))
+                    {
+                        _micDevices.Add(devs[i]);
+                    }
+                }
+            }
+
+            DropdownField ddDev = _root?.Q<DropdownField>("dd-voice-device");
+            if (ddDev != null) ddDev.choices = new List<string>(_micDevices);
+        }
+
+        private void BeginPttRebind()
+        {
+            CancelActiveRebind();
+            _listeningPttKey = true;
+            if (_btnVoicePtt != null)
+            {
+                _btnVoicePtt.text = "PRESS KEY (ESC)...";
+                _btnVoicePtt.AddToClassList("rebind-btn-listening");
+            }
+        }
+
+        private void PollPttRebindKey()
+        {
+            Mouse m = Mouse.current;
+            if (m != null)
+            {
+                if (m.backButton.wasPressedThisFrame) { FinishPttRebind("mouse4"); return; }
+                if (m.forwardButton.wasPressedThisFrame) { FinishPttRebind("mouse5"); return; }
+                if (m.middleButton.wasPressedThisFrame) { FinishPttRebind("mouse3"); return; }
+            }
+
+            Keyboard kb = Keyboard.current;
+            if (kb == null) return;
+            if (kb.escapeKey.wasPressedThisFrame)
+            {
+                _listeningPttKey = false;
+                if (_btnVoicePtt != null)
+                {
+                    _btnVoicePtt.RemoveFromClassList("rebind-btn-listening");
+                    _btnVoicePtt.text = FishNetProximityVoiceSystem.FormatPttDisplay(_workingCopy?.voicePttKey);
+                }
+                return;
+            }
+
+            foreach (var keyCtrl in kb.allKeys)
+            {
+                if (keyCtrl != null && keyCtrl.wasPressedThisFrame && keyCtrl.keyCode != Key.None)
+                {
+                    FinishPttRebind(keyCtrl.keyCode.ToString().ToLowerInvariant());
+                    return;
+                }
+            }
+        }
+
+        private void FinishPttRebind(string keyName)
+        {
+            _listeningPttKey = false;
+            if (_workingCopy != null) _workingCopy.voicePttKey = keyName;
+            if (_btnVoicePtt != null)
+            {
+                _btnVoicePtt.RemoveFromClassList("rebind-btn-listening");
+                _btnVoicePtt.text = FishNetProximityVoiceSystem.FormatPttDisplay(keyName);
+            }
+
+            if (_voicePttWarning != null)
+            {
+                if (string.Equals(keyName, "v", StringComparison.OrdinalIgnoreCase))
+                {
+                    _voicePttWarning.text = "WARNING: [V] is used for Crew Rituals — recommend [T] or [Mouse4].";
+                    _voicePttWarning.RemoveFromClassList("hidden");
+                }
+                else
+                {
+                    _voicePttWarning.AddToClassList("hidden");
+                }
+            }
+
+            SettingsManager.Instance.ApplyPreview(_workingCopy);
+            MarkDirty();
+        }
+
+        private void ToggleMicLoopbackTest()
+        {
+            var voice = FishNetProximityVoiceSystem.Instance;
+            bool next = !voice.IsLoopbackEnabled;
+            voice.SetLoopbackEnabled(next);
+            UpdateTestMicButtonVisual(next);
+        }
+
+        private void UpdateTestMicButtonVisual(bool active)
+        {
+            if (_btnTestMic == null) return;
+            _btnTestMic.text = active ? "STOP TEST" : "TEST MIC";
+            if (active) _btnTestMic.AddToClassList("voice-test-btn-active");
+            else _btnTestMic.RemoveFromClassList("voice-test-btn-active");
+        }
+
+        private void UpdatePttRowDimState(KlaxonVoiceMode mode)
+        {
+            VisualElement row = _root?.Q<VisualElement>("row-voice-ptt");
+            if (row == null) return;
+            if (mode == KlaxonVoiceMode.OpenMic) row.AddToClassList("dimmed");
+            else row.RemoveFromClassList("dimmed");
+        }
+
+        private void UpdateVoiceGateMarker(float gateThreshold)
+        {
+            if (_voiceGateMarker == null) return;
+            // Meter maps 0.0..0.75 RMS across 0..100% width for clear Whisper/Talk/Scream resolution
+            float pct = Mathf.Clamp01(gateThreshold / 0.75f) * 100f;
+            _voiceGateMarker.style.left = Length.Percent(pct);
+        }
+
+        private void UpdateVoiceLiveMeter()
+        {
+            if (_voiceMicStatus != null)
+            {
+                if (!FishNetProximityVoiceSystem.HasLocalMicrophone)
+                {
+                    _voiceMicStatus.text = "MIC: NO MIC DETECTED — voice capture disabled cleanly.";
+                }
+                else
+                {
+                    string dev = FishNetProximityVoiceSystem.ActiveMicDeviceName;
+                    string state = FishNetProximityVoiceSystem.IsLocalTransmitting ? "TRANSMITTING" : "READY";
+                    _voiceMicStatus.text = $"MIC: {state} ({dev}) — 16 kHz IMA ADPCM (8.1 KB/s active)";
+                }
+            }
+
+            if (_voiceMeterFill == null) return;
+            float rms = FishNetProximityVoiceSystem.LocalCurrentRms;
+            float pct = Mathf.Clamp01(rms / 0.75f) * 100f;
+            _voiceMeterFill.style.width = Length.Percent(pct);
+            Color fillCol = rms >= VoiceConstants.ScreamMinRms
+                ? new Color(1.0f, 0.24f, 0.18f, 1f)
+                : rms >= VoiceConstants.YellMinRms
+                    ? new Color(0.98f, 0.68f, 0.16f, 1f)
+                    : new Color(0.24f, 0.88f, 0.38f, 1f);
+            _voiceMeterFill.style.backgroundColor = fillCol;
         }
 
         private void MarkDirty()

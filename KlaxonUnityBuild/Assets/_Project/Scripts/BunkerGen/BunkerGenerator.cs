@@ -181,16 +181,23 @@ namespace Klaxon.BunkerGen
             return pool[rng.Next(pool.Length)];
         }
 
-        public LayoutManifest Generate(int sectorIndex, int spineChunkCount, int sideRoomMin, int sideRoomMax, int baseSeed)
+        public LayoutManifest Generate(
+            int sectorIndex,
+            int spineChunkCount,
+            int sideRoomMin,
+            int sideRoomMax,
+            int baseSeed,
+            BunkerDestination destination = BunkerDestination.SaltDepot)
         {
             spineChunkCount = Math.Max(5, Math.Min(7, spineChunkCount));
+            if (destination == BunkerDestination.PumpHouse) sideRoomMax = Math.Max(sideRoomMax + 1, 4);
             sideRoomMin = Math.Max(2, sideRoomMin);
-            sideRoomMax = Math.Max(sideRoomMin, Math.Min(3, sideRoomMax));
+            sideRoomMax = Math.Max(sideRoomMin, Math.Min(4, sideRoomMax));
 
             for (int attempt = 0; attempt < GameConstants.MAX_GEN_RETRIES * 3; attempt++)
             {
                 int seed = attempt == 0 ? baseSeed : (baseSeed ^ (attempt * unchecked((int)0x9E3779B9u))) & 0x7FFFFFFF;
-                LayoutManifest candidate = TryGenerateOnce(sectorIndex, spineChunkCount, sideRoomMin, sideRoomMax, seed, baseSeed);
+                LayoutManifest candidate = TryGenerateOnce(sectorIndex, spineChunkCount, sideRoomMin, sideRoomMax, seed, baseSeed, destination);
                 if (Validate(candidate))
                 {
                     return candidate;
@@ -200,7 +207,14 @@ namespace Klaxon.BunkerGen
             return BuildFallbackLinearLayout(sectorIndex, spineChunkCount, baseSeed);
         }
 
-        private static LayoutManifest TryGenerateOnce(int sectorIndex, int spineCount, int sideMin, int sideMax, int attemptSeed, int reportedSeed)
+        private static LayoutManifest TryGenerateOnce(
+            int sectorIndex,
+            int spineCount,
+            int sideMin,
+            int sideMax,
+            int attemptSeed,
+            int reportedSeed,
+            BunkerDestination destination)
         {
             var rng = new System.Random(attemptSeed);
             var occupied = new HashSet<Vector2Int>();
@@ -233,8 +247,8 @@ namespace Klaxon.BunkerGen
                 ChunkKind.SpineStraight
             };
 
-            // Build balanced anti-repetition sequence of spineChunkCount modules!
-            ChunkKind[] planned = BuildVariedSpinePlan(spineCount, rng, turnOptions);
+            // Build balanced anti-repetition sequence of spineChunkCount modules biased by chosen BunkerDestination!
+            ChunkKind[] planned = BuildVariedSpinePlan(spineCount, rng, turnOptions, destination);
             int doubleDoorCount = 0;
             bool leakingPipePlaced = false;
 
@@ -565,24 +579,57 @@ namespace Klaxon.BunkerGen
             return CardinalDir.West;
         }
 
-        private static ChunkKind[] BuildVariedSpinePlan(int spineCount, System.Random rng, List<ChunkKind> unusedPool)
+        private static ChunkKind[] BuildVariedSpinePlan(
+            int spineCount,
+            System.Random rng,
+            List<ChunkKind> unusedPool,
+            BunkerDestination destination = BunkerDestination.SaltDepot)
         {
-            // Required variety mix inside 5–7 chunks (anti-repetition: never two identical kinds back-to-back!):
-            // - At least 1 CornerBend (L or R)
-            // - At least 1 ShelvingSlalom
-            // - At least 1 LowPipeGallery
-            // - At least 1 JunctionBay
-            // - At least 2 DoubleDoorThreshold (spaced apart!)
-            var required = new List<ChunkKind>
+            // Required variety mix inside 5–7 chunks (anti-repetition: never two identical kinds back-to-back!)
+            // Biased cleanly by selected Truck Driver destination:
+            // - SaltDepot: balanced baseline
+            // - PumpHouse: guaranteed FloodedPipeTrench + extra side-room loot
+            // - ReactorAnnex: denser LowPipeGallery + OctagonalTurbineChamber + CatwalkOverlookBay!
+            List<ChunkKind> required;
+            if (destination == BunkerDestination.PumpHouse)
             {
-                ChunkKind.DoubleDoorThreshold,
-                rng.Next(2) == 0 ? ChunkKind.OctagonalTurbineChamber : ChunkKind.CatwalkOverlookBay,
-                rng.Next(2) == 0 ? ChunkKind.FloodedPipeTrench : ChunkKind.SlopedRampHall,
-                ChunkKind.LowPipeGallery,
-                rng.Next(2) == 0 ? ChunkKind.CornerBendLeft : ChunkKind.CornerBendRight,
-                ChunkKind.ShelvingSlalom,
-                ChunkKind.JunctionBay
-            };
+                required = new List<ChunkKind>
+                {
+                    ChunkKind.DoubleDoorThreshold,
+                    ChunkKind.FloodedPipeTrench,
+                    ChunkKind.SlopedRampHall,
+                    ChunkKind.JunctionBay,
+                    rng.Next(2) == 0 ? ChunkKind.CornerBendLeft : ChunkKind.CornerBendRight,
+                    ChunkKind.FloodedPipeTrench,
+                    ChunkKind.LowPipeGallery
+                };
+            }
+            else if (destination == BunkerDestination.ReactorAnnex)
+            {
+                required = new List<ChunkKind>
+                {
+                    ChunkKind.DoubleDoorThreshold,
+                    ChunkKind.OctagonalTurbineChamber,
+                    ChunkKind.LowPipeGallery,
+                    ChunkKind.CatwalkOverlookBay,
+                    rng.Next(2) == 0 ? ChunkKind.CornerBendLeft : ChunkKind.CornerBendRight,
+                    ChunkKind.ShelvingSlalom,
+                    ChunkKind.LowPipeGallery
+                };
+            }
+            else
+            {
+                required = new List<ChunkKind>
+                {
+                    ChunkKind.DoubleDoorThreshold,
+                    rng.Next(2) == 0 ? ChunkKind.OctagonalTurbineChamber : ChunkKind.CatwalkOverlookBay,
+                    rng.Next(2) == 0 ? ChunkKind.FloodedPipeTrench : ChunkKind.SlopedRampHall,
+                    ChunkKind.LowPipeGallery,
+                    rng.Next(2) == 0 ? ChunkKind.CornerBendLeft : ChunkKind.CornerBendRight,
+                    ChunkKind.ShelvingSlalom,
+                    ChunkKind.JunctionBay
+                };
+            }
 
             if (spineCount >= 7)
             {

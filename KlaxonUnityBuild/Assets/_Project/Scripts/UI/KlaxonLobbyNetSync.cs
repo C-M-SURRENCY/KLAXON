@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
+using Klaxon.Containment;
 using Klaxon.Core;
 using Klaxon.Items;
 using Klaxon.Networking;
@@ -20,12 +21,15 @@ namespace Klaxon.UI
         public readonly SyncVar<int> SyncCrewRubles = new SyncVar<int>(CrewWalletPersistence.DefaultStartingRubles);
         public readonly SyncVar<int> SyncReadyCount = new SyncVar<int>(1);
         public readonly SyncVar<int> SyncTotalPlayers = new SyncVar<int>(1);
+        public readonly SyncVar<byte> SyncDestination = new SyncVar<byte>(0);
         public readonly SyncList<int> SyncCrateKinds = new SyncList<int>();
 
         [SerializeField] private QuartermasterShopController shopController;
         [SerializeField] private QuartermasterNPC quartermasterNpc;
         [SerializeField] private TruckCargoCrate cargoCrate;
         [SerializeField] private LobbyDeployStation deployStation;
+        [SerializeField] private DriverDispatchController dispatchController;
+        [SerializeField] private CabDividerGate cabDivider;
 
         private bool _deployQueued;
         private float _deployFadeTimer;
@@ -37,6 +41,12 @@ namespace Klaxon.UI
             SyncCrewRubles.OnChange += HandleRublesChanged;
             SyncReadyCount.OnChange += (_, __, ___) => RefreshSessionCounts();
             SyncTotalPlayers.OnChange += (_, __, ___) => RefreshSessionCounts();
+            SyncDestination.OnChange += HandleDestinationChanged;
+        }
+
+        private void HandleDestinationChanged(byte prev, byte next, bool asServer)
+        {
+            ContractCycleState.SetSelectedDestination((BunkerDestination)next);
         }
 
         private void ResolveRefs()
@@ -45,6 +55,8 @@ namespace Klaxon.UI
             if (quartermasterNpc == null) quartermasterNpc = FindAnyObjectByType<QuartermasterNPC>();
             if (cargoCrate == null) cargoCrate = FindAnyObjectByType<TruckCargoCrate>();
             if (deployStation == null) deployStation = FindAnyObjectByType<LobbyDeployStation>();
+            if (dispatchController == null) dispatchController = FindAnyObjectByType<DriverDispatchController>();
+            if (cabDivider == null) cabDivider = FindAnyObjectByType<CabDividerGate>();
         }
 
         public override void OnStartServer()
@@ -53,6 +65,7 @@ namespace Klaxon.UI
             SyncCrewRubles.Value = CrewWalletPersistence.Balance;
             SyncTotalPlayers.Value = Mathf.Max(1, ServerManager != null ? ServerManager.Clients.Count : 1);
             SyncReadyCount.Value = 1;
+            SyncDestination.Value = (byte)ContractCycleState.SelectedDestination;
             HookLocalLobbyHandlers();
         }
 
@@ -83,6 +96,12 @@ namespace Klaxon.UI
             {
                 deployStation.ExternalDeployHandler = HandleDeployRequest;
             }
+
+            if (dispatchController != null)
+            {
+                dispatchController.ExternalDestinationChangedHandler = HandleDestinationSelected;
+                dispatchController.ExternalConfirmDispatchHandler = HandleConfirmDispatch;
+            }
         }
 
         private void UnhookLocalLobbyHandlers()
@@ -97,6 +116,32 @@ namespace Klaxon.UI
             {
                 deployStation.ExternalDeployHandler = null;
             }
+
+            if (dispatchController != null)
+            {
+                dispatchController.ExternalDestinationChangedHandler = null;
+                dispatchController.ExternalConfirmDispatchHandler = null;
+            }
+        }
+
+        private void HandleDestinationSelected(BunkerDestination dest)
+        {
+            if (IsClientInitialized) ServerSetDestinationRpc((byte)dest);
+        }
+
+        private void HandleConfirmDispatch(BunkerDestination dest)
+        {
+            if (!IsClientInitialized) return;
+            ServerSetDestinationRpc((byte)dest);
+            ServerRequestDeployRpc();
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void ServerSetDestinationRpc(byte destByte)
+        {
+            byte clamped = (byte)Mathf.Clamp(destByte, 0, 2);
+            SyncDestination.Value = clamped;
+            ContractCycleState.SetSelectedDestination((BunkerDestination)clamped);
         }
 
         private void HandleRublesChanged(int prev, int next, bool asServer)
@@ -210,6 +255,7 @@ namespace Klaxon.UI
             }
 
             CargoCarryOverPersistence.SaveForDeploy(inv != null ? inv.GetHeldItemKinds() : null, crateList);
+            cabDivider?.SlamClosed(playAudio: true);
             deployStation?.ExecuteLocalDeploySequence();
         }
 
@@ -250,7 +296,7 @@ namespace Klaxon.UI
             if (_deployQueued)
             {
                 _deployFadeTimer += Time.deltaTime;
-                if (_deployFadeTimer >= 0.85f)
+                if (_deployFadeTimer >= 1.05f)
                 {
                     _deployQueued = false;
                     if (KlaxonNetworkBootstrap.Instance != null)

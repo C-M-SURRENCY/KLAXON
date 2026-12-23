@@ -283,6 +283,42 @@
     opacity: 0.45;
 }
 
+.voice-meter-track {
+    width: 204px;
+    height: 14px;
+    margin-right: 10px;
+    background-color: rgba(12, 16, 14, 0.96);
+    border-width: 1px;
+    border-color: rgba(148, 158, 146, 0.55);
+    overflow: hidden;
+}
+
+.voice-meter-fill {
+    height: 100%;
+    width: 0%;
+    background-color: rgb(62, 224, 96);
+}
+
+.voice-gate-marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    left: 14%;
+    background-color: rgb(244, 210, 88);
+}
+
+.voice-test-btn {
+    width: 88px;
+}
+
+.voice-test-btn-active {
+    background-color: rgb(164, 114, 22);
+    border-color: rgb(242, 198, 92);
+    color: rgb(16, 14, 10);
+    -unity-font-style: bold;
+}
+
 .hidden {
     display: none;
 }

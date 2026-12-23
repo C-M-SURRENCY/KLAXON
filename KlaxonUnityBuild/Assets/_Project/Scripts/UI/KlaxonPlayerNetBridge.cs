@@ -89,6 +89,8 @@ namespace Klaxon.UI
             bool twoHand = inventory != null && inventory.HasTwoHandEquipped;
             string lootId = heldKind != WorldItemKind.None ? heldKind.ToString() : string.Empty;
 
+            Klaxon.Voice.FishNetProximityVoiceSystem.IsLocalPlayerDead = localPlayer.IsDead;
+
             _ownedNetPlayer.PushExternalState(
                 pos,
                 localPlayer.transform.rotation,

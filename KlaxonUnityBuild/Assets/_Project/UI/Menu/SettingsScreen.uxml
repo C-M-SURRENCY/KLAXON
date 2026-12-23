@@ -170,14 +170,41 @@
                             <ui:Toggle name="tg-mute-unfocused" />
                         </ui:VisualElement>
                         <ui:VisualElement class="setting-row">
+                            <ui:Label text="Input Device" class="setting-label" />
+                            <ui:DropdownField name="dd-voice-device" class="setting-dropdown" />
+                        </ui:VisualElement>
+                        <ui:Label name="voice-mic-status" text="MIC: Checking..." class="setting-note" />
+                        <ui:VisualElement class="setting-row">
                             <ui:Label text="Voice Mode" class="setting-label" />
                             <ui:DropdownField name="dd-voice-mode" class="setting-dropdown" />
                         </ui:VisualElement>
+                        <ui:VisualElement name="row-voice-ptt" class="setting-row">
+                            <ui:Label text="Push-to-Talk Key" class="setting-label" />
+                            <ui:Button name="btn-voice-ptt" text="T" class="rebind-btn" />
+                        </ui:VisualElement>
+                        <ui:Label name="voice-ptt-warning" text="" class="conflict-banner hidden" />
                         <ui:VisualElement class="setting-row">
                             <ui:Label text="Mic Input Gain (0% – 200%)" class="setting-label" />
                             <ui:VisualElement class="setting-control-wrap">
                                 <ui:Slider name="sl-mic-gain" low-value="0" high-value="2" class="setting-slider" />
                                 <ui:Label name="val-mic-gain" text="100%" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Noise Gate Threshold" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:Slider name="sl-voice-gate" low-value="0" high-value="0.18" class="setting-slider" />
+                                <ui:Label name="val-voice-gate" text="0.025" class="setting-value-text" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:VisualElement class="setting-row">
+                            <ui:Label text="Live Mic Level / Loopback" class="setting-label" />
+                            <ui:VisualElement class="setting-control-wrap">
+                                <ui:VisualElement class="voice-meter-track">
+                                    <ui:VisualElement name="voice-meter-fill" class="voice-meter-fill" />
+                                    <ui:VisualElement name="voice-gate-marker" class="voice-gate-marker" />
+                                </ui:VisualElement>
+                                <ui:Button name="btn-test-mic" text="TEST MIC" class="rebind-reset-btn voice-test-btn" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                         <ui:VisualElement class="setting-row">
