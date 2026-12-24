@@ -48,7 +48,6 @@ namespace Klaxon.Core
             _fallbackCamera.targetDisplay = 0;
             _fallbackCamera.allowHDR = false;
             _fallbackCamera.allowMSAA = false;
-            _fallbackCamera.useOcclusionCulling = false;
             _fallbackCamera.enabled = false;
 
             SceneManager.activeSceneChanged += OnSceneTransition;
@@ -58,10 +57,10 @@ namespace Klaxon.Core
 
         private void OnDestroy()
         {
+            SceneManager.activeSceneChanged -= OnSceneTransition;
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
             if (_instance == this)
             {
-                SceneManager.activeSceneChanged -= OnSceneTransition;
-                SceneManager.sceneUnloaded -= OnSceneUnloaded;
                 _instance = null;
             }
         }

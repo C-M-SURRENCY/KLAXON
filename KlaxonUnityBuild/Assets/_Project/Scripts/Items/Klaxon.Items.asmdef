@@ -6,7 +6,8 @@
         "Klaxon.Data",
         "Klaxon.Acoustics",
         "Klaxon.Networking",
-        "Klaxon.BombDolly"
+        "Klaxon.BombDolly",
+        "FishNet.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

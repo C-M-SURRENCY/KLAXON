@@ -28,6 +28,8 @@ namespace Klaxon.Containment
 
         [Header("Fixture References")]
         [SerializeField] private Light fixtureLight;
+        [SerializeField] private Light bounceLight;
+        [SerializeField] private float bounceBaseIntensity = 0f;
         [SerializeField] private Renderer bulbRenderer;
         [SerializeField] private float baseIntensity = 12.0f;
         [SerializeField] private Color bulbColor = new Color(0.90f, 0.94f, 0.92f, 1f); // sterile cool white #E6F0EA
@@ -55,6 +57,8 @@ namespace Klaxon.Containment
         private AudioClip _buzzClip;
 
         private bool _emergencyBlackout;
+        private float _nextIdleDipTimer;
+        private float _idleDipRemaining;
         public static event System.Action<BunkerLightFixture> OnAnyOverheadFixturePopped;
 
         public event Action<FixtureState> OnFixtureStateChanged;
@@ -81,6 +85,7 @@ namespace Klaxon.Containment
         {
             _rng = new System.Random(fixtureSeed);
             _mpb = new MaterialPropertyBlock();
+            _nextIdleDipTimer = 5f + (float)_rng.NextDouble() * 14f;
             if (fixtureLight == null) fixtureLight = GetComponentInChildren<Light>();
             EnsureAudio();
             if (startsDead)
@@ -102,9 +107,11 @@ namespace Klaxon.Containment
             if (_buzzClip != null) Destroy(_buzzClip);
         }
 
-        public void Configure(Light l, Renderer bulb, float intensity, Color color, int id, bool shadowCandidate = true, bool beginDead = false, bool kickLight = false, float emissiveBoost = 3.6f)
+        public void Configure(Light l, Renderer bulb, float intensity, Color color, int id, bool shadowCandidate = true, bool beginDead = false, bool kickLight = false, float emissiveBoost = 3.6f, Light softBounceLight = null, float softBounceIntensity = 0f)
         {
             fixtureLight = l;
+            bounceLight = softBounceLight;
+            bounceBaseIntensity = softBounceIntensity;
             bulbRenderer = bulb;
             baseIntensity = intensity;
             bulbColor = color;
@@ -212,7 +219,24 @@ namespace Klaxon.Containment
             switch (_state)
             {
                 case FixtureState.On:
-                    // Subtle occasional ballast micro-hum flicker only (~1% chance).
+                    // Organic irregular ballast micro-dip per fixture (staggered seeded intervals, zero synchronized sine waves!)
+                    if (!isKickLight)
+                    {
+                        if (_idleDipRemaining > 0f)
+                        {
+                            _idleDipRemaining -= dt;
+                            float dip = Mathf.Sin(Time.time * 58f + fixtureSeed) > 0f ? 0.88f : 0.62f;
+                            ApplyVisual(dip);
+                            break;
+                        }
+                        _nextIdleDipTimer -= dt;
+                        if (_nextIdleDipTimer <= 0f)
+                        {
+                            _nextIdleDipTimer = 7f + (float)_rng.NextDouble() * 15f;
+                            _idleDipRemaining = 0.06f + (float)_rng.NextDouble() * 0.09f;
+                        }
+                    }
+
                     if (_currentMult < 0.99f)
                     {
                         _currentMult = Mathf.MoveTowards(_currentMult, 1f, dt * 6f);
@@ -255,6 +279,7 @@ namespace Klaxon.Containment
                             _stateTimer = recoverDurationSec;
                             if (_relaySource != null && _buzzClip != null)
                             {
+                                _relaySource.pitch = 0.93f + (float)_rng.NextDouble() * 0.14f;
                                 _relaySource.PlayOneShot(_buzzClip, 0.35f);
                             }
 
@@ -285,6 +310,13 @@ namespace Klaxon.Containment
                 fixtureLight.intensity = baseIntensity * mult;
                 fixtureLight.enabled = mult > 0.01f;
                 fixtureLight.color = bulbColor;
+            }
+
+            if (bounceLight != null)
+            {
+                bounceLight.intensity = bounceBaseIntensity * mult;
+                bounceLight.enabled = mult > 0.01f;
+                bounceLight.color = Color.Lerp(bulbColor, new Color(0.76f, 0.84f, 0.88f, 1f), 0.35f);
             }
 
             if (bulbRenderer != null)

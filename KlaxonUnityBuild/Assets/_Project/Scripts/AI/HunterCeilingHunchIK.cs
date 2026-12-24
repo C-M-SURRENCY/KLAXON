@@ -23,17 +23,17 @@ namespace Klaxon.AI
 
         [Header("Ceiling Probe")]
         [SerializeField] private float standingHeightM = 3.45f;
-        [SerializeField] private float probeStartHeightM = 1.45f;
+        [SerializeField] private float probeStartHeightM = 1.20f;
         [SerializeField] private float probeRadiusM = 0.24f;
-        [SerializeField] private float probeRangeM = 1.85f;
-        [SerializeField] private float targetCeilingClearanceM = 0.05f;
-        [SerializeField] private float minStoopDeg = 32f;
-        [SerializeField] private float maxStoopDeg = 48f;
+        [SerializeField] private float probeRangeM = 2.60f;
+        [SerializeField] private float targetCeilingClearanceM = 0.14f;
+        [SerializeField] private float minStoopDeg = 34f;
+        [SerializeField] private float maxStoopDeg = 68f;
 
-        private float _currentStoopDeg = 36f;
-        private float _currentHipDropM = 0.35f;
+        private float _currentStoopDeg = 46f;
+        private float _currentHipDropM = 0.72f;
         private float _currentShoulderLiftM = 0.14f;
-        private float _detectedCeilingHeightM = 2.86f;
+        private float _detectedCeilingHeightM = 2.35f;
         private GeigerHunterAI _hunterAI;
         private HunterVentCrawler _ventCrawler;
         private Vector3 _baseLeftShoulderPos;
@@ -89,34 +89,39 @@ namespace Klaxon.AI
             if (standW <= 0.01f) return;
 
             float ceilH = MeasureCeilingHeightM();
-            _detectedCeilingHeightM = Mathf.Lerp(_detectedCeilingHeightM, ceilH, dt * 8f);
+            _detectedCeilingHeightM = Mathf.Lerp(_detectedCeilingHeightM, ceilH, dt * 10f);
 
-            float deficit = Mathf.Clamp((standingHeightM - (_detectedCeilingHeightM - targetCeilingClearanceM)) / 0.85f, 0f, 1f);
+            // Clamp effective skull height strictly to ceilingClearance - 0.14m under 2.25-2.45m ceilings & 1.95-2.10m ducts!
+            float maxAllowedHeadY = Mathf.Max(1.65f, _detectedCeilingHeightM - targetCeilingClearanceM);
+            float deficitM = Mathf.Max(0f, standingHeightM - maxAllowedHeadY);
+            float deficit = Mathf.Clamp01(deficitM / 1.55f);
             float targetStoop = Mathf.Lerp(minStoopDeg, maxStoopDeg, deficit);
-            float targetDrop = Mathf.Lerp(0.18f, 0.56f, deficit);
-            float targetShLift = Mathf.Lerp(0.08f, 0.19f, deficit);
+            // Combine spine stoop foreshortening + hip knee-drop so skull NEVER penetrates low ceilings or 1.95m ducts!
+            float stoopForeshortenM = 0.65f * (1f - Mathf.Cos(targetStoop * Mathf.Deg2Rad));
+            float targetDrop = Mathf.Clamp(deficitM - stoopForeshortenM, 0.18f, 1.24f);
+            float targetShLift = Mathf.Lerp(0.06f, 0.15f, deficit);
 
-            _currentStoopDeg = Mathf.Lerp(_currentStoopDeg, targetStoop, dt * 7f);
-            _currentHipDropM = Mathf.Lerp(_currentHipDropM, targetDrop, dt * 7f);
-            _currentShoulderLiftM = Mathf.Lerp(_currentShoulderLiftM, targetShLift, dt * 7f);
+            _currentStoopDeg = Mathf.Lerp(_currentStoopDeg, targetStoop, dt * 9f);
+            _currentHipDropM = Mathf.Lerp(_currentHipDropM, targetDrop, dt * 10f);
+            _currentShoulderLiftM = Mathf.Lerp(_currentShoulderLiftM, targetShLift, dt * 8f);
 
             float stride = _hunterAI != null ? _hunterAI.StridePhase : 0f;
             float bob = _hunterAI != null && _hunterAI.CurrentMoveSpeed > 0.1f
-                ? Mathf.Abs(Mathf.Sin(stride)) * 0.05f
+                ? Mathf.Abs(Mathf.Sin(stride)) * 0.035f
                 : 0f;
 
             if (bodyRigRoot != null)
             {
                 float limpRoll = _hunterAI != null && _hunterAI.CurrentMoveSpeed > 0.1f
-                    ? Mathf.Sin(stride) * 6.0f + Mathf.Sin(stride * 0.5f) * 3.0f
+                    ? Mathf.Sin(stride) * 5.2f + Mathf.Sin(stride * 0.5f) * 2.5f
                     : 0f;
                 bodyRigRoot.localPosition = new Vector3(0f, (-_currentHipDropM + bob) * standW, 0f);
-                bodyRigRoot.localRotation = Quaternion.Euler(_currentStoopDeg * 0.30f * standW, 0f, limpRoll * standW);
+                bodyRigRoot.localRotation = Quaternion.Euler(_currentStoopDeg * 0.34f * standW, 0f, limpRoll * standW);
             }
 
             if (upperSpinePivot != null)
             {
-                upperSpinePivot.localRotation = Quaternion.Euler(_currentStoopDeg * 0.72f * standW, 0f, 2.5f * standW);
+                upperSpinePivot.localRotation = Quaternion.Euler(_currentStoopDeg * 0.68f * standW, 0f, 2.5f * standW);
             }
 
             // Raise shoulders awkwardly around the ears!
@@ -130,8 +135,8 @@ namespace Klaxon.AI
                 rightShoulderPivot.localPosition = _baseRightShoulderPos + Vector3.up * (_currentShoulderLiftM * 1.15f * standW);
             }
 
-            // Bend knees deeper under crouching weight
-            float kneeBendDeg = Mathf.Lerp(16f, 34f, deficit);
+            // Bend knees deeper under extreme 2.25-2.45m crouch weight!
+            float kneeBendDeg = Mathf.Lerp(22f, 54f, deficit);
             if (leftLegPivot != null)
             {
                 leftLegPivot.localRotation = Quaternion.Euler((-kneeBendDeg + Mathf.Sin(stride) * 14f) * standW, 0f, 0f);
@@ -158,7 +163,7 @@ namespace Klaxon.AI
                 if (c.CompareTag("Player")) continue;
                 if (c.transform.root.name == "BombDolly") continue;
                 float hitY = hits[i].point.y - transform.position.y;
-                if (hitY > 1.8f && hitY < closest)
+                if (hitY > 1.55f && hitY < closest)
                 {
                     closest = hitY;
                 }

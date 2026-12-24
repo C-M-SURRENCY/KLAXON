@@ -12,7 +12,7 @@ namespace Klaxon.Items
     /// - Updates a diegetic "STOWED: X/6" readout and lets players pull items back out with [E].
     /// - Persists stowed item kinds on Deploy from StagingLobby -> Phase1_GreyboxTest.
     /// </summary>
-    public sealed class TruckCargoCrate : MonoBehaviour
+    public sealed class TruckCargoCrate : MonoBehaviour, IInteractable
     {
         [Header("Crate Setup")]
         [SerializeField] private int softCapacity = 6;
@@ -25,6 +25,54 @@ namespace Klaxon.Items
 
         public int StowedCount => _stowedItems.Count;
         public int SoftCapacity => softCapacity;
+        public float HoldDurationSec => 0f;
+
+        public bool ContainsItem(WorldItemPickup pickup)
+        {
+            PruneMissing();
+            return pickup != null && _stowedItems.Contains(pickup);
+        }
+
+        public string PromptKey
+        {
+            get
+            {
+                PruneMissing();
+                if (_stowedItems.Count > 0)
+                {
+                    WorldItemPickup top = _stowedItems[_stowedItems.Count - 1];
+                    string name = top != null ? top.DisplayName : "Item";
+                    return $"[E] Take {name} ({_stowedItems.Count}/{softCapacity})";
+                }
+                return $"GEAR CRATE (0/{softCapacity} — Toss [X] to Stow)";
+            }
+        }
+
+        public bool CanInteract(PlayerContext ctx)
+        {
+            PruneMissing();
+            if (_stowedItems.Count > 0) return true;
+            return ctx != null && ctx.EquippedItem != null;
+        }
+
+        public void OnInteractStart(PlayerContext ctx)
+        {
+            PruneMissing();
+            if (_stowedItems.Count == 0 || ctx == null || ctx.PlayerObject == null) return;
+            PlayerInventory inv = ctx.PlayerObject.GetComponent<PlayerInventory>();
+            if (inv == null) return;
+
+            WorldItemPickup top = _stowedItems[_stowedItems.Count - 1];
+            if (top != null && inv.TryPickup(top))
+            {
+                _stowedItems.Remove(top);
+                RefreshManifest();
+            }
+        }
+
+        public void OnInteractTick(PlayerContext ctx, float dt) { }
+        public void OnInteractComplete(PlayerContext ctx) { }
+        public void OnInteractCancel(PlayerContext ctx) { }
 
         public void Configure(Transform origin, TextMesh readout, int capacity = 6)
         {

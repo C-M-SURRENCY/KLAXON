@@ -91,7 +91,14 @@ namespace Klaxon.Networking
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
-            if (remoteSuitVisualRoot != null) _baseSuitScale = remoteSuitVisualRoot.transform.localScale;
+            if (remoteSuitVisualRoot != null)
+            {
+                _baseSuitScale = remoteSuitVisualRoot.transform.localScale;
+                // Keep hidden on LocalPlayerBody layer until OnStartClient confirms a remote (non-owner) peer
+                // so a local NetworkPlayer never flashes a torso/crotch mesh inside the FPS camera on spawn!
+                KlaxonLayers.SetLayerRecursive(remoteSuitVisualRoot, KlaxonLayers.LocalPlayerBody);
+                remoteSuitVisualRoot.SetActive(false);
+            }
             if (appearanceApplier == null) appearanceApplier = GetComponentInChildren<CharacterAppearanceApplier>(true);
 
             StencilSlot.OnChange += (_, next, __) => ApplyHelmetTapeColor(next);
@@ -162,7 +169,11 @@ namespace Klaxon.Networking
 
             if (ownerCamera != null) ownerCamera.gameObject.SetActive(isLocal && !_externallyDriven);
             if (ownerListener != null) ownerListener.enabled = isLocal && !_externallyDriven;
-            if (remoteSuitVisualRoot != null) remoteSuitVisualRoot.SetActive(!isLocal);
+            if (remoteSuitVisualRoot != null)
+            {
+                KlaxonLayers.SetLayerRecursive(remoteSuitVisualRoot, isLocal ? KlaxonLayers.LocalPlayerBody : KlaxonLayers.Default);
+                remoteSuitVisualRoot.SetActive(!isLocal);
+            }
 
             EnsureRemoteFlashlight();
             ApplyHelmetTapeColor(StencilSlot.Value);
@@ -207,8 +218,13 @@ namespace Klaxon.Networking
 
             if (ownerCamera != null) ownerCamera.gameObject.SetActive(!driven);
             if (ownerListener != null) ownerListener.enabled = !driven;
-            if (remoteSuitVisualRoot != null) remoteSuitVisualRoot.SetActive(false);
+            if (remoteSuitVisualRoot != null)
+            {
+                KlaxonLayers.SetLayerRecursive(remoteSuitVisualRoot, KlaxonLayers.LocalPlayerBody);
+                remoteSuitVisualRoot.SetActive(false);
+            }
             if (_controller != null) _controller.enabled = !driven;
+            if (driven) gameObject.layer = KlaxonLayers.Player;
             if (remoteFlashlight != null) remoteFlashlight.enabled = false;
             if (_remoteLeftHandProxy != null) _remoteLeftHandProxy.gameObject.SetActive(false);
             if (_remoteRightHandProxy != null) _remoteRightHandProxy.gameObject.SetActive(false);
@@ -315,28 +331,7 @@ namespace Klaxon.Networking
 
         private void EnsureRemoteHandIKProxies()
         {
-            if (_remoteLeftHandProxy != null && _remoteRightHandProxy != null) return;
-            if (remoteSuitVisualRoot == null) return;
-            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            Material m = new Material(sh);
-            m.SetColor("_BaseColor", new Color(0.14f, 0.15f, 0.16f, 1f));
-            m.SetFloat("_Smoothness", 0.22f);
-
-            GameObject lh = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            lh.name = "RemoteGripHand_L";
-            Destroy(lh.GetComponent<Collider>());
-            lh.transform.localScale = new Vector3(0.14f, 0.12f, 0.15f);
-            lh.GetComponent<Renderer>().sharedMaterial = m;
-            lh.SetActive(false);
-            _remoteLeftHandProxy = lh.transform;
-
-            GameObject rh = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            rh.name = "RemoteGripHand_R";
-            Destroy(rh.GetComponent<Collider>());
-            rh.transform.localScale = new Vector3(0.14f, 0.12f, 0.15f);
-            rh.GetComponent<Renderer>().sharedMaterial = m;
-            rh.SetActive(false);
-            _remoteRightHandProxy = rh.transform;
+            // Removed stray floating placeholder hand cubes (RemoteGripHand_L/R) — avatar already has sculpted arms/gloves!
         }
 
         private void UpdateRemoteGripAndGestureVisuals()
@@ -350,25 +345,8 @@ namespace Klaxon.Networking
                 }
             }
 
-            bool gripping = HeldHandleIndex.Value >= 0 && !SyncIsDead.Value;
-            if (!gripping)
-            {
-                if (_remoteLeftHandProxy != null) _remoteLeftHandProxy.gameObject.SetActive(false);
-                if (_remoteRightHandProxy != null) _remoteRightHandProxy.gameObject.SetActive(false);
-                return;
-            }
-
-            EnsureRemoteHandIKProxies();
-            if (_remoteLeftHandProxy == null || _remoteRightHandProxy == null) return;
-
-            Vector3 anchorCenter = GripWorldTarget.Value.sqrMagnitude > 0.01f
-                ? GripWorldTarget.Value
-                : transform.position + transform.forward * 0.65f + Vector3.up * 0.96f;
-            Vector3 rightAxis = transform.right * 0.24f;
-            _remoteLeftHandProxy.gameObject.SetActive(true);
-            _remoteRightHandProxy.gameObject.SetActive(true);
-            _remoteLeftHandProxy.SetPositionAndRotation(anchorCenter - rightAxis, transform.rotation);
-            _remoteRightHandProxy.SetPositionAndRotation(anchorCenter + rightAxis, transform.rotation);
+            if (_remoteLeftHandProxy != null) _remoteLeftHandProxy.gameObject.SetActive(false);
+            if (_remoteRightHandProxy != null) _remoteRightHandProxy.gameObject.SetActive(false);
         }
 
         private void Update()
@@ -583,8 +561,9 @@ namespace Klaxon.Networking
                 Collider c = sock.GetComponent<Collider>();
                 if (c != null) Destroy(c);
                 sock.transform.SetParent(remoteSuitVisualRoot.transform, false);
-                sock.transform.localPosition = new Vector3(0.42f, 1.05f, 0.48f);
-                sock.transform.localScale = new Vector3(0.24f, 0.24f, 0.24f);
+                // Aligned to stubby EOD-7 gloved hand height (y=0.64m), never floating near the helmet/visor!
+                sock.transform.localPosition = new Vector3(0.40f, 0.64f, 0.28f);
+                sock.transform.localScale = new Vector3(0.14f, 0.14f, 0.14f);
                 remoteHeldItemSocket = sock.transform;
                 remoteHeldItemRenderer = sock.GetComponent<Renderer>();
             }
@@ -605,17 +584,18 @@ namespace Klaxon.Networking
                 WorldItemKind.IsotopeVial => new Color(0.35f, 0.96f, 0.42f, 1f),
                 WorldItemKind.TelemetryCore => new Color(0.96f, 0.74f, 0.18f, 1f),
                 WorldItemKind.ClassifiedDossier => new Color(0.76f, 0.68f, 0.48f, 1f),
+                WorldItemKind.NagantRevolver => new Color(0.18f, 0.17f, 0.16f, 1f),
                 _ => new Color(0.28f, 0.28f, 0.30f, 1f)
             };
-            Vector3 s = kind == WorldItemKind.TelemetryCore ? new Vector3(0.42f, 0.32f, 0.42f)
-                : kind == WorldItemKind.Co2Extinguisher ? new Vector3(0.22f, 0.48f, 0.22f)
-                : kind == WorldItemKind.SignalFlare ? new Vector3(0.10f, 0.34f, 0.10f)
-                : kind == WorldItemKind.NagantRevolver ? new Vector3(0.055f, 0.14f, 0.28f)
-                : new Vector3(0.24f, 0.24f, 0.24f);
+            Vector3 s = kind == WorldItemKind.TelemetryCore ? new Vector3(0.34f, 0.24f, 0.34f)
+                : kind == WorldItemKind.Co2Extinguisher ? new Vector3(0.16f, 0.38f, 0.16f)
+                : kind == WorldItemKind.SignalFlare ? new Vector3(0.06f, 0.24f, 0.06f)
+                : kind == WorldItemKind.NagantRevolver ? new Vector3(0.045f, 0.11f, 0.24f)
+                : new Vector3(0.14f, 0.14f, 0.16f);
             remoteHeldItemSocket.localScale = s;
             remoteHeldItemSocket.localPosition = (kind == WorldItemKind.TelemetryCore || kind == WorldItemKind.Co2Extinguisher)
-                ? new Vector3(0f, 1.02f, 0.52f)
-                : new Vector3(0.42f, 1.05f, 0.48f);
+                ? new Vector3(0f, 0.68f, 0.40f)
+                : new Vector3(0.40f, 0.64f, 0.28f);
             remoteHeldItemRenderer.material.color = cItem;
         }
 

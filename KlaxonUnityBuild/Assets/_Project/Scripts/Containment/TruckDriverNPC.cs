@@ -15,16 +15,16 @@ namespace Klaxon.Containment
         private static readonly string[] OpenBarks =
         {
             "Pick a hole.",
-            "Try not to scratch the bumper.",
-            "Look sharp. Engine's cold.",
-            "State pays for fuel. Not nerves."
+            "Don't scrape the truck.",
+            "Engine's cold. Hurry.",
+            "State pays fuel. Not nerves."
         };
 
         private static readonly string[] ConfirmBarks =
         {
-            "Don't drop the cargo.",
-            "Hold onto the benches.",
-            "Closing hatch. Sit down."
+            "Don't drop it.",
+            "Sit down.",
+            "Hatch coming down."
         };
 
         [SerializeField] private Transform torsoPivot;
@@ -172,7 +172,7 @@ namespace Klaxon.Containment
         private void PlayGrunt(float pitch)
         {
             if (_voiceSrc == null || _gruntClip == null) return;
-            _voiceSrc.pitch = pitch;
+            _voiceSrc.pitch = pitch + (float)(_rng.NextDouble() * 0.12 - 0.06);
             _voiceSrc.PlayOneShot(_gruntClip, 0.78f);
         }
 

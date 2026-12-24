@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9930bc49301543708d3ebb7cb02228e, type: 3}
+  m_Name: Item_WheelGrease
+  m_EditorClassIdentifier: Klaxon.Data::Klaxon.Data.ItemDefinitionSO
+  itemId: wheel_grease
+  displayName: Wheel Grease
+  carryType: 1
+  shopCostRub: 65
+  valueMinRub: 0
+  valueMaxRub: 0
+  heatDelta: -25
+  durationSec: 6
+  worldPrefab: {fileID: 4246317888498499515, guid: 76319e7518b0f429a8810ec7d712a0a7, type: 3}
+  iconSprite: {fileID: 21300000, guid: cdd2d384671614b1b89d75f120e65d04, type: 3}
+  useClip: {fileID: 0}

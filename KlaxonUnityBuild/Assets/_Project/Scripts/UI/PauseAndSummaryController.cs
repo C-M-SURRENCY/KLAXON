@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using Klaxon.Core;
+using Klaxon.Data;
 using Klaxon.Networking;
+using Klaxon.Player;
 using Klaxon.Settings;
 using Klaxon.Voice;
 using UnityEngine;
@@ -30,10 +33,23 @@ namespace Klaxon.UI
         private Label _summaryTitle;
         private Label _summaryBody;
         private Label _summaryStamp;
+        private VisualElement _summaryLootIcons;
         private Button _summaryNextBtn;
+        private Button _summaryLobbyBtn;
         private VisualElement _crewRosterBox;
+        private GreyboxPlayerController _cachedPlayer;
+        private CustomizationScreenController _cachedCustomUi;
+        private QuartermasterShopController _cachedShopUi;
+        private DriverDispatchController _cachedDispatchUi;
+        private bool _summaryOpen;
         private float _rosterRefreshTimer;
         private bool _isPaused;
+        private static int _lastSubModalCloseFrame = -1;
+
+        public static void NotifySubModalClosed()
+        {
+            _lastSubModalCloseFrame = Time.frameCount;
+        }
         private float _flashTimer;
         private float _flashDuration;
         private float _flashPeakOpacity = 1f;
@@ -58,7 +74,12 @@ namespace Klaxon.UI
         }
 
         private void OnEnable() => BindUi();
-        private void Start() => BindUi();
+        private void Start()
+        {
+            BindUi();
+            _cachedPlayer = FindAnyObjectByType<GreyboxPlayerController>();
+            _cachedPlayer?.SetPauseControllerOwnsEscape(true);
+        }
 
         public void SetCustomRetryHandler(Action handler)
         {
@@ -79,8 +100,16 @@ namespace Klaxon.UI
                 else _pauseBackdrop.AddToClassList("hidden");
             }
 
-            UnityEngine.Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
-            UnityEngine.Cursor.visible = paused;
+            if (_cachedPlayer == null) _cachedPlayer = FindAnyObjectByType<GreyboxPlayerController>();
+            if (_cachedPlayer != null)
+            {
+                _cachedPlayer.SetCursorUnlockedByUi(paused);
+            }
+            else
+            {
+                UnityEngine.Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
+                UnityEngine.Cursor.visible = paused;
+            }
             OnPauseToggled?.Invoke(paused);
         }
 
@@ -127,7 +156,8 @@ namespace Klaxon.UI
             string primaryBtnLabel = null,
             string stampText = null,
             Action primaryActionOverride = null,
-            bool playMissedSting = false)
+            bool playMissedSting = false,
+            IReadOnlyList<WorldItemKind> extractedKinds = null)
         {
             BindUiIfNeeded();
             _summaryPrimaryOverride = primaryActionOverride;
@@ -158,12 +188,44 @@ namespace Klaxon.UI
                 }
             }
 
+            if (_summaryLootIcons != null)
+            {
+                _summaryLootIcons.Clear();
+                ItemIconCatalogSO icons = ItemIconCatalogSO.Instance;
+                if (extractedKinds != null && extractedKinds.Count > 0 && icons != null)
+                {
+                    for (int i = 0; i < extractedKinds.Count; i++)
+                    {
+                        Sprite sp = icons.GetIcon(extractedKinds[i]);
+                        if (sp == null) continue;
+                        VisualElement badge = new VisualElement();
+                        badge.AddToClassList("summary-loot-badge");
+                        badge.style.backgroundImage = new StyleBackground(sp);
+                        _summaryLootIcons.Add(badge);
+                    }
+                    _summaryLootIcons.RemoveFromClassList("hidden");
+                }
+                else
+                {
+                    _summaryLootIcons.AddToClassList("hidden");
+                }
+            }
+
             if (_summaryBody != null) _summaryBody.text = details;
             if (_summaryNextBtn != null)
             {
-                _summaryNextBtn.text = string.IsNullOrEmpty(primaryBtnLabel)
-                    ? (isDetonation ? "RETURN TO LOBBY" : "CONTINUE")
+                string nextText = string.IsNullOrEmpty(primaryBtnLabel)
+                    ? (isDetonation ? "GARAGE" : "CONTINUE")
                     : primaryBtnLabel;
+                _summaryNextBtn.text = nextText;
+                if (_summaryLobbyBtn != null)
+                {
+                    if (string.Equals(nextText.Trim(), "GARAGE", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(nextText.Trim(), "RETURN TO LOBBY", StringComparison.OrdinalIgnoreCase))
+                        _summaryLobbyBtn.AddToClassList("hidden");
+                    else
+                        _summaryLobbyBtn.RemoveFromClassList("hidden");
+                }
             }
 
             if (playMissedSting && _stingSource != null && _quotaMissedStingClip != null)
@@ -171,9 +233,15 @@ namespace Klaxon.UI
                 _stingSource.PlayOneShot(_quotaMissedStingClip, 0.90f);
             }
 
+            _summaryOpen = true;
             _summaryBackdrop?.RemoveFromClassList("hidden");
-            UnityEngine.Cursor.lockState = CursorLockMode.None;
-            UnityEngine.Cursor.visible = true;
+            if (_cachedPlayer == null) _cachedPlayer = FindAnyObjectByType<GreyboxPlayerController>();
+            if (_cachedPlayer != null) _cachedPlayer.SetCursorUnlockedByUi(true);
+            else
+            {
+                UnityEngine.Cursor.lockState = CursorLockMode.None;
+                UnityEngine.Cursor.visible = true;
+            }
         }
 
         private void EnsureStingAudio()
@@ -204,19 +272,39 @@ namespace Klaxon.UI
 
         public void HideSummary()
         {
+            _summaryOpen = false;
             _summaryBackdrop?.AddToClassList("hidden");
             if (_detonationFlash != null)
             {
                 _flashTimer = 0f;
                 _detonationFlash.AddToClassList("hidden");
             }
+            if (!_isPaused)
+            {
+                if (_cachedPlayer == null) _cachedPlayer = FindAnyObjectByType<GreyboxPlayerController>();
+                if (_cachedPlayer != null) _cachedPlayer.SetCursorUnlockedByUi(false);
+            }
+        }
+
+        private bool IsAnySubModalOpen()
+        {
+            if (sharedSettingsScreen != null && sharedSettingsScreen.IsOpen) return true;
+            if (_cachedCustomUi == null) _cachedCustomUi = FindAnyObjectByType<CustomizationScreenController>();
+            if (_cachedCustomUi != null && _cachedCustomUi.IsOpen) return true;
+            if (_cachedShopUi == null) _cachedShopUi = FindAnyObjectByType<QuartermasterShopController>();
+            if (_cachedShopUi != null && _cachedShopUi.IsOpen) return true;
+            if (_cachedDispatchUi == null) _cachedDispatchUi = FindAnyObjectByType<DriverDispatchController>();
+            if (_cachedDispatchUi != null && _cachedDispatchUi.IsOpen) return true;
+            return false;
         }
 
         private void Update()
         {
-            if (Keyboard.current != null && Keyboard.current.pKey.wasPressedThisFrame)
+            Keyboard kb = Keyboard.current;
+            bool pauseKeyPressed = kb != null && (kb.pKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame);
+            if (pauseKeyPressed && !_summaryOpen && _lastSubModalCloseFrame != Time.frameCount)
             {
-                if (sharedSettingsScreen != null && sharedSettingsScreen.IsOpen)
+                if (IsAnySubModalOpen())
                 {
                     return;
                 }
@@ -273,7 +361,9 @@ namespace Klaxon.UI
             _summaryTitle = root.Q<Label>("summary-title");
             _summaryBody = root.Q<Label>("summary-body");
             _summaryStamp = root.Q<Label>("summary-stamp");
+            _summaryLootIcons = root.Q<VisualElement>("summary-loot-icons");
             _summaryNextBtn = root.Q<Button>("btn-summary-next");
+            _summaryLobbyBtn = root.Q<Button>("btn-summary-lobby");
             _crewRosterBox = root.Q<VisualElement>("pause-crew-roster");
 
             BindBtn(root, "btn-resume", () => SetPaused(false));
@@ -298,12 +388,19 @@ namespace Klaxon.UI
             BindBtn(root, "btn-return-lobby", () =>
             {
                 Time.timeScale = 1f;
-                SceneManager.LoadScene(lobbySceneName);
+                _isPaused = false;
+                Klaxon.Acoustics.KlaxonAudioMixerHook.ResetDreadSilenceDuckImmediate();
+                if (KlaxonNetworkBootstrap.Instance != null && KlaxonNetworkBootstrap.Instance.IsServerRunning)
+                    KlaxonNetworkBootstrap.Instance.LoadGlobalScene(lobbySceneName);
+                else
+                    SceneManager.LoadScene(lobbySceneName);
             });
             BindBtn(root, "btn-main-menu", () =>
             {
                 Time.timeScale = 1f;
-                SceneManager.LoadScene(titleSceneName);
+                _isPaused = false;
+                if (KlaxonNetworkBootstrap.Instance != null) KlaxonNetworkBootstrap.Instance.Disconnect(returnToTitle: true);
+                else SceneManager.LoadScene(titleSceneName);
             });
             BindBtn(root, "btn-summary-next", () =>
             {
@@ -327,12 +424,19 @@ namespace Klaxon.UI
             BindBtn(root, "btn-summary-lobby", () =>
             {
                 Time.timeScale = 1f;
-                SceneManager.LoadScene(lobbySceneName);
+                _summaryOpen = false;
+                Klaxon.Acoustics.KlaxonAudioMixerHook.ResetDreadSilenceDuckImmediate();
+                if (KlaxonNetworkBootstrap.Instance != null && KlaxonNetworkBootstrap.Instance.IsServerRunning)
+                    KlaxonNetworkBootstrap.Instance.LoadGlobalScene(lobbySceneName);
+                else
+                    SceneManager.LoadScene(lobbySceneName);
             });
             BindBtn(root, "btn-summary-menu", () =>
             {
                 Time.timeScale = 1f;
-                SceneManager.LoadScene(titleSceneName);
+                _summaryOpen = false;
+                if (KlaxonNetworkBootstrap.Instance != null) KlaxonNetworkBootstrap.Instance.Disconnect(returnToTitle: true);
+                else SceneManager.LoadScene(titleSceneName);
             });
         }
 

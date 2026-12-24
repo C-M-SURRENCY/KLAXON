@@ -1,4 +1,5 @@
 using Klaxon.Core;
+using Klaxon.Data;
 using Klaxon.Items;
 using Klaxon.Player;
 using UnityEngine;
@@ -102,6 +103,7 @@ namespace Klaxon.UI
         {
             if (!_isOpen) return;
             _isOpen = false;
+            PauseAndSummaryController.NotifySubModalClosed();
             _root?.AddToClassList("hidden");
             if (player != null)
             {
@@ -159,12 +161,14 @@ namespace Klaxon.UI
             float oz = (((_spawnSeq / 3) % 2) - 0.5f) * 0.14f;
             _spawnSeq++;
 
-            WorldItemPickup item = WorldItemFactory.Spawn(kind, basePos + new Vector3(ox, 0.22f, oz), null, startDynamic: true);
+            WorldItemPickup item = WorldItemFactory.Spawn(kind, basePos + new Vector3(ox, 0.18f, oz), null, startDynamic: true);
             Rigidbody rb = item.GetComponent<Rigidbody>();
             if (rb != null)
             {
+                // Mass-independent gentle toss so both 0.3kg tape and 6kg CO2 land cleanly on the steel tray!
+                rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
                 Vector3 tossDir = deliveryTraySpawn != null ? deliveryTraySpawn.forward : Vector3.left;
-                rb.AddForce(tossDir * 1.15f + Vector3.up * 1.4f, ForceMode.Impulse);
+                rb.AddForce(tossDir * 0.72f + Vector3.up * 0.82f, ForceMode.VelocityChange);
             }
         }
 
@@ -189,7 +193,7 @@ namespace Klaxon.UI
         private void RefreshBalanceAndButtons()
         {
             int bal = CrewWalletPersistence.Balance;
-            if (_balanceLabel != null) _balanceLabel.text = $"AVAILABLE: {bal}₽";
+            if (_balanceLabel != null) _balanceLabel.text = $"CASH: {bal}₽";
             for (int i = 0; i < LobbyCatalog.Length; i++)
             {
                 Button b = _buyButtons[i];
@@ -208,6 +212,7 @@ namespace Klaxon.UI
             _root = root.Q<VisualElement>("qm-root");
             _balanceLabel = root.Q<Label>("qm-balance");
 
+            ItemIconCatalogSO icons = ItemIconCatalogSO.Instance;
             for (int i = 0; i < LobbyCatalog.Length; i++)
             {
                 CatalogItem entry = LobbyCatalog[i];
@@ -216,6 +221,15 @@ namespace Klaxon.UI
                 if (btn != null)
                 {
                     btn.clicked += () => TryRequestPurchase(entry.Kind);
+                }
+
+                // Populate bespoke 32x32 stencil icon beside each buyable row!
+                string iconName = entry.ButtonName.Replace("btn-", "icon-");
+                VisualElement iconEl = root.Q<VisualElement>(iconName);
+                if (iconEl != null && icons != null)
+                {
+                    Sprite sp = icons.GetIcon(entry.Kind);
+                    if (sp != null) iconEl.style.backgroundImage = new StyleBackground(sp);
                 }
             }
 

@@ -16,7 +16,7 @@ namespace Klaxon.Containment
     /// Tactile Hold-E station for Act 2 (CoolantBreaker x2: 1.2s, StabilizerRod x3: 2.0s)
     /// and Act 3 (AirlockSealLever: 2.0s).
     /// </summary>
-    public sealed class ContainmentStationInteractable : MonoBehaviour, IInteractable
+    public sealed class ContainmentStationInteractable : MonoBehaviour, IProgressInteractable
     {
         [SerializeField] private ContainmentStationType stationType = ContainmentStationType.CoolantBreaker;
         [SerializeField] private string stationLabel = "COOLANT BREAKER";
@@ -38,14 +38,24 @@ namespace Klaxon.Containment
         public float HoldDurationSec => stationType == ContainmentStationType.CoolantBreaker
             ? GameConstants.BREAKER_FLIP_HOLD_SEC
             : GameConstants.STABILIZER_ROD_HOLD_SEC;
+        public float HoldProgressNormalized => HoldDurationSec > 0.01f ? Mathf.Clamp01(_progressSec / HoldDurationSec) : 0f;
 
-        public string PromptKey => _completed
-            ? $"{stationLabel} — ENGAGED"
-            : !_armed
-                ? $"{stationLabel} — LOCK BOMB IN CRADLE"
-                : _progressSec > 0.01f
-                    ? $"[HOLD E] {stationLabel} ({_progressSec:0.0}s / {HoldDurationSec:0.0}s)"
-                    : $"[HOLD E] ENGAGE {stationLabel}";
+        public string PromptKey
+        {
+            get
+            {
+                if (_completed) return $"{stationLabel} — ENGAGED";
+                if (!_armed) return $"{stationLabel} — LOCK BOMB IN CRADLE";
+                string verb = stationType == ContainmentStationType.CoolantBreaker
+                    ? "Pull Breaker"
+                    : stationType == ContainmentStationType.StabilizerRod
+                        ? "Lock Rod"
+                        : "Pull Airlock Seal";
+                return _progressSec > 0.01f
+                    ? $"[Hold E] {verb} ({HoldProgressNormalized * 100f:0}%)"
+                    : $"[Hold E] {verb}";
+            }
+        }
 
         private void Awake()
         {

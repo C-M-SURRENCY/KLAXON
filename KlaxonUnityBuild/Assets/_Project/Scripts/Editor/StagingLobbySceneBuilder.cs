@@ -48,15 +48,13 @@ namespace Klaxon.Editor
             (CharacterCustomizationCatalogSO catalog, GameObject crewPrefab) = CharacterAssetBuilder.BuildAll();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // Warm, bright, cozy "safe hangout" industrial depot lighting (sharp contrast vs dark bunker!)
+            // Warm, bright, crystal-clear "safe hangout" industrial depot lighting (ZERO fog washout!)
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.28f, 0.27f, 0.24f, 1f);
-            RenderSettings.ambientIntensity = 1.02f;
-            RenderSettings.reflectionIntensity = 0.52f;
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.169f, 0.176f, 0.180f, 1f); // #2B2D2E
-            RenderSettings.fogDensity = 0.008f;
+            RenderSettings.ambientLight = new Color(0.30f, 0.29f, 0.26f, 1f);
+            RenderSettings.ambientIntensity = 1.05f;
+            RenderSettings.reflectionIntensity = 0.55f;
+            RenderSettings.fog = false;
+            RenderSettings.fogDensity = 0f;
 
             Material floorMat = LoadOrCreateMat("Greybox_Floor", new Color(0.21f, 0.23f, 0.22f), 0.06f, 0.36f);
             Material wallMat = LoadOrCreateMat("Greybox_ConcreteRough", new Color(0.24f, 0.26f, 0.24f), 0.04f, 0.26f);
@@ -89,7 +87,7 @@ namespace Klaxon.Editor
             Box("Wall_South", root.transform, new Vector3(0f, 2.4f, -8.15f), new Vector3(14.4f, 4.9f, 0.4f), wallDarkMat);
             Box("Wall_North_L", root.transform, new Vector3(-4.85f, 2.4f, 8.15f), new Vector3(4.9f, 4.9f, 0.4f), wallDarkMat);
             Box("Wall_North_R", root.transform, new Vector3(+4.85f, 2.4f, 8.15f), new Vector3(4.9f, 4.9f, 0.4f), wallDarkMat);
-            Box("Wall_North_Top", root.transform, new Vector3(0f, 4.25f, 8.15f), new Vector3(5.0f, 1.3f, 0.42f), wallDarkMat);
+            Box("Wall_North_Top", root.transform, new Vector3(0f, 4.25f, 8.15f), new Vector3(4.8f, 1.3f, 0.40f), wallDarkMat);
 
             // Corrugated Steel Bay Roll-Up Door ("EXIT TO SECTOR 01")
             GameObject rollDoor = Box("BayRollUpDoor", root.transform, new Vector3(0f, 1.85f, 7.98f), new Vector3(4.7f, 3.7f, 0.14f), steelMat);
@@ -115,10 +113,10 @@ namespace Klaxon.Editor
             GameObject pipeR = Cyl("OverheadPipe_R", root.transform, new Vector3(+5.8f, 4.15f, 0f), new Vector3(0.14f, 7.9f, 0.14f), Quaternion.Euler(90f, 0f, 0f), rustMat, false);
             TagAsMetal(pipeR);
 
-            // Faded yellow painted loading bay lines leading to the rear of the parked Ural/ZiL truck
-            Box("BayLine_L", root.transform, new Vector3(-2.15f, 0.01f, 0.2f), new Vector3(0.14f, 0.008f, 12.8f), hazardMat, false);
-            Box("BayLine_R", root.transform, new Vector3(+2.15f, 0.01f, 0.2f), new Vector3(0.14f, 0.008f, 12.8f), hazardMat, false);
-            Box("BoardingZone_Pad", root.transform, new Vector3(0f, 0.012f, -1.6f), new Vector3(3.4f, 0.008f, 2.6f), hazardMat, false);
+            // Faded yellow painted loading bay lines cleanly proud of floor (zero Z-fighting!)
+            Box("BayLine_L", root.transform, new Vector3(-2.15f, 0.012f, 0.2f), new Vector3(0.14f, 0.006f, 12.8f), hazardMat, false);
+            Box("BayLine_R", root.transform, new Vector3(+2.15f, 0.012f, 0.2f), new Vector3(0.14f, 0.006f, 12.8f), hazardMat, false);
+            Box("BoardingZone_Pad", root.transform, new Vector3(0f, 0.014f, -1.6f), new Vector3(3.4f, 0.006f, 2.6f), hazardMat, false);
 
             // ===== 2. Parked Ural/ZiL Canopy Truck (cab north toward EXIT, open tailgate south toward player!) =====
             SovietTruckIntro truck = BombAndTruckVisualBuilder.BuildSovietTruck(
@@ -139,8 +137,8 @@ namespace Klaxon.Editor
             GameObject board = new GameObject("ContractManifestBoard");
             board.transform.SetParent(root.transform, false);
             board.transform.position = new Vector3(6.88f, 2.75f, 3.0f);
-            board.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
-            Box("BoardBack", board.transform, Vector3.zero, new Vector3(3.4f, 2.15f, 0.12f), darkIronMat, false);
+            board.transform.rotation = Quaternion.Euler(0f, 90f, -1.6f); // slight human mount imperfection!
+            Box("BoardBack", board.transform, Vector3.zero, new Vector3(3.4f, 2.15f, 0.12f), darkIronMat, true);
 
             GameObject manifestGo = new GameObject("ContractManifestText");
             manifestGo.transform.SetParent(board.transform, false);
@@ -179,15 +177,25 @@ namespace Klaxon.Editor
             (QuartermasterNPC qmNpc, QuartermasterCounterInteractable qmInteract, Transform traySpawn, TextMesh rublesText) = BuildQuartermasterBooth(
                 root.transform, wallDarkMat, steelMat, darkIronMat, oliveMat, crateMat, hazardMat, rustMat, redEmMat, bulbEmMat);
 
+            // ===== 4C. FORTUNA-7 Soviet Mechanical Gambling Cabinet (bolted onto crooked crate right beside Quartermaster!) =====
+            BuildFortunaSlotMachine(root.transform, new Vector3(5.96f, 0f, -3.68f), -97.5f, qmNpc, crateMat, oliveMat, hazardMat, darkIronMat, steelMat, rustMat, redEmMat, glassMat);
+
             // ===== 5. Simulated Mirror & Locker Customization Station (West Wall!) =====
             (MirrorCameraController mirrorCtrl, Renderer mirrorSurfaceRend, CustomizationStationInteractable customStation, Transform standSpot) = BuildMirrorLockerStation(
                 root.transform, wallDarkMat, steelMat, darkIronMat, oliveMat, hazardMat, bulbEmMat);
 
-            // ===== 6. Supply Racks & Crates (away from kick-light keep-out cones!) =====
-            BuildSimpleRack(root.transform, "LobbyRack_NW", new Vector3(-5.2f, 0f, 5.2f), 0f, darkIronMat, steelMat, crateMat, hazardMat);
-            BuildSimpleRack(root.transform, "LobbyRack_NE", new Vector3(+5.2f, 0f, 5.2f), 0f, darkIronMat, steelMat, crateMat, hazardMat);
-            Box("LobbyCrate_SW", root.transform, new Vector3(-3.2f, 0.45f, -7.25f), new Vector3(1.2f, 0.9f, 1.1f), crateMat);
-            Box("LobbyCrate_SE", root.transform, new Vector3(+5.3f, 0.45f, -6.1f), new Vector3(1.4f, 0.9f, 1.2f), crateMat);
+            // ===== 6. Supply Racks, Imperfect Crates & Non-Blocking Micro-Clutter (verified 0 kick-light blockers!) =====
+            BuildSimpleRack(root.transform, "LobbyRack_NW", new Vector3(-5.24f, 0f, 5.18f), +2.6f, darkIronMat, steelMat, crateMat, hazardMat);
+            BuildSimpleRack(root.transform, "LobbyRack_NE", new Vector3(+5.18f, 0f, 5.26f), -2.2f, darkIronMat, steelMat, crateMat, hazardMat);
+            GameObject crateSw = Box("LobbyCrate_SW", root.transform, new Vector3(-3.26f, 0.45f, -7.22f), new Vector3(1.2f, 0.9f, 1.1f), crateMat);
+            crateSw.transform.localRotation = Quaternion.Euler(0f, 11.5f, 0f);
+            GameObject crateSe = Box("LobbyCrate_SE", root.transform, new Vector3(+5.24f, 0.45f, -6.16f), new Vector3(1.4f, 0.9f, 1.2f), crateMat);
+            crateSe.transform.localRotation = Quaternion.Euler(0f, -13.5f, 0f);
+            // Secondary stacked small crate on SW crate (twisted human placement!)
+            GameObject crateSwTop = Box("LobbyCrate_SW_Top", root.transform, new Vector3(-3.18f, 1.12f, -7.18f), new Vector3(0.68f, 0.44f, 0.62f), oliveMat);
+            crateSwTop.transform.localRotation = Quaternion.Euler(0f, -16f, 0f);
+            BuildLobbyMicroClutter(root.transform, crateMat, darkIronMat, steelMat, hazardMat, rustMat, redEmMat, oliveMat);
+            ApplyDeterministicTintVariance(root.transform, 1984);
 
             // ===== 6B. Recessed Personnel Airlock Chamber (2.6m W x 2.2m D x 2.6m H, beside Mirror Locker!) =====
             (Transform airDoorL, Transform airDoorR, Renderer airLampRend, Light airLampLight, Transform airSteamTip, Vector3 spawnPad0) =
@@ -199,8 +207,10 @@ namespace Klaxon.Editor
             playerObj.transform.SetPositionAndRotation(spawnPad0, Quaternion.Euler(0f, 76f, 0f)); // unobstructed reveal straight to Quartermaster + Truck ramp!
             CharacterController cc = playerObj.AddComponent<CharacterController>();
             cc.radius = 0.43f;
-            cc.height = 1.44f;
-            cc.center = new Vector3(0f, 0.72f, 0f);
+            cc.height = 1.60f;
+            cc.stepOffset = 0.28f;
+            cc.slopeLimit = 42f;
+            cc.center = new Vector3(0f, 0.80f, 0f);
 
             KlaxonInputReader reader = playerObj.AddComponent<KlaxonInputReader>();
             InputActionAsset inputAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
@@ -210,7 +220,7 @@ namespace Klaxon.Editor
             GameObject camObj = new GameObject("Main Camera");
             camObj.tag = "MainCamera";
             camObj.transform.SetParent(playerObj.transform, false);
-            camObj.transform.localPosition = new Vector3(0f, 1.16f, 0f);
+            camObj.transform.localPosition = new Vector3(0f, 1.32f, 0f);
             Camera cam = camObj.AddComponent<Camera>();
             cam.nearClipPlane = 0.08f;
             cam.fieldOfView = 82f;
@@ -235,14 +245,29 @@ namespace Klaxon.Editor
             new GameObject("BunkerLightManager").AddComponent<BunkerLightManager>();
             // Hero Shadow Spot #1: Mirror/Locker Station (color-accurate neutral-warm 4200K!)
             CreateOverheadSpot(root.transform, new Vector3(-5.05f, 4.35f, -1.55f), new Color(1.0f, 0.96f, 0.90f, 1f), 42f, 9.0f, 70f, bulbEmMat, darkIronMat, 1101, shadowCandidate: true);
-            // Hero Shadow Spot #2: Truck Rear Bay & Deploy ramp
-            CreateOverheadSpot(root.transform, new Vector3(0f, 4.42f, -1.0f), new Color(1.0f, 0.91f, 0.78f, 1f), 54f, 12.0f, 76f, bulbEmMat, darkIronMat, 1102, shadowCandidate: true);
+            // Zero-text-wall Constructivist painted stencils (slight human tilt imperfection!)
+            TextMesh stGear = CreateZText("Stencil_Gear", root.transform, "SUITS // LOCKERS", new Vector3(-6.84f, 2.78f, -1.55f), 270f, 0.046f, new Color(1.0f, 0.66f, 0.17f, 1f));
+            stGear.transform.localRotation = Quaternion.Euler(0f, 270f, 2.2f);
+            TextMesh stStore = CreateZText("Stencil_Store", root.transform, "СКЛАД // SUPPLY", new Vector3(6.84f, 3.38f, -1.60f), 90f, 0.046f, new Color(1.0f, 0.66f, 0.17f, 1f));
+            stStore.transform.localRotation = Quaternion.Euler(0f, 90f, -2.6f);
+            TextMesh cargoFloor = CreateZText("Stencil_Cargo", root.transform, "GEAR CRATE", new Vector3(-1.82f, 0.02f, -1.90f), 0f, 0.036f, new Color(0.29f, 1.0f, 0.60f, 1f));
+            cargoFloor.transform.localRotation = Quaternion.Euler(90f, 3.5f, 0f);
+            TextMesh deployFloor = CreateZText("Stencil_Deploy", root.transform, "BOARD TRUCK ->", new Vector3(0f, 0.02f, -3.45f), 0f, 0.052f, new Color(1.0f, 0.66f, 0.17f, 1f));
+            deployFloor.transform.localRotation = Quaternion.Euler(90f, -1.8f, 0f);
 
-            // Zone A: 3 Broad Warm Tungsten-Sodium Ceiling Strips (3400-3800K, LightShadows.None)
+            // Hero Shadow Spot #2: Swinging overhead central pendant lamp casting live moving shadows across the floor!
+            GameObject heroPendant = CreateOverheadSpot(root.transform, new Vector3(0f, 4.38f, -1.0f), new Color(1.0f, 0.91f, 0.78f, 1f), 54f, 12.0f, 76f, bulbEmMat, darkIronMat, 1102, shadowCandidate: true);
+            if (heroPendant != null)
+            {
+                AmbientSwayProp sway = heroPendant.AddComponent<AmbientSwayProp>();
+                sway.ConfigureSway(2.8f, 0.28f, 0.4f);
+            }
+
+            // Zone A: 3 Broad Warm Tungsten-Sodium Ceiling Strips (slightly uneven drop heights ±0.07m for lived-in garage!)
             Color warmStrip = new Color(1.0f, 0.84f, 0.64f, 1f);
-            CreateCeilingStrip(root.transform, new Vector3(-2.6f, 4.42f, -4.4f), warmStrip, 18f, 13.5f, bulbEmMat, darkIronMat);
-            CreateCeilingStrip(root.transform, new Vector3(+2.6f, 4.42f, -4.4f), warmStrip, 18f, 13.5f, bulbEmMat, darkIronMat);
-            CreateCeilingStrip(root.transform, new Vector3(0f, 4.42f, 4.2f), warmStrip, 20f, 14.0f, bulbEmMat, darkIronMat);
+            CreateCeilingStrip(root.transform, new Vector3(-2.6f, 4.36f, -4.4f), warmStrip, 18f, 13.5f, bulbEmMat, darkIronMat);
+            CreateCeilingStrip(root.transform, new Vector3(+2.6f, 4.46f, -4.4f), warmStrip, 18f, 13.5f, bulbEmMat, darkIronMat);
+            CreateCeilingStrip(root.transform, new Vector3(0f, 4.39f, 4.2f), warmStrip, 20f, 14.0f, bulbEmMat, darkIronMat);
 
             // Zone B: Crisp gentle Mirror Fill (intensity 4.4 so bright helmets stay rich, zero glare!)
             CreateBounceLight(root.transform, new Vector3(-5.75f, 2.05f, -1.55f), new Color(1.0f, 0.96f, 0.90f, 1f), 4.4f, 5.2f);
@@ -282,10 +307,10 @@ namespace Klaxon.Editor
             GameObject atmosGo = new GameObject("BunkerAtmosphereController");
             BunkerAtmosphereController atmos = atmosGo.AddComponent<BunkerAtmosphereController>();
             atmos.ApplyZoneValues(
-                1.02f, 1.02f,
-                new Color(0.28f, 0.27f, 0.24f, 1f), new Color(0.28f, 0.27f, 0.24f, 1f),
+                1.05f, 1.05f,
+                new Color(0.30f, 0.29f, 0.26f, 1f), new Color(0.30f, 0.29f, 0.26f, 1f),
                 new Color(0.169f, 0.176f, 0.180f, 1f), new Color(0.169f, 0.176f, 0.180f, 1f),
-                12f, 48f, 12f, 48f, 2f, 0.52f, 0.52f, 0.008f, 0.008f, 1.02f);
+                12f, 48f, 12f, 48f, 2f, 0.55f, 0.55f, 0f, 0f, 1.05f);
             StylizedLookController lookCtrl = atmosGo.AddComponent<StylizedLookController>();
             lookCtrl.SetReferences(lookCfg, lookMat);
             atmosGo.AddComponent<StagingLobbyAtmosphereOverride>();
@@ -351,8 +376,8 @@ namespace Klaxon.Editor
         {
             GameObject chamber = new GameObject("PersonnelAirlockChamber");
             chamber.transform.SetParent(parent, false);
-            // Recessed outward west from x=-7.00..-9.20 (2.2m D), z=-7.15..-4.55 (2.6m W), y=0..2.6m H
-            Box("Airlock_Floor", chamber.transform, new Vector3(-8.15f, -0.25f, -5.85f), new Vector3(2.6f, 0.5f, 2.9f), floorMat);
+            // Recessed outward west from x=-7.20..-9.50 (exact flush against Floor_Bay left edge -7.20 — zero Z-fighting!)
+            Box("Airlock_Floor", chamber.transform, new Vector3(-8.35f, -0.25f, -5.85f), new Vector3(2.30f, 0.5f, 2.9f), floorMat);
             Box("Airlock_Ceil", chamber.transform, new Vector3(-8.15f, 2.75f, -5.85f), new Vector3(2.6f, 0.3f, 2.9f), wallDarkMat);
             Box("Airlock_BackWall", chamber.transform, new Vector3(-9.35f, 1.30f, -5.85f), new Vector3(0.3f, 2.7f, 2.9f), wallDarkMat);
             Box("Airlock_SideNorth", chamber.transform, new Vector3(-8.15f, 1.30f, -4.45f), new Vector3(2.5f, 2.7f, 0.25f), wallDarkMat);
@@ -457,7 +482,7 @@ namespace Klaxon.Editor
             EditorUtility.SetDirty(mirrorMat);
 
             // Large bolted dark steel wall mirror (1.25m W x 1.65m H at eye/torso height, facing +X!)
-            Box("MirrorFrame", group.transform, new Vector3(0.10f, 1.38f, 0f), new Vector3(0.14f, 1.78f, 1.38f), darkIronMat, false);
+            Box("MirrorFrame", group.transform, new Vector3(0.10f, 1.38f, 0f), new Vector3(0.14f, 1.78f, 1.38f), darkIronMat, true);
             GameObject mirrorQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Object.DestroyImmediate(mirrorQuad.GetComponent<Collider>());
             mirrorQuad.name = "MirrorSurfaceQuad";
@@ -468,10 +493,10 @@ namespace Klaxon.Editor
             Renderer mirrorRend = mirrorQuad.GetComponent<Renderer>();
             mirrorRend.sharedMaterial = mirrorMat;
 
-            // Dedicated MirrorCamera mounted right at the mirror plane pointing straight outward (+X), framed head-to-boots for stubby EOD-7!
+            // Dedicated MirrorCamera mounted right at the mirror plane pointing straight outward (+X), framed head-to-boots for 1.60m EOD-7!
             GameObject camGo = new GameObject("MirrorCamera");
             camGo.transform.SetParent(group.transform, false);
-            camGo.transform.localPosition = new Vector3(0.24f, 0.76f, 0f);
+            camGo.transform.localPosition = new Vector3(0.24f, 0.86f, 0f);
             camGo.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             Camera mCam = camGo.AddComponent<Camera>();
             mCam.targetTexture = rt;
@@ -501,7 +526,7 @@ namespace Klaxon.Editor
             return (mCtrl, mirrorRend, station, standSpot.transform);
         }
 
-        private static void CreateOverheadSpot(Transform parent, Vector3 pos, Color col, float intensity, float range, float angle, Material bulbMat, Material cageMat, int id, bool shadowCandidate)
+        private static GameObject CreateOverheadSpot(Transform parent, Vector3 pos, Color col, float intensity, float range, float angle, Material bulbMat, Material cageMat, int id, bool shadowCandidate)
         {
             GameObject root = new GameObject($"LobbySpot_{id}");
             root.transform.SetParent(parent, false);
@@ -522,9 +547,10 @@ namespace Klaxon.Editor
             l.intensity = intensity;
             l.range = range;
             l.spotAngle = angle;
-            l.innerSpotAngle = angle * 0.50f;
+            l.innerSpotAngle = angle * 0.20f;
             l.shadows = LightShadows.None;
             root.AddComponent<BunkerLightFixture>().Configure(l, br, intensity, col, id, shadowCandidate, false);
+            return root;
         }
 
         private static void CreateKickLight(Transform parent, Vector3 pos, Color col, float intensity, float range, Material cageMat, int id)
@@ -616,19 +642,26 @@ namespace Klaxon.Editor
             Box("SignBoard", sign.transform, Vector3.zero, new Vector3(2.85f, 0.46f, 0.08f), rustMat, false);
             CreateZText("SignText", sign.transform, "СКЛАД // QUARTERMASTER", new Vector3(0f, 0f, 0.06f), 180f, 0.036f, new Color(1.0f, 0.84f, 0.40f, 1f));
 
-            // Diegetic balance board beside window ("RUBLES: 250₽")
-            Box("RublesBoard", booth.transform, new Vector3(1.12f, 1.85f, 0.48f), new Vector3(0.95f, 0.36f, 0.06f), darkIronMat, false);
-            TextMesh rublesText = CreateZTextMesh("RublesBoardText", booth.transform, $"RUBLES: {CrewWalletPersistence.Balance}₽", new Vector3(1.12f, 1.85f, 0.53f), 180f, 0.030f, new Color(0.45f, 0.96f, 0.50f, 1f));
+            // Diegetic balance board beside window ("CASH: 250₽", slightly crooked!)
+            GameObject rbBoard = Box("RublesBoard", booth.transform, new Vector3(1.12f, 1.85f, 0.48f), new Vector3(0.95f, 0.36f, 0.06f), darkIronMat, false);
+            rbBoard.transform.localRotation = Quaternion.Euler(0f, 0f, 2.3f);
+            TextMesh rublesText = CreateZTextMesh("RublesBoardText", booth.transform, $"CASH: {CrewWalletPersistence.Balance}₽", new Vector3(1.12f, 1.85f, 0.53f), 180f, 0.030f, new Color(0.45f, 0.96f, 0.50f, 1f));
+            rublesText.transform.localRotation = Quaternion.Euler(0f, 180f, -2.3f);
 
             // Back-wall dressing: stacked ammo crates, dusty binders, pegboard, blinking tube radio
             Box("Pegboard", booth.transform, new Vector3(0f, 1.92f, -1.12f), new Vector3(2.2f, 1.15f, 0.05f), darkIronMat, false);
             Box("ToolSilhouetteA", booth.transform, new Vector3(-0.65f, 1.95f, -1.07f), new Vector3(0.10f, 0.48f, 0.04f), steelMat, false);
             Box("ToolSilhouetteB", booth.transform, new Vector3(-0.42f, 1.90f, -1.07f), new Vector3(0.28f, 0.14f, 0.04f), steelMat, false);
             Box("BackCrateA", booth.transform, new Vector3(-1.05f, 1.24f, -0.82f), new Vector3(0.70f, 0.48f, 0.48f), oliveMat, false);
-            Box("BackBinderA", booth.transform, new Vector3(0.96f, 1.18f, -0.88f), new Vector3(0.10f, 0.32f, 0.24f), rustMat, false);
-            Box("BackBinderB", booth.transform, new Vector3(1.10f, 1.18f, -0.88f), new Vector3(0.10f, 0.32f, 0.24f), hazardMat, false);
-            Box("TubeRadio", booth.transform, new Vector3(0.95f, 1.14f, 0.18f), new Vector3(0.32f, 0.22f, 0.20f), oliveMat, false);
-            Box("RadioDial", booth.transform, new Vector3(0.95f, 1.16f, 0.29f), new Vector3(0.16f, 0.08f, 0.02f), redEmMat, false);
+            Box("BackBinderA", booth.transform, new Vector3(0.96f, 1.18f, -0.88f), new Vector3(0.10f, 0.32f, 0.24f), rustMat, false).transform.localRotation = Quaternion.Euler(0f, 6f, -4f);
+            Box("BackBinderB", booth.transform, new Vector3(1.10f, 1.18f, -0.88f), new Vector3(0.10f, 0.32f, 0.24f), hazardMat, false).transform.localRotation = Quaternion.Euler(0f, -4f, 0f);
+            GameObject tRadio = Box("TubeRadio", booth.transform, new Vector3(0.95f, 1.14f, 0.18f), new Vector3(0.32f, 0.22f, 0.20f), oliveMat, false);
+            tRadio.transform.localRotation = Quaternion.Euler(0f, -11f, 0f);
+            Box("RadioDial", tRadio.transform, new Vector3(0f, 0.09f, 0.54f), new Vector3(0.50f, 0.36f, 0.10f), redEmMat, false);
+            // Chipped enamel coffee mug & crooked ashtray on the clerk's counter!
+            Cyl("ClerkCoffeeMug", booth.transform, new Vector3(0.48f, 1.12f, 0.22f), new Vector3(0.085f, 0.055f, 0.085f), Quaternion.Euler(0f, 19f, 0f), steelMat, false);
+            Box("ClerkMugHandle", booth.transform, new Vector3(0.535f, 1.12f, 0.22f), new Vector3(0.03f, 0.06f, 0.02f), steelMat, false);
+            Cyl("ClerkAshtray", booth.transform, new Vector3(0.30f, 1.075f, 0.26f), new Vector3(0.11f, 0.018f, 0.11f), Quaternion.identity, darkIronMat, false);
 
             // Warm golden-amber desk lamp lighting the grumpy clerk's face, mustache & counter!
             GameObject lamp = new GameObject("QuartermasterDeskLamp");
@@ -733,6 +766,199 @@ namespace Klaxon.Editor
             return tm;
         }
 
+        private static void BuildFortunaSlotMachine(
+            Transform parent, Vector3 worldPos, float yawDeg, QuartermasterNPC clerkNpc,
+            Material crateMat, Material oliveMat, Material hazardMat, Material darkIronMat, Material steelMat, Material rustMat, Material redEmMat, Material glassMat)
+        {
+            Material mustardMat = LoadOrCreateMat("Fortuna_MustardEnamel", new Color(0.68f, 0.50f, 0.18f), 0.34f, 0.36f);
+            Material creamPaperMat = LoadOrCreateMat("Fortuna_CreamPaper", new Color(0.84f, 0.79f, 0.66f), 0.04f, 0.16f);
+
+            GameObject root = new GameObject("Fortuna7_SlotMachine");
+            root.transform.SetParent(parent, false);
+            root.transform.SetPositionAndRotation(worldPos, Quaternion.Euler(0f, yawDeg, 0f));
+
+            // Bolted onto a crooked heavy wooden crate plinth (~0.34m high)
+            GameObject plinth = Box("Fortuna_CratePlinth", root.transform, new Vector3(0f, 0.17f, 0f), new Vector3(0.84f, 0.34f, 0.72f), crateMat, true);
+            plinth.transform.localRotation = Quaternion.Euler(0f, -4.5f, 0f);
+
+            // Boxy vintage Soviet metal cabinet (0.75m W x 1.42m H x 0.64m D, total height ~1.76m!)
+            GameObject cab = Box("Fortuna_Cabinet", root.transform, new Vector3(0f, 1.05f, 0f), new Vector3(0.75f, 1.42f, 0.64f), mustardMat, true);
+            TagAsMetal(cab);
+            Box("Fortuna_SideTrimL", root.transform, new Vector3(-0.385f, 1.05f, 0.02f), new Vector3(0.03f, 1.44f, 0.66f), oliveMat, false);
+            Box("Fortuna_SideTrimR", root.transform, new Vector3(+0.385f, 1.05f, 0.02f), new Vector3(0.03f, 1.44f, 0.66f), oliveMat, false);
+            Box("Fortuna_TopHood", root.transform, new Vector3(0f, 1.79f, 0.04f), new Vector3(0.80f, 0.10f, 0.70f), darkIronMat, false);
+
+            // Slightly crooked "FORTUNA-7" stencil header board + glowing status lamp
+            GameObject header = new GameObject("Fortuna_HeaderSign");
+            header.transform.SetParent(root.transform, false);
+            header.transform.localPosition = new Vector3(0f, 1.62f, 0.34f);
+            header.transform.localRotation = Quaternion.Euler(0f, 0f, 2.4f);
+            Box("HeaderPlate", header.transform, Vector3.zero, new Vector3(0.68f, 0.22f, 0.04f), darkIronMat, false);
+            CreateZText("FortunaTitle", header.transform, "FORTUNA-7", new Vector3(0f, 0.01f, 0.03f), 180f, 0.030f, new Color(0.96f, 0.72f, 0.20f, 1f));
+
+            GameObject statusLamp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.DestroyImmediate(statusLamp.GetComponent<Collider>());
+            statusLamp.name = "Fortuna_StatusLamp";
+            statusLamp.transform.SetParent(root.transform, false);
+            statusLamp.transform.localPosition = new Vector3(0f, 1.90f, 0.14f);
+            statusLamp.transform.localScale = new Vector3(0.16f, 0.14f, 0.16f);
+            statusLamp.GetComponent<Renderer>().sharedMaterial = redEmMat;
+
+            // Recessed dark reel bay + 3 physical rotating 3D cylindrical drums!
+            Box("ReelBay_Back", root.transform, new Vector3(0f, 1.24f, 0.26f), new Vector3(0.62f, 0.34f, 0.16f), darkIronMat, false);
+            var drums = new Transform[3];
+            for (int i = 0; i < 3; i++)
+            {
+                float rx = (i - 1) * 0.185f;
+                GameObject cyl = Cyl($"Fortuna_Reel_{i}", root.transform, new Vector3(rx, 1.24f, 0.23f), new Vector3(0.24f, 0.078f, 0.24f), Quaternion.Euler(i * 60f, 0f, 90f), creamPaperMat, false);
+                drums[i] = cyl.transform;
+            }
+
+            // Thin brass center payline wire + scratched glass window frame
+            Box("PaylineWire", root.transform, new Vector3(0f, 1.24f, 0.365f), new Vector3(0.58f, 0.012f, 0.010f), redEmMat, false);
+            Box("GlassWindow_Top", root.transform, new Vector3(0f, 1.42f, 0.34f), new Vector3(0.64f, 0.035f, 0.05f), steelMat, false);
+            Box("GlassWindow_Bot", root.transform, new Vector3(0f, 1.06f, 0.34f), new Vector3(0.64f, 0.035f, 0.05f), steelMat, false);
+
+            // Warm incandescent reel backlight (LightShadows.None — 0 shadow map cost!)
+            GameObject blGo = new GameObject("Fortuna_ReelBacklight");
+            blGo.transform.SetParent(root.transform, false);
+            blGo.transform.localPosition = new Vector3(0f, 1.32f, 0.44f);
+            Light backlight = blGo.AddComponent<Light>();
+            backlight.type = LightType.Point;
+            backlight.color = new Color(1.0f, 0.78f, 0.38f, 1f);
+            backlight.intensity = 2.6f;
+            backlight.range = 3.2f;
+            backlight.shadows = LightShadows.None;
+
+            // Diegetic digital/stamped bet & payout readout + payout legend plaque
+            Box("ReadoutPlate", root.transform, new Vector3(0.11f, 0.90f, 0.34f), new Vector3(0.36f, 0.18f, 0.03f), darkIronMat, false);
+            TextMesh readout = CreateZTextMesh("FortunaReadout", root.transform, "BET 50₽\nREADY", new Vector3(0.11f, 0.90f, 0.365f), 180f, 0.018f, new Color(0.96f, 0.84f, 0.42f, 1f));
+            CreateZText("PayoutHint", root.transform, "2x=1.5x  3★=10x  3☠=BOOM", new Vector3(0f, 1.475f, 0.345f), 180f, 0.0115f, new Color(0.90f, 0.86f, 0.72f, 1f));
+
+            // Dispenser coin & prize chute at lower front
+            TagAsMetal(Box("DispenserChute_Tray", root.transform, new Vector3(0f, 0.56f, 0.37f), new Vector3(0.56f, 0.04f, 0.22f), steelMat, false));
+            Box("DispenserChute_Back", root.transform, new Vector3(0f, 0.66f, 0.33f), new Vector3(0.52f, 0.20f, 0.04f), darkIronMat, false);
+            GameObject chuteSpawn = new GameObject("ChuteSpawnPoint");
+            chuteSpawn.transform.SetParent(root.transform, false);
+            chuteSpawn.transform.localPosition = new Vector3(0f, 0.68f, 0.52f);
+
+            GameObject smokePt = new GameObject("SmokeOrigin");
+            smokePt.transform.SetParent(root.transform, false);
+            smokePt.transform.localPosition = new Vector3(0f, 1.24f, 0.42f);
+
+            // Chunky right-side mechanical pull lever with red bakelite ball knob!
+            GameObject leverPivot = new GameObject("Fortuna_LeverPivot");
+            leverPivot.transform.SetParent(root.transform, false);
+            leverPivot.transform.localPosition = new Vector3(0.41f, 1.06f, 0.04f);
+            Cyl("LeverHub", leverPivot.transform, Vector3.zero, new Vector3(0.11f, 0.05f, 0.11f), Quaternion.Euler(0f, 0f, 90f), darkIronMat, false);
+            Cyl("LeverArm", leverPivot.transform, new Vector3(0.05f, 0.24f, 0.04f), new Vector3(0.032f, 0.26f, 0.032f), Quaternion.Euler(10f, 0f, -6f), steelMat, false);
+            GameObject knob = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.DestroyImmediate(knob.GetComponent<Collider>());
+            knob.name = "LeverRedKnob";
+            knob.transform.SetParent(leverPivot.transform, false);
+            knob.transform.localPosition = new Vector3(0.08f, 0.51f, 0.09f);
+            knob.transform.localScale = Vector3.one * 0.115f;
+            knob.GetComponent<Renderer>().sharedMaterial = redEmMat;
+
+            // Main pull interactable trigger on cabinet front + lever
+            BoxCollider pullTrigger = root.AddComponent<BoxCollider>();
+            pullTrigger.isTrigger = true;
+            pullTrigger.center = new Vector3(0.08f, 1.18f, 0.36f);
+            pullTrigger.size = new Vector3(0.86f, 1.05f, 0.52f);
+            FortunaSlotMachine slot = root.AddComponent<FortunaSlotMachine>();
+            slot.Configure(drums, leverPivot.transform, chuteSpawn.transform, smokePt.transform, backlight, statusLamp.GetComponent<Renderer>(), readout, clerkNpc);
+
+            // Dedicated lower-left brass Bet-Selector Dial interactable ([E] Bet: 25/50/100₽)!
+            GameObject betDial = new GameObject("Fortuna_BetDial");
+            betDial.transform.SetParent(root.transform, false);
+            betDial.transform.localPosition = new Vector3(-0.22f, 0.90f, 0.36f);
+            Cyl("BetKnob", betDial.transform, Vector3.zero, new Vector3(0.11f, 0.045f, 0.11f), Quaternion.Euler(90f, 0f, 0f), hazardMat, false);
+            Box("BetPointer", betDial.transform, new Vector3(0f, 0.02f, 0.048f), new Vector3(0.02f, 0.06f, 0.02f), darkIronMat, false);
+            BoxCollider dialCol = betDial.AddComponent<BoxCollider>();
+            dialCol.isTrigger = true;
+            dialCol.size = new Vector3(0.24f, 0.24f, 0.24f);
+            FortunaBetDialInteractable dialInt = betDial.AddComponent<FortunaBetDialInteractable>();
+            dialInt.Configure(slot);
+        }
+
+        private static void BuildLobbyMicroClutter(
+            Transform parent, Material crateMat, Material darkIronMat, Material steelMat,
+            Material hazardMat, Material rustMat, Material redEmMat, Material oliveMat)
+        {
+            Material paperMat = LoadOrCreateMat("Clutter_PaperSlip", new Color(0.82f, 0.78f, 0.67f), 0.02f, 0.10f);
+            Material oilMat = LoadOrCreateMat("Clutter_OilStain", new Color(0.07f, 0.08f, 0.07f), 0.15f, 0.55f);
+
+            GameObject clutter = new GameObject("Lobby_MicroClutter");
+            clutter.transform.SetParent(parent, false);
+
+            // 1. Scattered paper requisition slips on floor near Contract Manifest Board (y = +0.012m, zero Z-fighting!)
+            Vector3[] slipPos =
+            {
+                new Vector3(6.18f, 0.012f, 2.35f),
+                new Vector3(5.88f, 0.013f, 2.74f),
+                new Vector3(6.24f, 0.014f, 3.42f),
+                new Vector3(5.72f, 0.012f, 3.10f)
+            };
+            float[] slipYaws = { 17f, -42f, 68f, -13f };
+            for (int i = 0; i < slipPos.Length; i++)
+            {
+                GameObject s = Box($"PaperSlip_{i}", clutter.transform, slipPos[i], new Vector3(0.21f, 0.004f, 0.29f), paperMat, false);
+                s.transform.localRotation = Quaternion.Euler(0f, slipYaws[i], 0f);
+            }
+
+            // 2. Coiled dark power cable loop beside the Airlock door frame
+            for (int c = 0; c < 3; c++)
+            {
+                GameObject coil = Cyl($"AirlockCableCoil_{c}", clutter.transform, new Vector3(-6.48f, 0.022f + c * 0.018f, -4.22f), new Vector3(0.46f - c * 0.07f, 0.012f, 0.44f - c * 0.07f), Quaternion.Euler(0f, c * 18f, 0f), darkIronMat, false);
+                coil.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+
+            // 3. Knocked-over weathered safety cone beside front Ural tire
+            GameObject cone = new GameObject("TippedSafetyCone");
+            cone.transform.SetParent(clutter.transform, false);
+            cone.transform.SetPositionAndRotation(new Vector3(-2.46f, 0.12f, 4.65f), Quaternion.Euler(68f, 34f, 12f));
+            Box("ConeBase", cone.transform, new Vector3(0f, -0.18f, 0f), new Vector3(0.28f, 0.03f, 0.28f), darkIronMat, false);
+            Cyl("ConeBody", cone.transform, new Vector3(0f, 0.04f, 0f), new Vector3(0.16f, 0.22f, 0.16f), Quaternion.identity, redEmMat, false);
+            Cyl("ConeStripe", cone.transform, new Vector3(0f, 0.06f, 0f), new Vector3(0.17f, 0.055f, 0.17f), Quaternion.identity, paperMat, false);
+
+            // 4. Subtle dark oil stain under Ural engine bay & dolly ramp area (y = +0.010m proud of floor!)
+            Cyl("TruckOilStain_A", clutter.transform, new Vector3(0.22f, 0.010f, 4.25f), new Vector3(1.15f, 0.003f, 0.85f), Quaternion.Euler(0f, 14f, 0f), oilMat, false);
+            Cyl("TruckOilStain_B", clutter.transform, new Vector3(-0.45f, 0.010f, 3.62f), new Vector3(0.62f, 0.003f, 0.48f), Quaternion.Euler(0f, -26f, 0f), oilMat, false);
+
+            // 5. Spare grease drum tucked near SW corner (far from kick lights!)
+            GameObject drum = Cyl("SpareOilDrum_SW", clutter.transform, new Vector3(-4.48f, 0.46f, -7.25f), new Vector3(0.56f, 0.46f, 0.56f), Quaternion.Euler(0f, 22f, 0f), rustMat, true);
+            TagAsMetal(drum);
+            Cyl("DrumBand", drum.transform, Vector3.zero, new Vector3(1.04f, 0.16f, 1.04f), Quaternion.identity, hazardMat, false);
+        }
+
+        private static void ApplyDeterministicTintVariance(Transform root, int seed)
+        {
+            var rng = new System.Random(seed);
+            var mpb = new MaterialPropertyBlock();
+            int baseColorId = Shader.PropertyToID("_BaseColor");
+            Renderer[] rends = root.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < rends.Length; i++)
+            {
+                Renderer r = rends[i];
+                if (r == null || r.sharedMaterial == null) continue;
+                string n = r.gameObject.name;
+                if (!n.StartsWith("LobbyCrate") && !n.StartsWith("CrewLocker") && !n.StartsWith("Pillar_") &&
+                    !n.StartsWith("Crate") && !n.StartsWith("BoxB") && !n.StartsWith("BackCrate") && !n.StartsWith("SpareOilDrum"))
+                    continue;
+                if (!r.sharedMaterial.HasProperty(baseColorId)) continue;
+                Color baseCol = r.sharedMaterial.GetColor(baseColorId);
+                float v = 1f + (float)(rng.NextDouble() * 0.14 - 0.07); // ±7% brightness/warmth variance!
+                float w = (float)(rng.NextDouble() * 0.03 - 0.015);
+                r.GetPropertyBlock(mpb);
+                mpb.SetColor(baseColorId, new Color(
+                    Mathf.Clamp01(baseCol.r * v + w),
+                    Mathf.Clamp01(baseCol.g * v),
+                    Mathf.Clamp01(baseCol.b * v - w),
+                    baseCol.a));
+                r.SetPropertyBlock(mpb);
+            }
+        }
+
         private static void BuildSimpleRack(Transform parent, string name, Vector3 pos, float rotY, Material darkMat, Material steelMat, Material crateMat, Material hazardMat)
         {
             GameObject r = new GameObject(name);
@@ -753,7 +979,7 @@ namespace Klaxon.Editor
             Box("P4", r.transform, new Vector3(+0.28f, 1.05f, +0.85f), new Vector3(0.06f, 2.1f, 0.06f), darkMat, false);
         }
 
-        private static void CreateZText(string name, Transform parent, string text, Vector3 localPos, float rotY, float charSize, Color col)
+        private static TextMesh CreateZText(string name, Transform parent, string text, Vector3 localPos, float rotY, float charSize, Color col)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -782,6 +1008,7 @@ namespace Klaxon.Editor
                 EditorUtility.SetDirty(m);
                 go.GetComponent<MeshRenderer>().sharedMaterial = m;
             }
+            return tm;
         }
 
         private static void RegisterBuildOrder()

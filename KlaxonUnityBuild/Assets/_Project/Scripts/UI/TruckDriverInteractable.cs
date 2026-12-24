@@ -13,7 +13,7 @@ namespace Klaxon.UI
         private Klaxon.Containment.CabDividerGate _cabDivider;
 
         public float HoldDurationSec => 0f;
-        public string PromptKey => "[E] Talk to Driver";
+        public string PromptKey => "[E] Driver";
 
         public void Configure(DriverDispatchController controller)
         {

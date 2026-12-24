@@ -17,7 +17,8 @@
         "Klaxon.Settings",
         "Klaxon.BunkerGen",
         "Unity.InputSystem",
-        "FishNet.Runtime"
+        "FishNet.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

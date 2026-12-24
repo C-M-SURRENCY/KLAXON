@@ -90,6 +90,7 @@ namespace Klaxon.UI
         {
             if (!_isOpen) return;
             _isOpen = false;
+            PauseAndSummaryController.NotifySubModalClosed();
             AppearancePersistence.Save(_state);
             LobbySessionState.SelectedSeatIndex = _state.stencilNumber;
             _root?.AddToClassList("hidden");

@@ -178,7 +178,7 @@ namespace Klaxon.UI
 
         private void HandleQuartermasterBark(string line)
         {
-            hudController?.ShowBark($"QUARTERMASTER: \"{line}\"", 2.8f);
+            hudController?.ShowBark($"SUPPLY: \"{line}\"", 2.8f);
         }
 
         private void HandleDriverBark(string line)
@@ -190,7 +190,7 @@ namespace Klaxon.UI
         {
             if (rublesBoardText != null)
             {
-                rublesBoardText.text = $"RUBLES: {balance}₽";
+                rublesBoardText.text = $"CASH: {balance}₽";
             }
 
             RefreshContractBoard();
@@ -213,8 +213,8 @@ namespace Klaxon.UI
                 manifestBoardText.text =
                     $"CYCLE {cyc:00}  |  RUN {run}/3  ({left})\n" +
                     $"QUOTA: {earned} / {target} ₽\n" +
-                    $"MODIFIER: [{mod}]\n" +
-                    $"WALLET: {wallet} ₽   |   CREW READY: {rdy}/{tot}";
+                    $"MOD: [{mod}]\n" +
+                    $"CASH: {wallet} ₽   |   CREW: {rdy}/{tot}";
             }
         }
 

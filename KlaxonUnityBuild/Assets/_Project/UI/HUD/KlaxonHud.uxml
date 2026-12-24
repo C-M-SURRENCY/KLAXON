@@ -1,14 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <ui:Style src="../Styles/KlaxonTheme.uss" />
     <ui:VisualElement name="hud-root" class="hud-root" picking-mode="Ignore">
-        <!-- Very subtle EOD Helmet Visor silhouette edges (never obstructs sightlines) -->
-        <ui:VisualElement class="visor-edge-top" picking-mode="Ignore" />
-        <ui:VisualElement class="visor-edge-bottom" picking-mode="Ignore" />
-        <ui:VisualElement class="visor-corner-tl" picking-mode="Ignore" />
-        <ui:VisualElement class="visor-corner-tr" picking-mode="Ignore" />
-        <ui:VisualElement class="visor-corner-bl" picking-mode="Ignore" />
-        <ui:VisualElement class="visor-corner-br" picking-mode="Ignore" />
-
         <!-- Dev-Only Telemetry & Physics Debug (STRICTLY hidden during normal play; F3 toggles!) -->
         <ui:VisualElement name="dev-debug-group" class="dev-debug-group hidden" picking-mode="Ignore">
             <ui:VisualElement class="row-between" picking-mode="Ignore">
@@ -90,28 +82,40 @@
             <ui:Label name="bark-label" text="" class="bark-label" picking-mode="Ignore" />
         </ui:VisualElement>
 
+        <!-- Subtle Death Spectate scanline visor vignette + stencil badge (strictly hidden while alive!) -->
+        <ui:VisualElement name="spectate-overlay" class="spectate-overlay hidden" picking-mode="Ignore">
+            <ui:VisualElement class="spectate-top-bar" picking-mode="Ignore">
+                <ui:Label name="spectate-badge" text="SPECTATING  //  OP-01" class="spectate-badge" picking-mode="Ignore" />
+                <ui:Label name="spectate-hint" text="[LMB / RMB] SWITCH CREW" class="spectate-hint" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
         <!-- Minimal corner voice transmission indicator (hidden when silent; amber/red warns of Hunter earshot!) -->
         <ui:VisualElement name="voice-hud-pip" class="voice-hud-pip hidden" picking-mode="Ignore">
             <ui:VisualElement name="voice-hud-dot" class="voice-hud-dot" picking-mode="Ignore" />
             <ui:Label name="voice-hud-label" text="MIC" class="voice-hud-label" picking-mode="Ignore" />
         </ui:VisualElement>
 
-        <!-- Lethal Company-style Minimal Bottom 4-Slot Hand Bar (fades gently when empty/unused) -->
+        <!-- Minimal Bottom 4-Slot Hand Bar with Stencil Icons (fades gently when empty/unused) -->
         <ui:VisualElement name="hotbar-root" class="hotbar-root" picking-mode="Ignore">
             <ui:VisualElement name="slot-0" class="hotbar-slot hotbar-slot-active" picking-mode="Ignore">
                 <ui:Label text="1" class="hotbar-num" picking-mode="Ignore" />
+                <ui:VisualElement name="slot-icon-0" class="hotbar-icon" picking-mode="Ignore" />
                 <ui:Label name="slot-code-0" text="" class="hotbar-code" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slot-1" class="hotbar-slot" picking-mode="Ignore">
                 <ui:Label text="2" class="hotbar-num" picking-mode="Ignore" />
+                <ui:VisualElement name="slot-icon-1" class="hotbar-icon" picking-mode="Ignore" />
                 <ui:Label name="slot-code-1" text="" class="hotbar-code" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slot-2" class="hotbar-slot" picking-mode="Ignore">
                 <ui:Label text="3" class="hotbar-num" picking-mode="Ignore" />
+                <ui:VisualElement name="slot-icon-2" class="hotbar-icon" picking-mode="Ignore" />
                 <ui:Label name="slot-code-2" text="" class="hotbar-code" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slot-3" class="hotbar-slot" picking-mode="Ignore">
                 <ui:Label text="4" class="hotbar-num" picking-mode="Ignore" />
+                <ui:VisualElement name="slot-icon-3" class="hotbar-icon" picking-mode="Ignore" />
                 <ui:Label name="slot-code-3" text="" class="hotbar-code" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>

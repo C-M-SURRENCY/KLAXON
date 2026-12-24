@@ -56,12 +56,12 @@ namespace Klaxon.Player
         [SerializeField] private float gravity = -21.5f;
         [SerializeField] private float fallGravityMult = 1.42f;
         [SerializeField] private float jumpHeightM = 1.12f;
-        [SerializeField] private float coyoteTimeSec = 0.12f;
-        [SerializeField] private float jumpBufferSec = 0.12f;
+        [SerializeField] private float coyoteTimeSec = 0.14f;
+        [SerializeField] private float jumpBufferSec = 0.14f;
         [SerializeField] private float landingDipMaxM = 0.13f;
 
         [Header("Camera Juice & Flashlight")]
-        [SerializeField] private float sprintFovBoostDeg = 7.0f;
+        [SerializeField] private float sprintFovBoostDeg = 4.5f;
         [SerializeField] private float strafeRollDeg = 0.45f;
         [SerializeField] private bool startFlashlightOn = false; // Buyable SovietFlashlight (45₽) required!
 
@@ -74,12 +74,15 @@ namespace Klaxon.Player
         private float _walkBobPhase;
         private float _coyoteTimer;
         private float _jumpBufferTimer;
+        private float _jumpCooldownTimer;
         private bool _wasGrounded;
+        private bool _isGroundedCached;
         private float _landingDipM;
         private float _landingDipVel;
         private float _stamina01 = 1.0f;
         private bool _isSprinting;
         private float _currentSprintFovOffset;
+        private float _sprintFovVel;
         private string _currentSurface = "concrete";
 
         private AudioSource _sfxSource;
@@ -129,8 +132,10 @@ namespace Klaxon.Player
 
         // Crouch, knockback impulse, Alt free-look & charged throwing
         private bool _isCrouching;
-        private float _currentHeight = 1.85f;
-        private float _standEyeY = 1.16f;
+        private bool _crouchToggled;
+        private bool _sprintToggled;
+        private float _currentHeight = 1.60f;
+        private float _standEyeY = 1.32f;
         private bool _isDancingJig;
         private float _jigBeatPhase01;
 
@@ -144,6 +149,8 @@ namespace Klaxon.Player
         private float _freeLookYawOffsetDeg;
         private bool _isChargingThrow;
         private float _throwChargeSec;
+        private Transform[] _throwArcDots;
+        private Material _throwArcDotMat;
         private float _steamHaze01;
         private float _co2BlindTimer;
         private float _playerHp = 100f;
@@ -167,7 +174,10 @@ namespace Klaxon.Player
 
         private bool _cursorUnlockedByUi;
         private bool _cursorUnlockedByUser;
+        private bool _pauseOwnsEscape;
         private int _lastUiCloseFrame = -1;
+
+        public void SetPauseControllerOwnsEscape(bool owns) => _pauseOwnsEscape = owns;
 
         // Dedicated Handle Grip Coupling FSM
         private PlayerGripState _gripState = PlayerGripState.Free;
@@ -189,7 +199,7 @@ namespace Klaxon.Player
         private float _smoothedCamDropM;
         private float _smoothedCamRollDeg;
         private float _lastYawDeltaDeg;
-        private Vector3 _cameraBaseLocalPos = new Vector3(0f, 1.16f, 0f);
+        private Vector3 _cameraBaseLocalPos = new Vector3(0f, 1.32f, 0f);
 
         private IInteractable _hoveredInteractable;
         private DollyHandleBar _hoveredHandleBar;
@@ -198,12 +208,22 @@ namespace Klaxon.Player
         private IInteractable _activeHoldInteractable;
         private bool _externalMovementLocked;
         private bool _externalCameraOverride;
+        private readonly RaycastHit[] _interactHits = new RaycastHit[24];
+        private readonly RaycastHit[] _interactSphereHits = new RaycastHit[16];
 
         public string CurrentPrompt { get; private set; } = string.Empty;
+        public bool IsPromptSuppressedByUi => _cursorUnlockedByUi || _cursorUnlockedByUser;
+        public bool HasInteractableTarget =>
+            !_externalMovementLocked && !_cursorUnlockedByUi && !_cursorUnlockedByUser &&
+            (_activeHoldInteractable != null ||
+             (_gripState == PlayerGripState.Free &&
+              ((_hoveredPickup != null && _hoveredPickup.CanInteract(_context)) ||
+               (_hoveredHandleBar != null && _hoveredHandleBar.CanInteract(_context)) ||
+               (_hoveredInteractable != null && _hoveredInteractable.CanInteract(_context)))));
         public PlayerGripState GripState => _gripState;
         public int HeldHandleIndex => _heldHandleIndex;
         public bool IsHoldingHandle => _gripState == PlayerGripState.GrippingHandle && _heldHandleIndex >= 0;
-        public bool IsGrounded => _controller != null && _controller.isGrounded;
+        public bool IsGrounded => _isGroundedCached || (_controller != null && _controller.isGrounded);
         public bool IsSprinting => _isSprinting;
         public bool IsFlashlightOn => _flashlightOn;
         public bool IsCrouching => _isCrouching;
@@ -240,6 +260,11 @@ namespace Klaxon.Player
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+            if (_controller != null)
+            {
+                _controller.stepOffset = 0.28f;
+                _controller.slopeLimit = 42f;
+            }
             if (inputReader == null) inputReader = GetComponent<KlaxonInputReader>() ?? gameObject.AddComponent<KlaxonInputReader>();
             if (playerCamera == null) playerCamera = GetComponentInChildren<Camera>();
             if (playerCamera != null)
@@ -255,6 +280,7 @@ namespace Klaxon.Player
             }
 
             if (mirrorBodyApplier == null) mirrorBodyApplier = GetComponentInChildren<CharacterAppearanceApplier>(true);
+            EnforceLocalAvatarAndCameraLayers();
             ApplyPersistedAppearance();
 
             if (handTarget == null && playerCamera != null)
@@ -299,6 +325,17 @@ namespace Klaxon.Player
             {
                 _context.EquippedItem = item;
                 _context.HasTwoHandItem = item != null && item.LocksDollyHandles;
+            }
+
+            // If picking up a dropped live SovietFlashlight that was switched ON, seamlessly keep beam live!
+            if (item != null && item.Kind == WorldItemKind.SovietFlashlight)
+            {
+                SovietFlashlightItem fl = item.GetComponent<SovietFlashlightItem>();
+                if (fl != null && fl.IsSwitchedOn && fl.HasPower)
+                {
+                    _flashlightOn = true;
+                    if (_helmetFlashlight != null) _helmetFlashlight.enabled = true;
+                }
             }
 
             playerArms?.SetHeldItemVisual(item != null ? item.Kind : WorldItemKind.None, item != null ? item.Charges : 0, true);
@@ -348,6 +385,14 @@ namespace Klaxon.Player
             if (_landingThudClip != null) Destroy(_landingThudClip);
             if (_flashlightClickClip != null) Destroy(_flashlightClickClip);
             if (_breathLoopClip != null) Destroy(_breathLoopClip);
+            if (_throwArcDotMat != null) Destroy(_throwArcDotMat);
+            if (_throwArcDots != null)
+            {
+                for (int i = 0; i < _throwArcDots.Length; i++)
+                {
+                    if (_throwArcDots[i] != null) Destroy(_throwArcDots[i].gameObject);
+                }
+            }
         }
 
         public void SetReferences(
@@ -379,6 +424,7 @@ namespace Klaxon.Player
             }
 
             if (mirrorBodyApplier == null) mirrorBodyApplier = GetComponentInChildren<CharacterAppearanceApplier>(true);
+            EnforceLocalAvatarAndCameraLayers();
             ApplyPersistedAppearance();
             inputReader = reader;
             if (arms != null) playerArms = arms;
@@ -402,6 +448,7 @@ namespace Klaxon.Player
             }
 
             _flashlightOn = !_flashlightOn;
+            owned.SetSwitchedOn(_flashlightOn);
             if (_helmetFlashlight != null) _helmetFlashlight.enabled = _flashlightOn;
             if (_sfxSource != null && _flashlightClickClip != null)
             {
@@ -442,12 +489,32 @@ namespace Klaxon.Player
             ApplyAppearanceLive(st, customizationCatalog);
         }
 
+        private void OnEnable()
+        {
+            EnforceLocalAvatarAndCameraLayers();
+        }
+
+        private void EnforceLocalAvatarAndCameraLayers()
+        {
+            if (mirrorBodyApplier != null)
+            {
+                KlaxonLayers.SetLayerRecursive(mirrorBodyApplier.gameObject, KlaxonLayers.LocalPlayerBody);
+            }
+
+            if (playerCamera != null)
+            {
+                playerCamera.cullingMask &= ~(1 << KlaxonLayers.LocalPlayerBody);
+                playerCamera.cullingMask |= (1 << KlaxonLayers.PlayerFirstPersonArms);
+            }
+        }
+
         public void ApplyAppearanceLive(CharacterAppearanceState state, CharacterCustomizationCatalogSO catalog = null)
         {
             CharacterCustomizationCatalogSO cat = catalog != null ? catalog : customizationCatalog;
             if (mirrorBodyApplier != null)
             {
                 mirrorBodyApplier.Apply(state, cat);
+                KlaxonLayers.SetLayerRecursive(mirrorBodyApplier.gameObject, KlaxonLayers.LocalPlayerBody);
             }
 
             if (playerArms != null && cat != null)
@@ -642,7 +709,9 @@ namespace Klaxon.Player
 
             if (inputReader == null) return;
 
-            if (inputReader.ToggleCursorPressedThisFrame && !_cursorUnlockedByUi && _lastUiCloseFrame != Time.frameCount)
+            // Note: PauseAndSummaryController owns Escape/P pause & cursor unlock cleanly in active gameplay scenes.
+            // Keep ToggleCursor fallback only when no pause controller exists (e.g. bare test harness).
+            if (!_pauseOwnsEscape && inputReader.ToggleCursorPressedThisFrame && !_cursorUnlockedByUi && _lastUiCloseFrame != Time.frameCount)
             {
                 _cursorUnlockedByUser = !_cursorUnlockedByUser;
                 UpdateCursorState();
@@ -833,42 +902,132 @@ namespace Klaxon.Player
             float scroll = inputReader.ScrollDeltaY;
             if (Mathf.Abs(scroll) > 0.1f) inventory.CycleSlot(scroll > 0f ? 1 : -1);
 
-            // G tap = drop, hold G = charged throw!
-            UnityEngine.InputSystem.Keyboard kb = UnityEngine.InputSystem.Keyboard.current;
-            bool gHeld = kb != null && kb.gKey.isPressed;
-            bool gDown = inputReader.DropItemPressedThisFrame || (kb != null && kb.gKey.wasPressedThisFrame);
-            bool gUp = kb != null && kb.gKey.wasReleasedThisFrame;
+            // X hold = charged throw (with throw-arc preview); G tap = drop, G hold = charged throw fallback.
+            bool xDown = inputReader.ThrowItemPressedThisFrame;
+            bool xHeld = inputReader.ThrowItemHeld;
+            bool xUp = inputReader.ThrowItemReleasedThisFrame;
+            bool gDown = inputReader.DropItemPressedThisFrame;
+            bool gHeld = inputReader.DropItemHeld;
+            bool gUp = inputReader.DropItemReleasedThisFrame;
 
-            if (gDown && inventory.ActiveItem != null && _gripState == PlayerGripState.Free)
+            if ((xDown || gDown) && inventory.ActiveItem != null && _gripState == PlayerGripState.Free)
             {
                 _isChargingThrow = true;
-                _throwChargeSec = 0f;
+                _throwChargeSec = xDown ? 0.18f : 0f;
             }
 
             if (_isChargingThrow)
             {
-                if (gHeld && inventory.ActiveItem != null)
+                bool stillHeld = xHeld || gHeld;
+                if (stillHeld && inventory.ActiveItem != null)
                 {
                     float maxT = feelConfig != null ? feelConfig.throwChargeTimeSec : 1.05f;
                     _throwChargeSec = Mathf.Min(maxT, _throwChargeSec + Time.deltaTime);
+                    UpdateThrowArcPreview(true);
                 }
 
-                if (gUp || !gHeld)
+                if (xUp || gUp || !stillHeld)
                 {
+                    UpdateThrowArcPreview(false);
                     float charge = ThrowCharge01;
                     float dropSpd = feelConfig != null ? feelConfig.dropForwardSpeedMps : 2.1f;
                     float minT = feelConfig != null ? feelConfig.throwMinSpeedMps : 4.2f;
                     float maxT = feelConfig != null ? feelConfig.throwMaxSpeedMps : 14.5f;
-                    float speed = _throwChargeSec < 0.16f ? dropSpd : Mathf.Lerp(minT, maxT, charge);
+                    bool isDrop = _throwChargeSec < 0.16f;
+                    float speed = isDrop ? dropSpd : Mathf.Lerp(minT, maxT, charge);
                     if (inventory.ActiveItem != null && playerCamera != null)
                     {
                         inventory.DropActiveItem(
                             playerCamera.transform.position + playerCamera.transform.forward * 0.72f + Vector3.down * 0.12f,
-                            playerCamera.transform.forward * speed + Vector3.up * (_throwChargeSec < 0.16f ? 0.6f : Mathf.Lerp(1.6f, 3.2f, charge)));
+                            playerCamera.transform.forward * speed + Vector3.up * (isDrop ? 0.6f : Mathf.Lerp(1.6f, 3.2f, charge)));
                     }
 
                     _isChargingThrow = false;
                     _throwChargeSec = 0f;
+                }
+            }
+            else
+            {
+                UpdateThrowArcPreview(false);
+            }
+        }
+
+        private void UpdateThrowArcPreview(bool show)
+        {
+            bool active = show && _throwChargeSec >= 0.16f && inventory != null && inventory.ActiveItem != null && playerCamera != null;
+            if (!active)
+            {
+                if (_throwArcDots != null)
+                {
+                    for (int i = 0; i < _throwArcDots.Length; i++)
+                    {
+                        if (_throwArcDots[i] != null && _throwArcDots[i].gameObject.activeSelf)
+                            _throwArcDots[i].gameObject.SetActive(false);
+                    }
+                }
+                return;
+            }
+
+            const int dotCount = 12;
+            if (_throwArcDots == null)
+            {
+                _throwArcDots = new Transform[dotCount];
+                Shader sh = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                _throwArcDotMat = new Material(sh);
+                Color col = new Color(1.0f, 0.78f, 0.30f, 0.90f);
+                _throwArcDotMat.color = col;
+                if (_throwArcDotMat.HasProperty("_BaseColor")) _throwArcDotMat.SetColor("_BaseColor", col);
+                for (int i = 0; i < dotCount; i++)
+                {
+                    GameObject d = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    d.name = $"ThrowArcDot_{i}";
+                    Destroy(d.GetComponent<Collider>());
+                    float sz = Mathf.Lerp(0.036f, 0.018f, i / (float)(dotCount - 1));
+                    d.transform.localScale = Vector3.one * sz;
+                    Renderer r = d.GetComponent<Renderer>();
+                    r.sharedMaterial = _throwArcDotMat;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    d.SetActive(false);
+                    _throwArcDots[i] = d.transform;
+                }
+            }
+
+            float charge = ThrowCharge01;
+            float minT = feelConfig != null ? feelConfig.throwMinSpeedMps : 4.2f;
+            float maxT = feelConfig != null ? feelConfig.throwMaxSpeedMps : 14.5f;
+            float speed = Mathf.Lerp(minT, maxT, charge);
+            Rigidbody itemRb = inventory.ActiveItem.GetComponent<Rigidbody>();
+            float mass = itemRb != null ? itemRb.mass : 1f;
+            float heavyFactor = Mathf.Lerp(1.0f, 0.62f, Mathf.Clamp01((mass - 1f) / 5f));
+
+            Vector3 p0 = playerCamera.transform.position + playerCamera.transform.forward * 0.72f + Vector3.down * 0.12f;
+            Vector3 v0 = (playerCamera.transform.forward * speed + Vector3.up * Mathf.Lerp(1.6f, 3.2f, charge)) * heavyFactor;
+            Vector3 grav = Physics.gravity;
+            int mask = ~((1 << KlaxonLayers.Player) | (1 << KlaxonLayers.LocalPlayerBody) | (1 << KlaxonLayers.PlayerFirstPersonArms));
+
+            Vector3 prev = p0;
+            bool stopped = false;
+            for (int i = 0; i < dotCount; i++)
+            {
+                if (stopped)
+                {
+                    _throwArcDots[i].gameObject.SetActive(false);
+                    continue;
+                }
+                float t = (i + 1) * 0.085f;
+                Vector3 pt = p0 + v0 * t + 0.5f * grav * (t * t);
+                Vector3 seg = pt - prev;
+                if (Physics.Raycast(prev, seg.normalized, out RaycastHit hit, seg.magnitude, mask, QueryTriggerInteraction.Ignore))
+                {
+                    _throwArcDots[i].position = hit.point + hit.normal * 0.03f;
+                    _throwArcDots[i].gameObject.SetActive(true);
+                    stopped = true;
+                }
+                else
+                {
+                    _throwArcDots[i].position = pt;
+                    _throwArcDots[i].gameObject.SetActive(true);
+                    prev = pt;
                 }
             }
         }
@@ -941,25 +1100,27 @@ namespace Klaxon.Player
                     -cfg.cameraRollSwayDeg,
                     cfg.cameraRollSwayDeg);
             }
-            else if (_controller.isGrounded && _planarVelocity.magnitude > 0.35f)
+            else if (_isGroundedCached && _planarVelocity.magnitude > 0.35f)
             {
                 float speedNorm = Mathf.Clamp01(_planarVelocity.magnitude / sprintSpeedMps);
-                float bobFreq = _isSprinting ? 10.2f : 6.6f;
+                float bobFreq = _isSprinting ? 10.0f : 6.5f;
                 _walkBobPhase += Time.deltaTime * bobFreq;
-                // Calm, grounded, nausea-free FP wobble (~70% softer than legacy; external avatar keeps goofy waddle!)
-                bobOffsetY = Mathf.Sin(_walkBobPhase * 2f) * (_isSprinting ? 0.014f : 0.006f) * speedNorm;
-                bobOffsetX = Mathf.Cos(_walkBobPhase) * (_isSprinting ? 0.006f : 0.003f) * speedNorm;
-                float waddleAmp = _isSprinting ? 0.95f : 0.55f;
+                // Calm, grounded, nausea-free FP wobble (external avatar keeps full goofy EOD waddle!)
+                bobOffsetY = Mathf.Sin(_walkBobPhase * 2f) * (_isSprinting ? 0.013f : 0.006f) * speedNorm;
+                bobOffsetX = Mathf.Cos(_walkBobPhase) * (_isSprinting ? 0.0055f : 0.003f) * speedNorm;
+                float waddleAmp = _isSprinting ? 0.90f : 0.55f;
+                float sRoll = feelConfig != null ? feelConfig.strafeRollDeg : strafeRollDeg;
                 targetRollDeg = Mathf.Sin(_walkCycleWaddleSign(_walkBobPhase)) * waddleAmp * speedNorm
-                    - inputReader.Move.x * strafeRollDeg * (_isSprinting ? 0.9f : 0.65f);
+                    - inputReader.Move.x * sRoll * (_isSprinting ? 0.85f : 0.65f);
             }
 
             _smoothedCamDropM = Mathf.Lerp(_smoothedCamDropM, targetDrop * bobShakeScale, Time.deltaTime * 8.0f);
             _smoothedCamRollDeg = Mathf.Lerp(_smoothedCamRollDeg, targetRollDeg * bobShakeScale, Time.deltaTime * 10.0f);
 
-            // Dynamic sprint FOV boost + local hit-stop FOV punch layered over SettingsManager base FOV!
-            float targetFovBoost = _isSprinting && _planarVelocity.magnitude > 2.2f ? sprintFovBoostDeg : 0f;
-            _currentSprintFovOffset = Mathf.Lerp(_currentSprintFovOffset, targetFovBoost, Time.deltaTime * 7.5f);
+            // SmoothDamp gentle forward-sprint FOV boost (+4.5 deg) + local hit-stop FOV punch layered over SettingsManager base FOV!
+            float maxSprintFov = feelConfig != null ? feelConfig.sprintFovBoostDeg : sprintFovBoostDeg;
+            float targetFovBoost = _isSprinting && _planarVelocity.magnitude > 2.2f ? maxSprintFov : 0f;
+            _currentSprintFovOffset = Mathf.SmoothDamp(_currentSprintFovOffset, targetFovBoost, ref _sprintFovVel, 0.14f);
             float fovPunch = _fovPunchDyn.Update(Time.unscaledDeltaTime, 0f);
             if (!_externalCameraOverride)
             {
@@ -997,7 +1158,7 @@ namespace Klaxon.Player
             _landingDipM += _landingDipVel * Time.deltaTime;
 
             float standY = _standEyeY;
-            float targetEyeY = _isCrouching ? 0.78f : standY;
+            float targetEyeY = _isCrouching ? 0.86f : standY;
             _cameraBaseLocalPos.y = Mathf.Lerp(_cameraBaseLocalPos.y, targetEyeY, Time.deltaTime * 11f);
 
             playerCamera.transform.localPosition = _cameraBaseLocalPos
@@ -1009,6 +1170,18 @@ namespace Klaxon.Player
                 _smoothedCamRollDeg + _punchRollDeg * bobShakeScale + traumaEuler.z);
         }
 
+        private bool CheckIsGrounded()
+        {
+            if (_controller == null) return false;
+            if (_controller.isGrounded) return true;
+            if (_verticalVelocity > 1.2f) return false;
+
+            // Forgiving downward SphereCast prevents false ungrounding on ramps, slopes, or sprint reversals!
+            int mask = ~((1 << KlaxonLayers.Player) | (1 << KlaxonLayers.LocalPlayerBody) | (1 << KlaxonLayers.PlayerFirstPersonArms));
+            Vector3 origin = transform.position + Vector3.up * 0.44f;
+            return Physics.SphereCast(origin, 0.36f, Vector3.down, out _, 0.22f, mask, QueryTriggerInteraction.Ignore);
+        }
+
         private void UpdateMovementAndGripCoupling()
         {
             BombDollyConfigSO cfg = bombDolly != null ? bombDolly.Config : null;
@@ -1016,14 +1189,28 @@ namespace Klaxon.Player
 
             DetectFloorSurface();
 
-            bool groundedNow = _controller.isGrounded;
-            if (groundedNow && !_wasGrounded && _verticalVelocity < -4.2f)
+            float dt = Time.deltaTime;
+            if (_jumpCooldownTimer > 0f) _jumpCooldownTimer = Mathf.Max(0f, _jumpCooldownTimer - dt);
+
+            bool groundedNow = CheckIsGrounded();
+            _isGroundedCached = groundedNow;
+
+            if (groundedNow && !_wasGrounded && _verticalVelocity < -3.6f)
             {
-                float impact01 = Mathf.Clamp01(-_verticalVelocity / 16f);
+                float impact01 = Mathf.Clamp01(-_verticalVelocity / 15f);
                 _landingDipM = landingDipMaxM * impact01;
                 _landingDipVel = 0f;
+                TraumaCamera.AddTrauma(Mathf.Lerp(0.08f, 0.18f, impact01));
                 playerArms?.SetCrouchAndLandImpulse(_isCrouching, impact01);
-                PlaySurfaceStep(_currentSurface, Mathf.Lerp(0.45f, 0.95f, impact01), Mathf.Lerp(0.75f, 0.92f, impact01));
+                if (_sfxSource != null && _landingThudClip != null)
+                {
+                    _sfxSource.pitch = Mathf.Lerp(0.86f, 1.02f, 1f - impact01 * 0.5f);
+                    _sfxSource.PlayOneShot(_landingThudClip, Mathf.Lerp(0.42f, 0.88f, impact01));
+                }
+                else
+                {
+                    PlaySurfaceStep(_currentSurface, Mathf.Lerp(0.45f, 0.95f, impact01), Mathf.Lerp(0.75f, 0.92f, impact01));
+                }
                 AcousticBus.Emit(AcousticEventId.ACT_FOOTSTEP_SPRINT, transform.position, 11f * impact01 + 4f, 0, LocalPlayerId);
             }
             else
@@ -1033,33 +1220,55 @@ namespace Klaxon.Player
 
             _wasGrounded = groundedNow;
 
+            float coyoteDur = feelConfig != null ? feelConfig.coyoteTimeSec : coyoteTimeSec;
+            float jumpBufDur = feelConfig != null ? feelConfig.jumpBufferSec : jumpBufferSec;
+
             if (groundedNow)
             {
-                _coyoteTimer = coyoteTimeSec;
+                _coyoteTimer = coyoteDur;
                 if (_verticalVelocity < 0f) _verticalVelocity = -2.2f;
             }
             else
             {
-                _coyoteTimer = Mathf.Max(0f, _coyoteTimer - Time.deltaTime);
+                _coyoteTimer = Mathf.Max(0f, _coyoteTimer - dt);
             }
 
-            if (inputReader.JumpPressedThisFrame) _jumpBufferTimer = jumpBufferSec;
-            else _jumpBufferTimer = Mathf.Max(0f, _jumpBufferTimer - Time.deltaTime);
+            // Always latch jump buffer on press (never dropped by sprint transitions or direction changes!)
+            if (inputReader.JumpPressedThisFrame) _jumpBufferTimer = jumpBufDur;
+            else _jumpBufferTimer = Mathf.Max(0f, _jumpBufferTimer - dt);
 
-            // Clean jump suppression while gripping dolly handles!
-            if (!IsHoldingHandle && _gripState == PlayerGripState.Free && _jumpBufferTimer > 0f && _coyoteTimer > 0f && _stamina01 >= 0.14f)
+            // Bulletproof jump: zero stamina lockout! Only gated by dolly grip + brief 0.12s takeoff cooldown.
+            if (!IsHoldingHandle && _gripState == PlayerGripState.Free && _jumpBufferTimer > 0f && _coyoteTimer > 0f && _jumpCooldownTimer <= 0f)
             {
-                _verticalVelocity = Mathf.Sqrt(jumpHeightM * -2f * gravity);
+                float gJump = feelConfig != null ? feelConfig.gravity : gravity;
+                float jHeight = (feelConfig != null ? feelConfig.jumpHeightM : jumpHeightM) * (_isCrouching ? 0.86f : 1.0f);
+                _verticalVelocity = Mathf.Sqrt(jHeight * -2f * gJump);
                 _jumpBufferTimer = 0f;
                 _coyoteTimer = 0f;
-                _stamina01 = Mathf.Max(0f, _stamina01 - 0.16f);
+                _jumpCooldownTimer = 0.12f;
+                _isGroundedCached = false;
+                _stamina01 = Mathf.Max(0f, _stamina01 - 0.06f);
                 PlaySurfaceStep(_currentSurface, 0.42f, 1.12f);
                 AcousticBus.Emit(AcousticEventId.ACT_FOOTSTEP_WALK, transform.position, 7.5f, 0, LocalPlayerId);
             }
 
-            // Smooth Crouch (C or LeftCtrl) with ceiling SphereCast stand-up guard!
+            // Smooth Crouch (C or LeftCtrl) honoring SettingsData.crouchMode (Hold vs Toggle) + ceiling SphereCast guard!
             UnityEngine.InputSystem.Keyboard kb = UnityEngine.InputSystem.Keyboard.current;
-            bool crouchInput = !_isHoldingCheck() && (inputReader.CrouchHeld || (kb != null && kb.cKey.isPressed));
+            SettingsData ctrlSettings = SettingsManager.Instance != null ? SettingsManager.Instance.Current : null;
+            bool crouchToggleMode = ctrlSettings != null && ctrlSettings.crouchMode == KlaxonInputMode.Toggle;
+            bool crouchPressedThisFrame = inputReader.CrouchPressedThisFrame || (kb != null && kb.cKey.wasPressedThisFrame);
+            if (_isHoldingCheck())
+            {
+                _crouchToggled = false;
+            }
+            else if (crouchToggleMode && crouchPressedThisFrame)
+            {
+                _crouchToggled = !_crouchToggled;
+            }
+
+            bool crouchInput = !_isHoldingCheck() && (crouchToggleMode
+                ? _crouchToggled
+                : (inputReader.CrouchHeld || (kb != null && kb.cKey.isPressed)));
             if (crouchInput)
             {
                 _isCrouching = true;
@@ -1079,8 +1288,8 @@ namespace Klaxon.Player
                 if (!ceilingBlocked) _isCrouching = false;
             }
 
-            float standH = feelConfig != null ? feelConfig.standHeightM : 1.44f;
-            float crouchH = feelConfig != null ? feelConfig.crouchHeightM : 0.98f;
+            float standH = feelConfig != null ? feelConfig.standHeightM : 1.60f;
+            float crouchH = feelConfig != null ? feelConfig.crouchHeightM : 1.05f;
             float targetH = _isCrouching ? crouchH : standH;
             _currentHeight = Mathf.Lerp(_currentHeight, targetH, Time.deltaTime * (feelConfig != null ? feelConfig.crouchLerpSpeed : 11f));
             _controller.height = _currentHeight;
@@ -1186,38 +1395,72 @@ namespace Klaxon.Player
                 }
             }
 
-            // Free movement: snappy accel/braking, crouch, Telemetry Core weight (-22%), puddle traction!
+            // Free movement: STRICT forward-only sprint gating, directional walk speeds, crouch, Telemetry Core weight (-22%), puddle traction!
             Vector3 freeDir = transform.forward * moveInput.y + transform.right * moveInput.x;
             if (freeDir.sqrMagnitude > 1f) freeDir.Normalize();
 
-            bool wantsSprint = !_isCrouching && inputReader.SprintHeld && freeDir.sqrMagnitude > 0.05f && _stamina01 > 0.04f;
-            _isSprinting = wantsSprint;
+            // Forward-only sprint gate (allows W and W+A/W+D forward diagonals, NEVER backwards S or pure sideways A/D!)
+            bool hasForwardSprintIntent = moveInput.y > 0.35f && Mathf.Abs(moveInput.x) <= 0.88f;
+            bool sprintToggleMode = ctrlSettings != null && ctrlSettings.sprintMode == KlaxonInputMode.Toggle;
+            if (sprintToggleMode)
+            {
+                if (inputReader.SprintPressedThisFrame && !_isCrouching && hasForwardSprintIntent)
+                {
+                    _sprintToggled = !_sprintToggled;
+                }
+                if (_isCrouching || !hasForwardSprintIntent || _stamina01 <= 0.04f)
+                {
+                    _sprintToggled = false;
+                }
+            }
+            else
+            {
+                _sprintToggled = false;
+            }
+
+            bool wantsForwardSprint = !_isCrouching
+                && (sprintToggleMode ? _sprintToggled : inputReader.SprintHeld)
+                && hasForwardSprintIntent
+                && _stamina01 > 0.04f;
+            _isSprinting = wantsForwardSprint;
+
             float stamDrain = _vodkaBuffTimer > 0f ? 0.14f : 0.20f;
             float stamRecov = _vodkaBuffTimer > 0f ? 0.36f : 0.26f;
-            if (_isSprinting) _stamina01 = Mathf.Max(0f, _stamina01 - Time.deltaTime * stamDrain);
-            else _stamina01 = Mathf.Min(1f, _stamina01 + Time.deltaTime * stamRecov);
+            if (_isSprinting) _stamina01 = Mathf.Max(0f, _stamina01 - dt * stamDrain);
+            else _stamina01 = Mathf.Min(1f, _stamina01 + dt * stamRecov);
+
+            float walkSpd = feelConfig != null ? feelConfig.walkSpeedMps : walkSpeedMps;
+            float sprintSpd = feelConfig != null ? feelConfig.sprintSpeedMps : sprintSpeedMps;
+            float crouchSpd = feelConfig != null ? feelConfig.crouchSpeedMps : 2.15f;
+
+            // Directional non-sprint speed tuning: full forward walk, 0.90x pure strafe, 0.78x backpedal!
+            float directionalMult = 1.0f;
+            if (!_isSprinting && !_isCrouching)
+            {
+                if (moveInput.y < -0.15f) directionalMult = 0.78f;
+                else if (moveInput.y <= 0.35f && Mathf.Abs(moveInput.x) > 0.25f) directionalMult = 0.90f;
+            }
 
             float coreMult = (inventory != null && inventory.ActiveKind == WorldItemKind.TelemetryCore)
                 ? (feelConfig != null ? feelConfig.telemetryCoreSpeedMult : 0.78f)
                 : 1.0f;
-            float baseSpd = _isCrouching
-                ? (feelConfig != null ? feelConfig.crouchSpeedMps : 2.15f)
-                : (_isSprinting ? (feelConfig != null ? feelConfig.sprintSpeedMps : sprintSpeedMps) : (feelConfig != null ? feelConfig.walkSpeedMps : walkSpeedMps));
+            float baseSpd = _isCrouching ? crouchSpd : (_isSprinting ? sprintSpd : walkSpd * directionalMult);
             float targetSpeed = baseSpd * coreMult;
             Vector3 targetPlanar = freeDir * targetSpeed;
             float tractionMult = _currentSurface == "puddle" ? (feelConfig != null ? feelConfig.puddleTractionMult : 0.56f) : 1.0f;
             float accelBase = feelConfig != null ? feelConfig.groundAccelMps2 : groundAccelMps2;
             float decelBase = feelConfig != null ? feelConfig.groundDecelMps2 : groundDecelMps2;
+            float airBase = feelConfig != null ? feelConfig.airAccelMps2 : airAccelMps2;
             float rate = groundedNow
                 ? (targetPlanar.sqrMagnitude > 0.01f ? accelBase : decelBase) * tractionMult
-                : (feelConfig != null ? feelConfig.airAccelMps2 : airAccelMps2);
-            _planarVelocity = Vector3.MoveTowards(_planarVelocity, targetPlanar, rate * Time.deltaTime);
+                : (Vector3.Dot(_planarVelocity, targetPlanar) < 0f ? airBase * 1.25f : airBase);
+            _planarVelocity = Vector3.MoveTowards(_planarVelocity, targetPlanar, rate * dt);
 
             float bobWeight = (inventory != null && inventory.ActiveKind == WorldItemKind.TelemetryCore) ? 1.28f : 1.0f;
-            playerArms?.SetMovementBob(Mathf.Clamp01(_planarVelocity.magnitude / sprintSpeedMps * bobWeight));
+            playerArms?.SetMovementBob(Mathf.Clamp01(_planarVelocity.magnitude / sprintSpd * bobWeight));
             Vector3 finalVel = _planarVelocity + _impulseVelocity;
             finalVel.y = _verticalVelocity + _impulseVelocity.y;
-            _controller.Move(finalVel * Time.deltaTime);
+            _controller.Move(finalVel * dt);
 
             float stepInterval = _isCrouching ? 0.68f : (_isSprinting ? 0.31f : 0.50f);
             EmitFootstepIfMoving(_planarVelocity.magnitude > 0.45f, _isSprinting, stepInterval);
@@ -1253,7 +1496,7 @@ namespace Klaxon.Player
 
         private void EmitFootstepIfMoving(bool moving, bool sprinting, float intervalSec)
         {
-            if (!_controller.isGrounded || !moving) return;
+            if (!_isGroundedCached || !moving) return;
             _footstepTimer -= Time.deltaTime;
             if (_footstepTimer <= 0f)
             {
@@ -1382,6 +1625,14 @@ namespace Klaxon.Player
                 _interactBuffer.Press(InputBuffer.DefaultWindowSec);
             }
 
+            // Handle Grip Mode: Hold vs Toggle from SettingsManager!
+            bool gripHoldMode = SettingsManager.Instance != null &&
+                                SettingsManager.Instance.Current.handleGripMode == KlaxonInputMode.Hold;
+            if (gripHoldMode && _gripState == PlayerGripState.GrippingHandle && !inputReader.InteractHeld)
+            {
+                BeginReleaseAndClearBumper();
+            }
+
             if (_interactBuffer.IsBuffered)
             {
                 if (_gripState == PlayerGripState.GrippingHandle)
@@ -1391,7 +1642,8 @@ namespace Klaxon.Player
                 }
                 else if (_gripState == PlayerGripState.Free && _hoveredPickup != null && _hoveredPickup.CanInteract(_context))
                 {
-                    inventory?.TryPickup(_hoveredPickup);
+                    Vector3 dropPos = _hoveredPickup.transform.position + Vector3.up * 0.10f;
+                    inventory?.TryPickup(_hoveredPickup, dropPos, Vector3.up * 0.5f);
                     _interactBuffer.Clear();
                 }
                 else if (_gripState == PlayerGripState.Free && _hoveredHandleBar != null && _hoveredHandleBar.CanInteract(_context))
@@ -1436,15 +1688,18 @@ namespace Klaxon.Player
             }
             else if (_hoveredPickup != null && _hoveredPickup.CanInteract(_context))
             {
-                CurrentPrompt = inventory != null && inventory.HasTwoHandEquipped
-                    ? "[G] Drop Item First"
-                    : _hoveredPickup.PromptKey;
+                if (inventory != null && inventory.HasTwoHandEquipped)
+                    CurrentPrompt = "[G] Drop Item First";
+                else if (inventory != null && inventory.IsFull)
+                    CurrentPrompt = _hoveredPickup.GetSwapPromptKey();
+                else
+                    CurrentPrompt = _hoveredPickup.PromptKey;
             }
             else if (_hoveredHandleBar != null && _hoveredHandleBar.CanInteract(_context))
             {
                 CurrentPrompt = inventory != null && inventory.HasTwoHandEquipped
                     ? "[G] Drop Item to Grab Handle"
-                    : "[E] Grab Handle";
+                    : _hoveredHandleBar.PromptKey;
             }
             else if (_hoveredInteractable != null && _hoveredInteractable.CanInteract(_context))
             {
@@ -1470,20 +1725,112 @@ namespace Klaxon.Player
 
             Ray ray = new Ray(playerCamera.transform.position, playerCamera.transform.forward);
             int mask = ~((1 << KlaxonLayers.Player) | (1 << KlaxonLayers.LocalPlayerBody) | (1 << KlaxonLayers.PlayerFirstPersonArms));
-            if (Physics.Raycast(ray, out RaycastHit hit, interactRangeM, mask, QueryTriggerInteraction.Collide))
+
+            int count = Physics.RaycastNonAlloc(ray, _interactHits, interactRangeM, mask, QueryTriggerInteraction.Collide);
+            SortHitsByDistance(_interactHits, count);
+
+            float solidBlockDist = interactRangeM;
+            IInteractable deferredInteractable = null;
+            Vector3 deferredHitPoint = Vector3.zero;
+
+            for (int i = 0; i < count; i++)
             {
-                hitPoint = hit.point;
+                RaycastHit hit = _interactHits[i];
+                if (hit.collider == null) continue;
+                if (hit.distance > solidBlockDist + 0.01f) break;
+
                 WorldItemPickup p = hit.collider.GetComponentInParent<WorldItemPickup>();
-                if (p != null) { pickup = p; return p; }
+                if (p != null && p.CanInteract(_context))
+                {
+                    pickup = p;
+                    hitPoint = hit.point;
+                    return p;
+                }
 
                 DollyHandleBar foundBar = hit.collider.GetComponentInParent<DollyHandleBar>();
-                if (foundBar != null) { bar = foundBar; return foundBar; }
+                if (foundBar != null && foundBar.CanInteract(_context))
+                {
+                    bar = foundBar;
+                    hitPoint = hit.point;
+                    return foundBar;
+                }
 
                 IInteractable interactable = hit.collider.GetComponentInParent<IInteractable>();
-                if (interactable != null) return interactable;
+                if (interactable != null && interactable.CanInteract(_context))
+                {
+                    // If this is a trigger wrapper (like TruckCargoCrate), allow a closer/nested pickup inside it
+                    // to win if present along the same ray before hitting a solid wall.
+                    if (hit.collider.isTrigger)
+                    {
+                        if (deferredInteractable == null)
+                        {
+                            deferredInteractable = interactable;
+                            deferredHitPoint = hit.point;
+                        }
+                        continue;
+                    }
+
+                    hitPoint = hit.point;
+                    return interactable;
+                }
+
+                // Skip non-interactable trigger zones (AtmosphereTrigger, TruckExtractionZone, CradleZone, Puddles, etc.)
+                if (hit.collider.isTrigger) continue;
+
+                // First solid non-interactable surface blocks further ray penetration.
+                solidBlockDist = hit.distance;
+                break;
+            }
+
+            if (deferredInteractable != null)
+            {
+                hitPoint = deferredHitPoint;
+                return deferredInteractable;
+            }
+
+            // Gentle small-target assist (0.075m sphere cast up to first solid wall) for small items / handle rails at 1.16m eye height.
+            float sphereDist = Mathf.Max(0.15f, solidBlockDist - 0.05f);
+            int sCount = Physics.SphereCastNonAlloc(ray, 0.075f, _interactSphereHits, sphereDist, mask, QueryTriggerInteraction.Collide);
+            SortHitsByDistance(_interactSphereHits, sCount);
+
+            for (int i = 0; i < sCount; i++)
+            {
+                RaycastHit hit = _interactSphereHits[i];
+                if (hit.collider == null || hit.distance > solidBlockDist + 0.02f) continue;
+
+                WorldItemPickup p = hit.collider.GetComponentInParent<WorldItemPickup>();
+                if (p != null && p.CanInteract(_context))
+                {
+                    pickup = p;
+                    hitPoint = hit.point.sqrMagnitude > 0.0001f ? hit.point : hit.collider.bounds.center;
+                    return p;
+                }
+
+                DollyHandleBar foundBar = hit.collider.GetComponentInParent<DollyHandleBar>();
+                if (foundBar != null && foundBar.CanInteract(_context))
+                {
+                    bar = foundBar;
+                    hitPoint = hit.point.sqrMagnitude > 0.0001f ? hit.point : hit.collider.bounds.center;
+                    return foundBar;
+                }
             }
 
             return null;
+        }
+
+        private static void SortHitsByDistance(RaycastHit[] hits, int count)
+        {
+            for (int i = 1; i < count; i++)
+            {
+                RaycastHit key = hits[i];
+                int j = i - 1;
+                while (j >= 0 && hits[j].distance > key.distance)
+                {
+                    hits[j + 1] = hits[j];
+                    j--;
+                }
+                hits[j + 1] = key;
+            }
         }
 
         private void EnsureHelmetFlashlight()
@@ -1532,19 +1879,9 @@ namespace Klaxon.Player
             shape.shapeType = ParticleSystemShapeType.Box;
             shape.scale = new Vector3(2.8f, 1.9f, 4.2f);
             var rend = motesGo.GetComponent<ParticleSystemRenderer>();
-            Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-            if (pSh != null)
+            if (KlaxonVfxMaterials.DustMotes != null)
             {
-                Material dmMat = new Material(pSh);
-                dmMat.SetFloat("_Surface", 1f);
-                dmMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                dmMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                dmMat.SetInt("_ZWrite", 0);
-                dmMat.renderQueue = 3000;
-                Color dc = new Color(0.86f, 0.90f, 0.84f, 0.10f);
-                dmMat.color = dc;
-                if (dmMat.HasProperty("_BaseColor")) dmMat.SetColor("_BaseColor", dc);
-                rend.material = dmMat;
+                rend.sharedMaterial = KlaxonVfxMaterials.DustMotes;
             }
         }
 

@@ -28,6 +28,8 @@ namespace Klaxon.BombDolly
         [SerializeField] private Light warningDomeLight;
         [SerializeField] private Renderer inspectionWindowRenderer;
         [SerializeField] private Light inspectionWindowLight;
+        [SerializeField] private Renderer[] seamVentRenderers;
+        [SerializeField] private Transform casingTrembleTarget;
 
         [Header("Needle Sweep")]
         [SerializeField] private float needleMinAngleDeg = 72f;   // 0% heat (left / green)
@@ -41,6 +43,15 @@ namespace Klaxon.BombDolly
         private float _lastSeenSnapDeg;
         private float _netCoolantPulse;
         private MaterialPropertyBlock _mpb;
+        private Vector3 _casingBaseLocalPos;
+        private bool _casingBaseCached;
+        private ParticleSystem _heatSteamPs;
+        private ParticleSystem _overheatSparkPs;
+        private float _heatSteamEmitAccum;
+        private float _overheatSparkTimer;
+        private AudioSource _geigerTickSrc;
+        private AudioClip _geigerTickClip;
+        private float _geigerTickTimer;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
@@ -63,6 +74,13 @@ namespace Klaxon.BombDolly
             _needleDyn = new SecondOrderDynamicsFloat(3.4f, 0.62f, 1.2f, GameConstants.BOMB_HEAT_START);
             if (localDolly == null) localDolly = GetComponentInParent<BombDollyController>();
             if (networkDolly == null) networkDolly = GetComponentInParent<NetworkBombDolly>();
+            if (casingTrembleTarget != null) { _casingBaseLocalPos = casingTrembleTarget.localPosition; _casingBaseCached = true; }
+            EnsureHeatCoreVfxAndGeiger();
+        }
+
+        private void OnDestroy()
+        {
+            if (_geigerTickClip != null) Destroy(_geigerTickClip);
         }
 
         private void OnEnable()
@@ -91,7 +109,9 @@ namespace Klaxon.BombDolly
             Renderer domeRend,
             Light domeLight,
             Renderer inspectRend = null,
-            Light inspectLight = null)
+            Light inspectLight = null,
+            Renderer[] seamRends = null,
+            Transform trembleTarget = null)
         {
             localDolly = dolly;
             networkDolly = netDolly;
@@ -103,6 +123,8 @@ namespace Klaxon.BombDolly
             warningDomeLight = domeLight;
             inspectionWindowRenderer = inspectRend;
             inspectionWindowLight = inspectLight;
+            seamVentRenderers = seamRends;
+            casingTrembleTarget = trembleTarget;
         }
 
         private void HandleNetSteamPulse(Vector3 _, float __)
@@ -179,6 +201,158 @@ namespace Klaxon.BombDolly
             UpdateCoolantBar(coolant01, heat01);
             UpdateWarningDome(heat01, tier, isRunaway, flare01);
             UpdateInspectionWindow(heat01, isRunaway, flare01);
+            UpdateAliveBombCore(heat01, isRunaway, flare01, dt);
+        }
+
+        private void UpdateAliveBombCore(float heat01, bool isRunaway, float flare01, float dt)
+        {
+            // 1. Heat-scaled glowing seam vents: 0% dark steel -> 65% faint amber shimmer -> 85%+ molten orange-red core glow!
+            if (seamVentRenderers != null && seamVentRenderers.Length > 0)
+            {
+                float seamHeat = Mathf.InverseLerp(0.55f, 0.92f, heat01);
+                if (isRunaway) seamHeat = 1f;
+                float pulse = 0.72f + 0.28f * Mathf.Sin(Time.time * Mathf.Lerp(4f, 24f, seamHeat));
+                Color darkSteel = new Color(0.11f, 0.12f, 0.12f, 1f);
+                Color amber = new Color(1.0f, 0.66f, 0.17f, 1f);
+                Color molten = new Color(1.0f, 0.14f, 0.09f, 1f);
+                Color col = seamHeat <= 0.01f
+                    ? darkSteel
+                    : seamHeat < 0.60f
+                        ? Color.Lerp(darkSteel, amber, seamHeat / 0.60f)
+                        : Color.Lerp(amber, molten, (seamHeat - 0.60f) / 0.40f);
+                float em = seamHeat <= 0.01f ? 0f : Mathf.Lerp(0.4f, isRunaway ? 6.2f : 4.2f, seamHeat) * pulse + flare01 * 2.5f;
+                for (int i = 0; i < seamVentRenderers.Length; i++)
+                {
+                    if (seamVentRenderers[i] != null) ApplyEmission(seamVentRenderers[i], col, em);
+                }
+            }
+
+            // 2. Rising wispy heat-shimmer / steam curls above 60% heat (uses saved URP SteamPuff asset!)
+            if (_heatSteamPs != null && (heat01 >= 0.60f || isRunaway))
+            {
+                float rate = isRunaway ? 26f : Mathf.Lerp(3f, 16f, Mathf.InverseLerp(0.60f, 0.95f, heat01));
+                _heatSteamEmitAccum += rate * dt;
+                if (_heatSteamEmitAccum >= 1f)
+                {
+                    int n = Mathf.Min(6, (int)_heatSteamEmitAccum);
+                    _heatSteamEmitAccum -= n;
+                    _heatSteamPs.Emit(n);
+                }
+            }
+
+            // 2b. Electrical overheat spark arcs above 80% heat or Runaway (saved URP ImpactSparks asset!)
+            if (_overheatSparkPs != null && (heat01 >= 0.80f || isRunaway))
+            {
+                _overheatSparkTimer -= dt;
+                if (_overheatSparkTimer <= 0f)
+                {
+                    float t01 = isRunaway ? 1f : Mathf.InverseLerp(0.80f, 1.0f, heat01);
+                    _overheatSparkTimer = Mathf.Lerp(1.35f, 0.22f, t01) * Random.Range(0.65f, 1.45f);
+                    _overheatSparkPs.Emit(isRunaway ? 12 : Random.Range(4, 9));
+                }
+            }
+
+            // 3. Subtle chassis/casing tremble above 85% heat!
+            if (casingTrembleTarget != null)
+            {
+                if (!_casingBaseCached) { _casingBaseLocalPos = casingTrembleTarget.localPosition; _casingBaseCached = true; }
+                if (heat01 >= 0.85f || isRunaway)
+                {
+                    float amp = isRunaway ? 0.014f : Mathf.Lerp(0.002f, 0.0085f, Mathf.InverseLerp(0.85f, 1.0f, heat01));
+                    casingTrembleTarget.localPosition = _casingBaseLocalPos + new Vector3(
+                        Mathf.Sin(Time.time * 68f) * amp,
+                        Mathf.Cos(Time.time * 83f) * amp * 0.7f,
+                        Mathf.Sin(Time.time * 54f) * amp * 0.5f);
+                }
+                else
+                {
+                    casingTrembleTarget.localPosition = Vector3.Lerp(casingTrembleTarget.localPosition, _casingBaseLocalPos, dt * 12f);
+                }
+            }
+
+            // 4. Heat-scaled rapid Geiger crackling ticks (routed cleanly through KlaxonMixer.SFX!)
+            if (_geigerTickSrc != null && _geigerTickClip != null && (heat01 >= 0.40f || isRunaway))
+            {
+                _geigerTickTimer -= dt;
+                if (_geigerTickTimer <= 0f)
+                {
+                    float t01 = isRunaway ? 1f : Mathf.InverseLerp(0.40f, 0.98f, heat01);
+                    _geigerTickTimer = Mathf.Lerp(0.62f, 0.045f, t01 * t01) * Random.Range(0.70f, 1.35f);
+                    _geigerTickSrc.pitch = Random.Range(0.92f, 1.34f);
+                    _geigerTickSrc.PlayOneShot(_geigerTickClip, Mathf.Lerp(0.10f, 0.52f, t01));
+                }
+            }
+        }
+
+        private void EnsureHeatCoreVfxAndGeiger()
+        {
+            Transform host = casingTrembleTarget != null ? casingTrembleTarget : transform;
+            GameObject psGo = new GameObject("BombHeatSteamCurls");
+            psGo.transform.SetParent(host, false);
+            psGo.transform.localPosition = new Vector3(0f, 0.36f, 0f);
+            _heatSteamPs = psGo.AddComponent<ParticleSystem>();
+            var main = _heatSteamPs.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.maxParticles = 48;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.75f, 1.55f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.32f, 0.78f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.34f);
+            main.startColor = new Color(0.92f, 0.88f, 0.82f, 0.28f);
+            main.gravityModifier = -0.14f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = _heatSteamPs.emission;
+            em.enabled = false;
+            var sh = _heatSteamPs.shape;
+            sh.shapeType = ParticleSystemShapeType.Box;
+            sh.scale = new Vector3(0.48f, 0.08f, 0.76f);
+            if (KlaxonVfxMaterials.SteamPuff != null)
+            {
+                psGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = KlaxonVfxMaterials.SteamPuff;
+            }
+
+            GameObject sparkGo = new GameObject("BombOverheatSparks");
+            sparkGo.transform.SetParent(host, false);
+            sparkGo.transform.localPosition = new Vector3(0f, 0.34f, 0.18f);
+            _overheatSparkPs = sparkGo.AddComponent<ParticleSystem>();
+            var sm = _overheatSparkPs.main;
+            sm.playOnAwake = false;
+            sm.loop = false;
+            sm.maxParticles = 32;
+            sm.startLifetime = new ParticleSystem.MinMaxCurve(0.16f, 0.38f);
+            sm.startSpeed = new ParticleSystem.MinMaxCurve(1.8f, 4.6f);
+            sm.startSize = new ParticleSystem.MinMaxCurve(0.020f, 0.045f);
+            sm.startColor = new Color(1.0f, 0.78f, 0.26f, 1.0f);
+            sm.gravityModifier = 1.5f;
+            sm.simulationSpace = ParticleSystemSimulationSpace.World;
+            var sem = _overheatSparkPs.emission;
+            sem.enabled = false;
+            var ssh = _overheatSparkPs.shape;
+            ssh.shapeType = ParticleSystemShapeType.Cone;
+            ssh.angle = 48f;
+            ssh.radius = 0.22f;
+            if (KlaxonVfxMaterials.ImpactSparks != null)
+            {
+                sparkGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = KlaxonVfxMaterials.ImpactSparks;
+            }
+
+            _geigerTickSrc = gameObject.AddComponent<AudioSource>();
+            _geigerTickSrc.playOnAwake = false;
+            _geigerTickSrc.spatialBlend = 1.0f;
+            _geigerTickSrc.minDistance = 1.4f;
+            _geigerTickSrc.maxDistance = 11.0f;
+            KlaxonAudioGroups.Route(_geigerTickSrc, KlaxonAudioChannel.SFX);
+
+            const int sr = 22050;
+            int len = (int)(sr * 0.018f);
+            float[] buf = new float[len];
+            for (int i = 0; i < len; i++)
+            {
+                float t = i / (float)sr;
+                buf[i] = Mathf.Clamp(Mathf.Sin(t * Mathf.PI * 2f * 3400f) * Mathf.Exp(-t * 280f) * 0.85f, -1f, 1f);
+            }
+            _geigerTickClip = AudioClip.Create("BombCore_GeigerTick", len, 1, sr, false);
+            _geigerTickClip.SetData(buf, 0);
         }
 
         private void UpdateIntegrityBulbs(IntegrityTier tier, bool crackFlicker)

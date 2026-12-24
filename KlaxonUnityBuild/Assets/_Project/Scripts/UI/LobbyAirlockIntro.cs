@@ -47,6 +47,10 @@ namespace Klaxon.UI
 
         // First-person helmet prop lifted onto camera during 0.00..1.35s
         private Transform _fpHelmetRoot;
+        private Material _helmMat;
+        private Material _frameMat;
+        private Material _visorMat;
+        private PauseAndSummaryController _pauseCtrl;
         private SecondOrderDynamicsFloat _helmYDyn = new SecondOrderDynamicsFloat(3.4f, 0.72f, 0.35f, -0.52f);
         private ParticleSystem _steamPs;
         private Texture2D _steamTex;
@@ -97,6 +101,7 @@ namespace Klaxon.UI
         {
             if (player == null) player = FindAnyObjectByType<GreyboxPlayerController>();
             if (hudController == null) hudController = FindAnyObjectByType<KlaxonHudController>();
+            _pauseCtrl = FindAnyObjectByType<PauseAndSummaryController>();
             EnsureFirstPersonHelmetRig();
             BeginIntro();
         }
@@ -109,6 +114,9 @@ namespace Klaxon.UI
             if (_steamTex != null) Destroy(_steamTex);
             if (_listenerLpf != null) Destroy(_listenerLpf);
             if (_fpHelmetRoot != null) Destroy(_fpHelmetRoot.gameObject);
+            if (_helmMat != null) Destroy(_helmMat);
+            if (_frameMat != null) Destroy(_frameMat);
+            if (_visorMat != null) Destroy(_visorMat);
         }
 
         public void BeginIntro()
@@ -128,6 +136,7 @@ namespace Klaxon.UI
 
             if (_fpHelmetRoot != null) _fpHelmetRoot.gameObject.SetActive(true);
             player?.SetExternalMovementLock(true);
+            _pauseCtrl?.SetIntroSkipBannerVisible(true, "AIRLOCK SUIT-UP  |  [TAB / SPACE] SKIP");
         }
 
         public void SkipIntro()
@@ -144,6 +153,7 @@ namespace Klaxon.UI
             SetLampColor(new Color(0.24f, 0.94f, 0.38f, 1f), 2.6f);
             hudController?.SetVisorSteamHaze(0f);
             if (_listenerLpf != null) _listenerLpf.cutoffFrequency = 22000f;
+            _pauseCtrl?.SetIntroSkipBannerVisible(false);
             player?.SetExternalMovementLock(false);
             Debug.Log("[KLAXON Airlock] Intro skipped -> door open, player released.");
         }
@@ -170,6 +180,7 @@ namespace Klaxon.UI
             }
 
             if (!_playing) return;
+            if (_pauseCtrl != null && _pauseCtrl.IsPaused) return;
 
             Keyboard kb = Keyboard.current;
             if (kb != null && (kb.tabKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame))
@@ -182,22 +193,25 @@ namespace Klaxon.UI
             _elapsed += dt;
 
             // Phase 1 (0.00–0.85s): Lower oversized EOD-7 helmet & visor smoothly from below onto camera
+            // Keep z strictly ahead of cam.nearClipPlane + 0.16m so the brow mesh NEVER slices/pops!
             if (_fpHelmetRoot != null && player != null && player.PlayerCamera != null)
             {
                 Camera cam = player.PlayerCamera;
+                float safeMinZ = Mathf.Max(0.22f, cam.nearClipPlane + 0.16f);
                 if (_elapsed < 0.85f)
                 {
                     float y = _helmYDyn.Update(dt, 0.02f);
-                    _fpHelmetRoot.position = cam.transform.TransformPoint(new Vector3(0f, y, 0.28f));
+                    _fpHelmetRoot.position = cam.transform.TransformPoint(new Vector3(0f, y, Mathf.Max(0.30f, safeMinZ + 0.08f)));
                     _fpHelmetRoot.rotation = cam.transform.rotation * Quaternion.Euler(Mathf.Clamp(-y * 32f, -12f, 20f), 0f, 0f);
                 }
                 else if (_elapsed < 1.35f)
                 {
                     float settle = Mathf.Clamp01((_elapsed - 0.85f) / 0.50f);
-                    float y = Mathf.Lerp(0.02f, 0.14f, settle * settle);
-                    _fpHelmetRoot.position = cam.transform.TransformPoint(new Vector3(0f, y, Mathf.Lerp(0.28f, 0.08f, settle)));
+                    float y = Mathf.Lerp(0.02f, 0.28f, settle * settle);
+                    float z = Mathf.Lerp(Mathf.Max(0.30f, safeMinZ + 0.08f), safeMinZ, settle);
+                    _fpHelmetRoot.position = cam.transform.TransformPoint(new Vector3(0f, y, z));
                     _fpHelmetRoot.rotation = cam.transform.rotation;
-                    if (settle > 0.65f) _fpHelmetRoot.gameObject.SetActive(false);
+                    if (settle > 0.78f) _fpHelmetRoot.gameObject.SetActive(false);
                 }
                 else
                 {
@@ -243,12 +257,14 @@ namespace Klaxon.UI
             if (!_unlocked && _elapsed >= unlockMovementAtSec)
             {
                 _unlocked = true;
+                _pauseCtrl?.SetIntroSkipBannerVisible(false);
                 player?.SetExternalMovementLock(false);
             }
 
             if (_elapsed >= totalDurationSec)
             {
                 _playing = false;
+                _pauseCtrl?.SetIntroSkipBannerVisible(false);
                 if (_fpHelmetRoot != null) _fpHelmetRoot.gameObject.SetActive(false);
             }
         }
@@ -292,25 +308,25 @@ namespace Klaxon.UI
             Color visorCol = catalog != null ? catalog.GetVisorColor(st.visorTintIndex) : new Color(0.66f, 0.74f, 0.72f, 1f);
 
             Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            Material hMat = new Material(sh); hMat.SetColor("_BaseColor", helmCol); hMat.SetFloat("_Smoothness", 0.36f);
-            Material dMat = new Material(sh); dMat.SetColor("_BaseColor", new Color(0.08f, 0.09f, 0.09f, 1f)); dMat.SetFloat("_Metallic", 0.5f);
-            Material vMat = new Material(sh);
-            vMat.SetFloat("_Surface", 1f);
-            vMat.SetOverrideTag("RenderType", "Transparent");
-            vMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            vMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            vMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            vMat.SetInt("_ZWrite", 0);
-            vMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-            vMat.SetColor("_BaseColor", new Color(visorCol.r, visorCol.g, visorCol.b, 0.38f));
+            _helmMat = new Material(sh); _helmMat.SetColor("_BaseColor", helmCol); _helmMat.SetFloat("_Smoothness", 0.36f);
+            _frameMat = new Material(sh); _frameMat.SetColor("_BaseColor", new Color(0.08f, 0.09f, 0.09f, 1f)); _frameMat.SetFloat("_Metallic", 0.5f);
+            _visorMat = new Material(sh);
+            _visorMat.SetFloat("_Surface", 1f);
+            _visorMat.SetOverrideTag("RenderType", "Transparent");
+            _visorMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            _visorMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            _visorMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            _visorMat.SetInt("_ZWrite", 0);
+            _visorMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            _visorMat.SetColor("_BaseColor", new Color(visorCol.r, visorCol.g, visorCol.b, 0.38f));
 
             GameObject root = new GameObject("FP_AirlockHelmetRig");
             _fpHelmetRoot = root.transform;
-            MakePart("Brow", _fpHelmetRoot, new Vector3(0f, 0.145f, 0f), new Vector3(0.46f, 0.08f, 0.14f), hMat);
-            MakePart("FrameL", _fpHelmetRoot, new Vector3(-0.21f, 0f, 0f), new Vector3(0.055f, 0.28f, 0.07f), dMat);
-            MakePart("FrameR", _fpHelmetRoot, new Vector3(+0.21f, 0f, 0f), new Vector3(0.055f, 0.28f, 0.07f), dMat);
-            MakePart("FrameBot", _fpHelmetRoot, new Vector3(0f, -0.135f, 0f), new Vector3(0.47f, 0.055f, 0.075f), dMat);
-            MakePart("VisorGlass", _fpHelmetRoot, new Vector3(0f, 0.0f, 0.01f), new Vector3(0.38f, 0.23f, 0.02f), vMat);
+            MakePart("Brow", _fpHelmetRoot, new Vector3(0f, 0.145f, 0f), new Vector3(0.46f, 0.08f, 0.14f), _helmMat);
+            MakePart("FrameL", _fpHelmetRoot, new Vector3(-0.21f, 0f, 0f), new Vector3(0.055f, 0.28f, 0.07f), _frameMat);
+            MakePart("FrameR", _fpHelmetRoot, new Vector3(+0.21f, 0f, 0f), new Vector3(0.055f, 0.28f, 0.07f), _frameMat);
+            MakePart("FrameBot", _fpHelmetRoot, new Vector3(0f, -0.135f, 0f), new Vector3(0.47f, 0.055f, 0.075f), _frameMat);
+            MakePart("VisorGlass", _fpHelmetRoot, new Vector3(0f, 0.0f, 0.01f), new Vector3(0.38f, 0.23f, 0.02f), _visorMat);
             KlaxonLayers.SetLayerRecursive(root, KlaxonLayers.PlayerFirstPersonArms);
         }
 
@@ -354,24 +370,10 @@ namespace Klaxon.UI
             var em = _steamPs.emission; em.enabled = false;
             var sh = _steamPs.shape; sh.angle = 26f; sh.radius = 0.08f;
 
-            Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-            if (pSh != null)
+            Material savedSteam = KlaxonVfxMaterials.SteamPuff;
+            if (savedSteam != null)
             {
-                Material pMat = new Material(pSh);
-                pMat.SetFloat("_Surface", 1f);
-                pMat.SetFloat("_Blend", 0f);
-                pMat.SetFloat("_AlphaClip", 0f);
-                pMat.SetOverrideTag("RenderType", "Transparent");
-                pMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                pMat.DisableKeyword("_ALPHATEST_ON");
-                pMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                pMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                pMat.SetInt("_ZWrite", 0);
-                pMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-                pMat.SetColor("_BaseColor", new Color(0.90f, 0.92f, 0.92f, 0.45f));
-                pMat.SetTexture("_BaseMap", _steamTex);
-                pMat.mainTexture = _steamTex;
-                steamPipeTip.GetComponent<ParticleSystemRenderer>().material = pMat;
+                steamPipeTip.GetComponent<ParticleSystemRenderer>().sharedMaterial = savedSteam;
             }
         }
 

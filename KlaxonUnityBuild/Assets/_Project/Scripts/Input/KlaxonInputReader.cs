@@ -39,6 +39,7 @@ namespace Klaxon.Input
         public Vector2 Move => _moveAction != null ? _moveAction.ReadValue<Vector2>() : Vector2.zero;
         public Vector2 Look => _lookAction != null ? _lookAction.ReadValue<Vector2>() : Vector2.zero;
         public bool SprintHeld => _sprintAction != null && _sprintAction.IsPressed();
+        public bool SprintPressedThisFrame => _sprintAction != null && _sprintAction.WasPressedThisFrame();
         public bool InteractHeld => _interactAction != null && _interactAction.IsPressed();
         public bool InteractPressedThisFrame => _interactAction != null && _interactAction.WasPressedThisFrame();
         public bool InteractReleasedThisFrame => _interactAction != null && _interactAction.WasReleasedThisFrame();
@@ -49,7 +50,11 @@ namespace Klaxon.Input
         public bool PickupItemPressedThisFrame => _pickupItemAction != null && _pickupItemAction.WasPressedThisFrame();
         public InputActionAsset ActiveAsset => inputActionsAsset;
         public bool ThrowItemPressedThisFrame => _throwItemAction != null && _throwItemAction.WasPressedThisFrame();
+        public bool ThrowItemHeld => _throwItemAction != null && _throwItemAction.IsPressed();
+        public bool ThrowItemReleasedThisFrame => _throwItemAction != null && _throwItemAction.WasReleasedThisFrame();
         public bool DropItemPressedThisFrame => _dropItemAction != null && _dropItemAction.WasPressedThisFrame();
+        public bool DropItemHeld => _dropItemAction != null && _dropItemAction.IsPressed();
+        public bool DropItemReleasedThisFrame => _dropItemAction != null && _dropItemAction.WasReleasedThisFrame();
         public bool CrouchHeld => _crouchAction != null && _crouchAction.IsPressed();
         public bool CrouchPressedThisFrame => _crouchAction != null && _crouchAction.WasPressedThisFrame();
         public bool PushToTalkHeld => _pttAction != null && _pttAction.IsPressed();
@@ -206,7 +211,7 @@ namespace Klaxon.Input
             gameplay.AddAction("ThrowItem", InputActionType.Button, "<Keyboard>/x");
             gameplay.AddAction("DropItem", InputActionType.Button, "<Keyboard>/g");
             gameplay.AddAction("Crouch", InputActionType.Button, "<Keyboard>/leftCtrl");
-            gameplay.AddAction("PushToTalk", InputActionType.Button, "<Keyboard>/v");
+            gameplay.AddAction("PushToTalk", InputActionType.Button, "<Keyboard>/t");
             gameplay.AddAction("Flashlight", InputActionType.Button, "<Keyboard>/f");
             InputAction use = gameplay.FindAction("UseItem", false);
             use?.AddBinding("<Mouse>/leftButton");

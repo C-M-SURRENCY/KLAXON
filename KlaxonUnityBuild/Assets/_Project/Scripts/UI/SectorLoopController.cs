@@ -185,6 +185,12 @@ namespace Klaxon.UI
             if (detonationController == null) detonationController = FindAnyObjectByType<DetonationSequenceController>();
             if (pauseAndSummary == null) pauseAndSummary = FindAnyObjectByType<PauseAndSummaryController>();
             if (hudController == null) hudController = FindAnyObjectByType<KlaxonHudController>();
+            if (hudController != null)
+            {
+                if (playerController != null) hudController.BindPlayer(playerController);
+                if (bombDolly != null) hudController.BindBomb(bombDolly);
+                if (playerInventory != null) hudController.BindInventory(playerInventory);
+            }
         }
 
         private void HandleBombLockedInCradle(BombDollyController dolly)
@@ -356,7 +362,7 @@ namespace Klaxon.UI
                     primaryActionOverride: () =>
                     {
                         ContractCycleState.StartNewContract();
-                        UnityEngine.SceneManagement.SceneManager.LoadScene("StagingLobby");
+                        ReturnToLobbySynced();
                     },
                     playMissedSting: true);
             }
@@ -368,21 +374,37 @@ namespace Klaxon.UI
                     isDetonation: false,
                     primaryBtnLabel: "RETURN TO LOBBY",
                     stampText: "APPROVED",
-                    primaryActionOverride: () => UnityEngine.SceneManagement.SceneManager.LoadScene("StagingLobby"));
+                    primaryActionOverride: ReturnToLobbySynced);
             }
             else
             {
+                string title = bombDetonated ? "SIGNAL LOST // OBJECT LOST" : "OPERATOR KILLED — RUN FAILED";
+                string stamp = bombDetonated ? "MISSION FAILED" : "FAILED";
                 string body =
                     $"CAUSE: {causeLabel}\n" +
                     $"RUN PAYOUT: 0 ₽  |  LOOT LOST: {lostLoot} ₽\n" +
                     $"QUOTA: {ContractCycleState.QuotaEarned} / {ContractCycleState.QuotaTarget} ₽\n" +
                     $"NEXT: RUN {ContractCycleState.RunInCycle}/3  ({ContractCycleState.FormatRunsRemainingLabel()})";
                 pauseAndSummary?.ShowSummary(
-                    "OPERATOR KILLED — RUN FAILED",
+                    title,
                     body,
                     isDetonation: true,
                     primaryBtnLabel: "RETURN TO LOBBY",
-                    primaryActionOverride: () => UnityEngine.SceneManagement.SceneManager.LoadScene("StagingLobby"));
+                    stampText: stamp,
+                    primaryActionOverride: ReturnToLobbySynced);
+            }
+        }
+
+        private static void ReturnToLobbySynced()
+        {
+            Klaxon.Acoustics.KlaxonAudioMixerHook.ResetDreadSilenceDuckImmediate();
+            if (Klaxon.Networking.KlaxonNetworkBootstrap.Instance != null && Klaxon.Networking.KlaxonNetworkBootstrap.Instance.IsServerRunning)
+            {
+                Klaxon.Networking.KlaxonNetworkBootstrap.Instance.LoadGlobalScene("StagingLobby");
+            }
+            else
+            {
+                UnityEngine.SceneManagement.SceneManager.LoadScene("StagingLobby");
             }
         }
 
@@ -405,6 +427,7 @@ namespace Klaxon.UI
 
             int lootTotal = 0;
             var lootLines = new List<string>();
+            var extractedKinds = new List<WorldItemKind>();
             var counted = new HashSet<WorldItemPickup>();
 
             // Count loot carried by player OR physically stowed/placed inside the truck extraction zone (skipping shattered vials!).
@@ -416,22 +439,36 @@ namespace Klaxon.UI
                     if (item != null && !item.IsShattered && item.ValueRub > 0 && counted.Add(item))
                     {
                         lootTotal += item.ValueRub;
+                        extractedKinds.Add(item.Kind);
                         lootLines.Add($"  + {item.DisplayName}: {item.ValueRub}₽");
                     }
                 }
             }
 
             WorldItemPickup[] allPickups = FindObjectsByType<WorldItemPickup>(FindObjectsInactive.Exclude);
+            TruckCargoCrate[] allCrates = FindObjectsByType<TruckCargoCrate>(FindObjectsInactive.Exclude);
             for (int i = 0; i < allPickups.Length; i++)
             {
                 WorldItemPickup p = allPickups[i];
                 if (p == null || p.IsShattered || p.ValueRub <= 0 || !counted.Add(p)) continue;
                 bool inTruck = extractionTriggerBounds != null && extractionTriggerBounds.bounds.Contains(p.transform.position);
                 bool inSideCrate = p.GetComponentInParent<TruckCargoCrate>() != null;
+                if (!inSideCrate)
+                {
+                    for (int c = 0; c < allCrates.Length; c++)
+                    {
+                        if (allCrates[c] != null && allCrates[c].ContainsItem(p))
+                        {
+                            inSideCrate = true;
+                            break;
+                        }
+                    }
+                }
                 if (inTruck || inSideCrate)
                 {
                     lootTotal += p.ValueRub;
-                    lootLines.Add($"  + {p.DisplayName} (Secured): {p.ValueRub}₽");
+                    extractedKinds.Add(p.Kind);
+                    lootLines.Add($"  + {p.DisplayName} (Stowed): {p.ValueRub}₽");
                 }
             }
 
@@ -471,9 +508,10 @@ namespace Klaxon.UI
                     $"CYCLE {prevCycle:00} CLEARED",
                     sb.ToString(),
                     isDetonation: false,
-                    primaryBtnLabel: "RETURN TO LOBBY",
+                    primaryBtnLabel: "GARAGE",
                     stampText: "APPROVED",
-                    primaryActionOverride: () => UnityEngine.SceneManagement.SceneManager.LoadScene("StagingLobby"));
+                    primaryActionOverride: ReturnToLobbySynced,
+                    extractedKinds: extractedKinds);
             }
             else if (outcome == ContractOutcome.QuotaMissed)
             {
@@ -489,9 +527,10 @@ namespace Klaxon.UI
                     primaryActionOverride: () =>
                     {
                         ContractCycleState.StartNewContract();
-                        UnityEngine.SceneManagement.SceneManager.LoadScene("StagingLobby");
+                        ReturnToLobbySynced();
                     },
-                    playMissedSting: true);
+                    playMissedSting: true,
+                    extractedKinds: extractedKinds);
             }
             else
             {
@@ -501,8 +540,9 @@ namespace Klaxon.UI
                     $"RUN {prevRun}/3 EXTRACTED",
                     sb.ToString(),
                     isDetonation: false,
-                    primaryBtnLabel: "RETURN TO LOBBY",
-                    primaryActionOverride: () => UnityEngine.SceneManagement.SceneManager.LoadScene("StagingLobby"));
+                    primaryBtnLabel: "GARAGE",
+                    primaryActionOverride: ReturnToLobbySynced,
+                    extractedKinds: extractedKinds);
             }
         }
 

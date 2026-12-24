@@ -44,6 +44,7 @@ namespace Klaxon.Settings
         private SettingsData _current = new SettingsData();
         private AudioMixer _mixer;
         private InputActionAsset _rebindAsset;
+        private readonly System.Collections.Generic.Dictionary<string, string> _cachedKeyLabels = new System.Collections.Generic.Dictionary<string, string>(16);
 
         // Runtime-only global URP Volume (never touches project asset profiles on disk!)
         private Volume _runtimeVolume;
@@ -221,6 +222,7 @@ namespace Klaxon.Settings
             }
 
             _rebindAsset = asset;
+            _cachedKeyLabels.Clear();
             if (!string.IsNullOrEmpty(_current.bindingOverridesJson))
             {
                 try
@@ -232,6 +234,47 @@ namespace Klaxon.Settings
                     Debug.LogWarning($"[KLAXON Settings] Failed to load binding overrides: {ex.Message}");
                 }
             }
+        }
+
+        public void InvalidateBindingDisplayCache() => _cachedKeyLabels.Clear();
+
+        /// <summary>
+        /// Returns a crisp short uppercase display keycap for any Gameplay action (e.g., "E", "G", "X", "F", "SHIFT")
+        /// reflecting active SettingsManager binding overrides. Cached to avoid per-frame allocations.
+        /// </summary>
+        public string GetActionKeyLabel(string actionName, string fallback)
+        {
+            if (string.IsNullOrEmpty(actionName)) return fallback;
+            if (_cachedKeyLabels.TryGetValue(actionName, out string cached)) return cached;
+
+            string result = fallback;
+            if (_rebindAsset != null)
+            {
+                InputActionMap map = _rebindAsset.FindActionMap("Gameplay", false);
+                InputAction act = map != null ? map.FindAction(actionName, false) : null;
+                if (act != null && act.bindings.Count > 0)
+                {
+                    string raw = act.GetBindingDisplayString(0, InputBinding.DisplayStringOptions.DontIncludeInteractions);
+                    if (!string.IsNullOrEmpty(raw))
+                    {
+                        result = NormalizeKeycapLabel(raw, fallback);
+                    }
+                }
+            }
+
+            _cachedKeyLabels[actionName] = result;
+            return result;
+        }
+
+        private static string NormalizeKeycapLabel(string raw, string fallback)
+        {
+            string s = raw.Trim();
+            if (string.IsNullOrEmpty(s)) return fallback;
+            if (s.Equals("Left Shift", StringComparison.OrdinalIgnoreCase) || s.Equals("LShift", StringComparison.OrdinalIgnoreCase)) return "Shift";
+            if (s.Equals("Left Ctrl", StringComparison.OrdinalIgnoreCase) || s.Equals("LCtrl", StringComparison.OrdinalIgnoreCase)) return "Ctrl";
+            if (s.Equals("Left Button", StringComparison.OrdinalIgnoreCase) || s.Equals("LMB", StringComparison.OrdinalIgnoreCase)) return "LMB";
+            if (s.Equals("Right Button", StringComparison.OrdinalIgnoreCase) || s.Equals("RMB", StringComparison.OrdinalIgnoreCase)) return "RMB";
+            return s.Length <= 2 ? s.ToUpperInvariant() : s;
         }
 
         public void LoadFromDisk()
@@ -301,6 +344,7 @@ namespace Klaxon.Settings
         public void ApplyAndSave(SettingsData newData, bool applyDisplayModeAndRes)
         {
             _current = newData.Clone();
+            _cachedKeyLabels.Clear();
             ApplyAll(_current, applyDisplayModeAndRes);
             SaveToDisk();
         }

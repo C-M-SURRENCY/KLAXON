@@ -73,6 +73,8 @@ namespace Klaxon.Editor
             GameObject root = new GameObject("KlaxonCrewAvatar");
             GameObject upperRoot = new GameObject("UpperBodyPivot");
             upperRoot.transform.SetParent(root.transform, false);
+            // Calibrated chunky 1.60m EOD-7 height (keeps 0.92-0.96m wide shoulders & flush boot soles at y=0.00m!)
+            upperRoot.transform.localScale = new Vector3(1.0f, 1.111f, 1.0f);
 
             // Wide chunky padded pelvis block (sits low atop short stubby legs!)
             suitRends.Add(Box("Pelvis_Block", upperRoot.transform, new Vector3(0f, 0.53f, 0f), new Vector3(0.56f, 0.22f, 0.36f), suitMat));
@@ -86,8 +88,8 @@ namespace Klaxon.Editor
             suitRends.Add(Box("GroinApron_Top", groinPivot.transform, new Vector3(0f, -0.07f, 0.02f), new Vector3(0.38f, 0.15f, 0.085f), suitMat, Quaternion.Euler(-5f, 0f, 0f)));
             suitRends.Add(Box("GroinApron_Mid", groinPivot.transform, new Vector3(0f, -0.17f, 0.03f), new Vector3(0.28f, 0.12f, 0.085f), suitMat, Quaternion.Euler(-5f, 0f, 0f)));
             suitRends.Add(Box("GroinApron_Tip", groinPivot.transform, new Vector3(0f, -0.25f, 0.035f), new Vector3(0.15f, 0.11f, 0.080f), suitMat, Quaternion.Euler(-5f, 0f, 45f)));
-            Box("GroinApron_TrimL", groinPivot.transform, new Vector3(-0.135f, -0.17f, 0.032f), new Vector3(0.032f, 0.175f, 0.090f), strapMat, Quaternion.Euler(-5f, 0f, 26f));
-            Box("GroinApron_TrimR", groinPivot.transform, new Vector3(0.135f, -0.17f, 0.032f), new Vector3(0.032f, 0.175f, 0.090f), strapMat, Quaternion.Euler(-5f, 0f, -26f));
+            Box("GroinApron_TrimL", groinPivot.transform, new Vector3(-0.135f, -0.17f, 0.032f), new Vector3(0.030f, 0.165f, 0.090f), strapMat, Quaternion.Euler(-5f, 0f, -28f));
+            Box("GroinApron_TrimR", groinPivot.transform, new Vector3(0.135f, -0.17f, 0.032f), new Vector3(0.030f, 0.165f, 0.090f), strapMat, Quaternion.Euler(-5f, 0f, 28f));
 
             // SUPER STUBBY, wide-set pillar legs (hip y=0.50m, x=±0.175m, big knee pads & goofy oversized boots!)
             (Transform legL, Transform kneeL) = BuildStubbyLeg("L", -0.175f, upperRoot.transform, suitMat, strapMat, darkMat, suitRends);
@@ -109,7 +111,8 @@ namespace Klaxon.Editor
             Box("ChestStrap_Top", torsoPivot.transform, new Vector3(0f, 0.29f, 0.215f), new Vector3(0.46f, 0.060f, 0.040f), strapMat);
             Box("ChestBuckle_L", torsoPivot.transform, new Vector3(-0.14f, 0.29f, 0.238f), new Vector3(0.085f, 0.088f, 0.032f), darkMat);
             Box("ChestBuckle_R", torsoPivot.transform, new Vector3(+0.14f, 0.29f, 0.238f), new Vector3(0.085f, 0.088f, 0.032f), darkMat);
-            Renderer micLedRend = Box("RadioMicLed", torsoPivot.transform, new Vector3(-0.165f, 0.355f, 0.236f), new Vector3(0.044f, 0.044f, 0.028f), darkMat);
+            Renderer micLedRend = Box("RadioMicLed", torsoPivot.transform, new Vector3(-0.155f, 0.345f, 0.232f), new Vector3(0.026f, 0.026f, 0.014f), darkMat);
+            micLedRend.gameObject.SetActive(false); // stays hidden when silent — zero stray box on chest!
             Box("SideStrap_L", torsoPivot.transform, new Vector3(-0.300f, 0.14f, 0f), new Vector3(0.032f, 0.065f, 0.365f), strapMat);
             Box("SideStrap_R", torsoPivot.transform, new Vector3(+0.300f, 0.14f, 0f), new Vector3(0.032f, 0.065f, 0.365f), strapMat);
 

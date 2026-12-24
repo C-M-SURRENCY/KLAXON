@@ -3,29 +3,30 @@
     <ui:VisualElement name="pause-backdrop" class="modal-backdrop hidden">
         <ui:VisualElement class="modal-card">
             <ui:Label text="PAUSED" class="modal-title" />
-            <ui:Label text="BUNKER OPERATION SUSPENDED" class="modal-body" />
+            <ui:Label text="SHIFT HELD" class="modal-body" />
             <ui:VisualElement name="pause-crew-roster" class="crew-roster-box" />
             <ui:Button name="btn-resume" text="RESUME" class="modal-btn" />
             <ui:Button name="btn-pause-settings" text="SETTINGS" class="modal-btn" />
-            <ui:Button name="btn-restart" text="RESTART ARENA" class="modal-btn" />
-            <ui:Button name="btn-return-lobby" text="RETURN TO LOBBY" class="modal-btn" />
-            <ui:Button name="btn-main-menu" text="RETURN TO TITLE SCREEN" class="modal-btn" />
+            <ui:Button name="btn-restart" text="RETRY" class="modal-btn" />
+            <ui:Button name="btn-return-lobby" text="GARAGE" class="modal-btn" />
+            <ui:Button name="btn-main-menu" text="QUIT" class="modal-btn" />
         </ui:VisualElement>
     </ui:VisualElement>
 
     <ui:VisualElement name="summary-backdrop" class="modal-backdrop hidden">
         <ui:VisualElement name="summary-card" class="modal-card">
             <ui:Label name="summary-stamp" text="APPROVED" class="summary-stamp hidden" picking-mode="Ignore" />
-            <ui:Label name="summary-title" text="SECTOR EXTRACTED" class="modal-title" />
+            <ui:Label name="summary-title" text="SECTOR CLEAR" class="modal-title" />
+            <ui:VisualElement name="summary-loot-icons" class="summary-loot-icons hidden" />
             <ui:Label name="summary-body" text="PAYOUT: 0 ₽" class="modal-body" />
-            <ui:Button name="btn-summary-next" text="RETURN TO LOBBY" class="modal-btn" />
-            <ui:Button name="btn-summary-lobby" text="RETURN TO LOBBY" class="modal-btn" />
-            <ui:Button name="btn-summary-menu" text="RETURN TO TITLE" class="modal-btn" />
+            <ui:Button name="btn-summary-next" text="GARAGE" class="modal-btn" />
+            <ui:Button name="btn-summary-lobby" text="GARAGE" class="modal-btn" />
+            <ui:Button name="btn-summary-menu" text="QUIT" class="modal-btn" />
         </ui:VisualElement>
     </ui:VisualElement>
 
     <ui:VisualElement name="intro-skip-banner" class="intro-skip-banner hidden" picking-mode="Ignore">
-        <ui:Label name="intro-skip-label" text="ARRIVAL IN PROGRESS  |  [TAB] SKIP" class="intro-skip-label" />
+        <ui:Label name="intro-skip-label" text="[TAB] SKIP" class="intro-skip-label" />
     </ui:VisualElement>
 
     <ui:VisualElement name="detonation-flash" class="white-flash hidden" picking-mode="Ignore" />

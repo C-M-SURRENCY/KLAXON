@@ -120,6 +120,8 @@ namespace Klaxon.UI
             return chosen;
         }
 
+        private readonly RaycastHit[] _ritualHits = new RaycastHit[16];
+
         private CrewRitualKind ResolveTarget(
             Vector3 origin, Vector3 fwd, out Vector3 hitPos,
             out DiegeticHandlebarPanel panelOut, out QuartermasterNPC npcOut)
@@ -150,10 +152,21 @@ namespace Klaxon.UI
                 return CrewRitualKind.SlapBombCasing;
             }
 
-            // Priority 2: Direct forward raycast
+            // Priority 2: Direct forward raycast skipping non-matching zone triggers (TruckExtractionZone, AtmosphereTrigger, etc.)
             int mask = ~((1 << KlaxonLayers.Player) | (1 << KlaxonLayers.LocalPlayerBody) | (1 << KlaxonLayers.PlayerFirstPersonArms));
-            if (Physics.Raycast(new Ray(origin, fwd), out RaycastHit hit, 5.5f, mask, QueryTriggerInteraction.Collide))
+            int count = Physics.RaycastNonAlloc(new Ray(origin, fwd), _ritualHits, 5.5f, mask, QueryTriggerInteraction.Collide);
+            for (int i = 1; i < count; i++)
             {
+                RaycastHit key = _ritualHits[i];
+                int j = i - 1;
+                while (j >= 0 && _ritualHits[j].distance > key.distance) { _ritualHits[j + 1] = _ritualHits[j]; j--; }
+                _ritualHits[j + 1] = key;
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = _ritualHits[i];
+                if (hit.collider == null) continue;
                 hitPos = hit.point;
 
                 DiegeticHandlebarPanel p = hit.collider.GetComponentInParent<DiegeticHandlebarPanel>();
@@ -198,6 +211,8 @@ namespace Klaxon.UI
                 {
                     return CrewRitualKind.TruckHorn;
                 }
+
+                if (!hit.collider.isTrigger) break;
             }
 
             return CrewRitualKind.CrewSalute;
@@ -390,12 +405,10 @@ namespace Klaxon.UI
             main.startColor = new Color(1f, 0.82f, 0.38f, 1f);
             main.gravityModifier = 1.4f;
             var em = _slapSparksPs.emission; em.enabled = false;
-            Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-            if (pSh != null)
+            Material savedSlap = KlaxonVfxMaterials.SlapSparks;
+            if (savedSlap != null)
             {
-                Material m = new Material(pSh);
-                m.SetColor("_BaseColor", new Color(1f, 0.82f, 0.38f, 1f));
-                spGo.GetComponent<ParticleSystemRenderer>().material = m;
+                spGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = savedSlap;
             }
         }
     }

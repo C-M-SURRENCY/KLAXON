@@ -178,6 +178,7 @@ namespace Klaxon.Containment
             _doorAudio.spatialBlend = 1.0f;
             _doorAudio.minDistance = 2.0f;
             _doorAudio.maxDistance = 22.0f;
+            Klaxon.Core.KlaxonAudioGroups.Route(_doorAudio, Klaxon.Core.KlaxonAudioChannel.SFX);
 
             const int sr = 22050;
             int len = (int)(sr * 0.42f);

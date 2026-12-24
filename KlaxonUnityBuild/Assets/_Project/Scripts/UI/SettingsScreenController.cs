@@ -117,6 +117,7 @@ namespace Klaxon.UI
             }
 
             _isOpen = false;
+            PauseAndSummaryController.NotifySubModalClosed();
             _backdrop?.AddToClassList("hidden");
             Action cb = _onClosedCallback;
             _onClosedCallback = null;

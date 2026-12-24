@@ -13,7 +13,7 @@ namespace Klaxon.UI
     /// fades screen (~0.7s), saves CharacterAppearanceState, and loads Phase1_GreyboxTest!
     /// Tracks Ready / TotalConnected for multiplayer readiness.
     /// </summary>
-    public sealed class LobbyDeployStation : MonoBehaviour, IInteractable
+    public sealed class LobbyDeployStation : MonoBehaviour, IProgressInteractable
     {
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -42,18 +42,19 @@ namespace Klaxon.UI
 
         public bool IsDeploying => _deploying;
         public float HoldDurationSec => holdDurationSec;
+        public float HoldProgressNormalized => holdDurationSec > 0.01f ? Mathf.Clamp01(_progressSec / holdDurationSec) : 0f;
 
         public string PromptKey
         {
             get
             {
-                if (_deploying) return "DEPLOYING TO SECTOR 01...";
+                if (_deploying) return $"DEPLOYING TO {ContractCycleState.FormatDestinationLabel(ContractCycleState.SelectedDestination)}...";
                 int rdy = Mathf.Max(1, LobbySessionState.ReadyPlayerCount);
                 int tot = Mathf.Max(1, LobbySessionState.TotalConnectedPlayers);
                 string multi = tot > 1 ? $" ({rdy}/{tot} READY)" : string.Empty;
                 return _progressSec > 0.02f
-                    ? $"[HOLD E] DEPLOYING ({_progressSec / holdDurationSec * 100f:0}%){multi}"
-                    : $"[HOLD E] Board & Deploy{multi}";
+                    ? $"[Hold E] Deploying ({HoldProgressNormalized * 100f:0}%){multi}"
+                    : $"[Hold E] Board & Deploy{multi}";
             }
         }
 
@@ -149,7 +150,7 @@ namespace Klaxon.UI
             }
 
             OnDeployTriggered?.Invoke();
-            Debug.Log("[KLAXON Lobby] Deploy lever pulled -> launching Sector 01!");
+            Debug.Log($"[KLAXON Lobby] Deploy triggered -> launching {ContractCycleState.FormatDestinationLabel(ContractCycleState.SelectedDestination)} (seed={LobbySessionState.ActiveSeed})!");
         }
 
         private void Update()

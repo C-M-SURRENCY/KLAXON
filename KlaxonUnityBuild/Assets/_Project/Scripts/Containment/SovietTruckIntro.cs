@@ -336,6 +336,7 @@ namespace Klaxon.Containment
                     {
                         sfxSource.PlayOneShot(_brakeHissClip, 0.72f);
                     }
+                    TraumaCamera.AddTraumaAt(0.11f, transform.position, 14f);
 
                     SetPhase(TruckIntroPhase.LoweringRamp);
                 }

@@ -3,17 +3,19 @@ Shader "Klaxon/PosterizeDither"
     Properties
     {
         _EffectEnabled ("Effect Enabled", Float) = 1.0
-        _PosterizeSteps ("Posterize Steps", Range(4, 24)) = 12.0
-        _PosterizeStrength ("Posterize Strength", Range(0, 1)) = 0.70
-        _DitherStrength ("4x4 Bayer Dither Strength", Range(0, 1)) = 0.40
-        _DarkAnchorStrength ("Deep Ink Anchor Strength", Range(0, 1)) = 0.85
-        _DeepShadowAnchor ("Deep Shadow Anchor Color", Color) = (0.0030, 0.0037, 0.0045, 1.0)
-        _OutlineStrength ("Outline Strength", Range(0, 1)) = 0.82
-        _OutlineDepthThreshold ("Outline Depth Threshold", Range(0.01, 0.5)) = 0.08
-        _OutlineNormalThreshold ("Outline Normal Threshold", Range(0.05, 1.2)) = 0.38
+        _PosterizeSteps ("Posterize Steps", Range(4, 24)) = 10.0
+        _PosterizeStrength ("Posterize Strength", Range(0, 1)) = 0.56
+        _BandSharpness ("Shadow Band Tightening", Range(0.02, 0.30)) = 0.11
+        _DitherStrength ("4x4 Bayer Dither Strength", Range(0, 1)) = 0.44
+        _RimCrispness ("Stepped Metallic/Edge Rim Crispness", Range(0, 0.25)) = 0.05
+        _DarkAnchorStrength ("Deep Ink Anchor Strength", Range(0, 1)) = 0.18
+        _DeepShadowAnchor ("Deep Shadow Anchor Color (#161514)", Color) = (0.0078, 0.0073, 0.0068, 1.0)
+        _OutlineStrength ("Outline Strength", Range(0, 1)) = 0.90
+        _OutlineDepthThreshold ("Outline Depth Threshold", Range(0.01, 0.5)) = 0.064
+        _OutlineNormalThreshold ("Outline Normal Threshold", Range(0.05, 1.2)) = 0.304
         _OutlineFadeStart ("Outline Fade Start (m)", Float) = 4.0
-        _OutlineFadeEnd ("Outline Fade End (m)", Float) = 18.0
-        _InkColor ("Outline Ink Color", Color) = (0.0035, 0.0042, 0.0052, 1.0)
+        _OutlineFadeEnd ("Outline Fade End (m)", Float) = 19.0
+        _InkColor ("Outline Ink Color (#181615 Charcoal)", Color) = (0.0088, 0.0078, 0.0072, 1.0)
     }
 
     SubShader
@@ -41,7 +43,9 @@ Shader "Klaxon/PosterizeDither"
                 float _EffectEnabled;
                 float _PosterizeSteps;
                 float _PosterizeStrength;
+                float _BandSharpness;
                 float _DitherStrength;
+                float _RimCrispness;
                 float _DarkAnchorStrength;
                 float4 _DeepShadowAnchor;
                 float _OutlineStrength;
@@ -96,32 +100,39 @@ Shader "Klaxon/PosterizeDither"
                 // Compress HDR luminance cleanly to [0, 1) so emissive bulbs (>1.0) keep their HDR Bloom energy!
                 float lumaMapped = lum / (1.0 + lum);
 
-                // 4x4 ordered Bayer dithering strictly BEFORE quantization:
-                // stronger in deep shadow transitions, lighter on bright bulb highlights.
-                float shadowWeight = lerp(1.0, 0.22, saturate(lumaMapped * 1.45));
+                // Phase 5: 4x4 ordered Bayer dithering strictly across mid-to-shadow ramp transitions
+                // (never speckles bright lit faces or clean UI!).
+                float transitionMask = smoothstep(0.012, 0.14, lumaMapped) * (1.0 - smoothstep(0.42, 0.74, lumaMapped));
                 float bayer = GetBayerThreshold(input.positionCS.xy);
-                float stepCount = max(2.0, _PosterizeSteps);
-                float ditherOffset = (bayer * _DitherStrength * shadowWeight) / stepCount;
+                float stepCount = max(3.0, _PosterizeSteps);
+                float ditherOffset = (bayer * _DitherStrength * lerp(0.18, 1.0, transitionMask)) / stepCount;
 
-                float dithered = saturate(lumaMapped + ditherOffset);
-                float quantizedMapped = floor(dithered * stepCount + 0.5) / stepCount;
+                // Tightened cel-band terminator step (-0.05 transition width) keeping 3 crisp readable zones (lit, mid, shadow)
+                float scaled = saturate(lumaMapped + ditherOffset) * stepCount;
+                float bandIdx = floor(scaled);
+                float bandFrac = frac(scaled);
+                float halfW = clamp(_BandSharpness, 0.02, 0.25);
+                float steppedFrac = smoothstep(0.5 - halfW, 0.5 + halfW, bandFrac);
+                float quantizedMapped = saturate((bandIdx + steppedFrac) / stepCount);
 
                 // Re-expand HDR luminance proportionally, preserving original hue cleanly.
                 float safeDenom = max(1.0 - quantizedMapped, 0.025);
                 float quantizedLum = quantizedMapped / safeDenom;
                 // Keep super-bright HDR emissive peaks untouched so Bloom sparkles crisply on bulbs/sparks.
-                float hdrPreserve = smoothstep(0.82, 0.96, lumaMapped);
+                float hdrPreserve = smoothstep(0.80, 0.95, lumaMapped);
                 quantizedLum = lerp(quantizedLum, lum, hdrPreserve);
 
                 float3 posterColor = lum > 1e-5 ? hdrColor * (quantizedLum / lum) : hdrColor;
                 float3 resultColor = lerp(hdrColor, posterColor, saturate(_PosterizeStrength));
 
-                // Deep Ink-Black Anchor: bias ONLY near-zero shadow pockets toward cold ink-charcoal
-                // so faint ambient silhouettes (0.018–0.026) stay legible and eerie instead of flat RGB(0,0,0)!
+                // Phase 5 Hard Readability Guardrail: minimum shadow floor stays strictly >= #141312 (linear ~0.0072,0.0068,0.0064)
+                // ZERO #000000 gamma-dark crush in any corridor corner!
+                float3 minShadowFloor = max(_DeepShadowAnchor.rgb, float3(0.0072, 0.0068, 0.0064));
                 float deepMask = 1.0 - smoothstep(0.0, 0.008, lum);
-                resultColor = lerp(resultColor, _DeepShadowAnchor.rgb, deepMask * saturate(_DarkAnchorStrength));
+                resultColor = lerp(resultColor, minShadowFloor, deepMask * saturate(_DarkAnchorStrength));
+                resultColor = max(resultColor, float3(0.0072, 0.0068, 0.0064));
 
-                // Distance-faded 4-tap Roberts cross edge outlines (depth + camera normals).
+                // Distance-faded 4-tap Roberts cross edge outlines (depth + camera normals) + tight stepped silhouette rim.
                 float2 texel = _BlitTexture_TexelSize.xy;
                 if (texel.x <= 0.0 || texel.y <= 0.0)
                 {
@@ -133,17 +144,17 @@ Shader "Klaxon/PosterizeDither"
 
                 if (distFade > 0.001 && _OutlineStrength > 0.001)
                 {
-                    float2 uv0 = uv + texel * float2(-0.5, -0.5);
-                    float2 uv1 = uv + texel * float2( 0.5,  0.5);
-                    float2 uv2 = uv + texel * float2( 0.5, -0.5);
-                    float2 uv3 = uv + texel * float2(-0.5,  0.5);
+                    float2 uv0 = uv + texel * float2(-0.55, -0.55);
+                    float2 uv1 = uv + texel * float2( 0.55,  0.55);
+                    float2 uv2 = uv + texel * float2( 0.55, -0.55);
+                    float2 uv3 = uv + texel * float2(-0.55,  0.55);
 
                     float d0 = SampleEyeDepth(uv0);
                     float d1 = SampleEyeDepth(uv1);
                     float d2 = SampleEyeDepth(uv2);
                     float d3 = SampleEyeDepth(uv3);
                     float depthGrad = sqrt((d0 - d1) * (d0 - d1) + (d2 - d3) * (d2 - d3)) / max(centerDepth, 0.35);
-                    float depthEdge = smoothstep(_OutlineDepthThreshold, _OutlineDepthThreshold * 2.2, depthGrad);
+                    float depthEdge = smoothstep(_OutlineDepthThreshold, _OutlineDepthThreshold * 2.0, depthGrad);
 
                     float3 n0 = SampleSceneNormals(uv0);
                     float3 n1 = SampleSceneNormals(uv1);
@@ -152,10 +163,20 @@ Shader "Klaxon/PosterizeDither"
                     float3 ndA = n0 - n1;
                     float3 ndB = n2 - n3;
                     float normalGrad = sqrt(dot(ndA, ndA) + dot(ndB, ndB));
-                    float normalEdge = smoothstep(_OutlineNormalThreshold, _OutlineNormalThreshold * 1.9, normalGrad);
+                    float normalEdge = smoothstep(_OutlineNormalThreshold, _OutlineNormalThreshold * 1.8, normalGrad);
+
+                    // Subtle stepped rim highlight (+0.05 crispness) along grazing lit metallic/concrete edges!
+                    float3 nCenter = normalize(n0 + n1 + n2 + n3 + float3(0.0, 0.0, 1e-4));
+                    float rimStep = smoothstep(0.68, 0.78, 1.0 - saturate(abs(nCenter.z))) * smoothstep(0.03, 0.25, lumaMapped);
+                    resultColor += resultColor * (rimStep * _RimCrispness * distFade);
 
                     float edge = saturate(max(depthEdge, normalEdge)) * distFade * _OutlineStrength;
-                    resultColor = lerp(resultColor, _InkColor.rgb, edge);
+                    // Clean 2-texel border guard so outlines never draw dark screen-corner artifacts.
+                    float2 borderDist = min(uv, 1.0 - uv) / max(texel * 2.0, 1e-5);
+                    float borderFade = saturate(min(borderDist.x, borderDist.y));
+                    // Warm dark charcoal outline (#181615 minimum — NEVER pure #000000!)
+                    float3 safeInk = max(_InkColor.rgb, float3(0.0085, 0.0076, 0.0070));
+                    resultColor = lerp(resultColor, safeInk, edge * borderFade);
                 }
 
                 return half4(max(resultColor, 0.0), sceneSample.a);

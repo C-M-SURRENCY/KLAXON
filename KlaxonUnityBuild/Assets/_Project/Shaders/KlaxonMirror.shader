@@ -3,8 +3,8 @@ Shader "Klaxon/MirrorGlass"
     Properties
     {
         _MainTex ("Mirror RenderTexture", 2D) = "black" {}
-        _Tint ("Cold-War Glass Tint", Color) = (0.78, 0.85, 0.81, 1)
-        _Vignette ("Edge Grime Vignette", Range(0, 1)) = 0.36
+        _Tint ("Cold-War Glass Tint", Color) = (0.88, 0.91, 0.89, 1)
+        _Vignette ("Edge Grime Vignette", Range(0, 1)) = 0.28
         _FlipX ("Horizontal Mirror Flip", Float) = 1.0
     }
     SubShader
@@ -56,7 +56,7 @@ Shader "Klaxon/MirrorGlass"
                 half3 col = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv).rgb;
                 // Subtle Cold-War desaturated green-grey mirror glass tint + faint grime streaks
                 half luma = dot(col, half3(0.2126, 0.7152, 0.0722));
-                col = lerp(luma.xxx, col, 0.82) * _Tint.rgb;
+                col = lerp(luma.xxx, col, 0.90) * _Tint.rgb;
 
                 float2 centered = IN.uv * 2.0 - 1.0;
                 float edge = saturate(dot(centered * float2(0.85, 0.78), centered * float2(0.85, 0.78)));

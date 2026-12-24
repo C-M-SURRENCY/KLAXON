@@ -92,7 +92,7 @@ namespace Klaxon.UI
             if (mirrorTexture != null) mirrorCamera.targetTexture = mirrorTexture;
             mirrorCamera.nearClipPlane = 0.12f;
             mirrorCamera.farClipPlane = 18.0f; // spans full 14m staging garage so opposite concrete wall reflects cleanly!
-            mirrorCamera.fieldOfView = 44f;
+            mirrorCamera.fieldOfView = 52f; // cleanly frames full stubby EOD-7 helmet-to-boots + Kalinka squat-kick!
             mirrorCamera.allowHDR = true;
             // Include LocalPlayerBody (Layer 9) + Default; EXCLUDE PlayerFirstPersonArms (Layer 10) & UI!
             int mask = ~(1 << KlaxonLayers.PlayerFirstPersonArms);

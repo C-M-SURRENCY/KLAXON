@@ -62,6 +62,16 @@ namespace Klaxon.Editor
             EnsureFolder("Assets/_Project/Prefabs", "Enemies");
             EnsureFolder("Assets/_Project/Prefabs", "Items");
 
+            DefaultPrefabObjects dpo = AssetDatabase.LoadAssetAtPath<DefaultPrefabObjects>(DefaultPrefabObjectsPath);
+            if (dpo == null)
+            {
+                dpo = ScriptableObject.CreateInstance<DefaultPrefabObjects>();
+                AssetDatabase.CreateAsset(dpo, DefaultPrefabObjectsPath);
+            }
+            // Clear DefaultPrefabObjects BEFORE overwriting prefabs so FishNet's OnPostprocessAllAssets
+            // never flags transient hash=0 collisions mid-loop!
+            dpo.Clear();
+
             var prefabs = new List<NetworkObject>();
             prefabs.Add(BuildOrUpdateNetworkPlayerPrefab());
             prefabs.Add(BuildOrUpdateNetworkDollyPrefab());
@@ -69,13 +79,6 @@ namespace Klaxon.Editor
             for (int i = 0; i < AllItemKinds.Length; i++)
             {
                 prefabs.Add(BuildOrUpdateItemPrefab(AllItemKinds[i]));
-            }
-
-            DefaultPrefabObjects dpo = AssetDatabase.LoadAssetAtPath<DefaultPrefabObjects>(DefaultPrefabObjectsPath);
-            if (dpo == null)
-            {
-                dpo = ScriptableObject.CreateInstance<DefaultPrefabObjects>();
-                AssetDatabase.CreateAsset(dpo, DefaultPrefabObjectsPath);
             }
 
             dpo.Clear();
@@ -226,8 +229,10 @@ namespace Klaxon.Editor
             GameObject root = new GameObject("NetworkPlayer");
             CharacterController cc = root.AddComponent<CharacterController>();
             cc.radius = 0.43f;
-            cc.height = 1.44f;
-            cc.center = new Vector3(0f, 0.72f, 0f);
+            cc.height = 1.60f;
+            cc.center = new Vector3(0f, 0.80f, 0f);
+            cc.stepOffset = 0.28f;
+            cc.slopeLimit = 42f;
 
             root.AddComponent<NetworkObject>();
             NetworkPlayer np = root.AddComponent<NetworkPlayer>();
@@ -259,7 +264,7 @@ namespace Klaxon.Editor
 
             GameObject camObj = new GameObject("OwnerCamera");
             camObj.transform.SetParent(root.transform, false);
-            camObj.transform.localPosition = new Vector3(0f, 1.16f, 0f);
+            camObj.transform.localPosition = new Vector3(0f, 1.32f, 0f);
             Camera cam = camObj.AddComponent<Camera>();
             AudioListener listener = camObj.AddComponent<AudioListener>();
             cam.enabled = false;
@@ -281,7 +286,7 @@ namespace Klaxon.Editor
             so.FindProperty("customizationCatalog").objectReferenceValue = catalog;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, NetworkPlayerPrefabPath);
+            GameObject prefab = SaveHashedNetworkPrefab(root, NetworkPlayerPrefabPath);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<NetworkObject>();
         }
@@ -306,7 +311,7 @@ namespace Klaxon.Editor
             chassis.transform.localPosition = new Vector3(0f, 0.34f, 0f);
             chassis.transform.localScale = new Vector3(1.06f, 0.20f, 2.12f);
 
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, NetworkDollyPrefabPath);
+            GameObject prefab = SaveHashedNetworkPrefab(root, NetworkDollyPrefabPath);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<NetworkObject>();
         }
@@ -328,7 +333,7 @@ namespace Klaxon.Editor
             body.transform.localPosition = new Vector3(0f, 1.55f, 0f);
             body.transform.localScale = new Vector3(0.36f, 1.55f, 0.24f);
 
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, GeigerHunterPrefabPath);
+            GameObject prefab = SaveHashedNetworkPrefab(root, GeigerHunterPrefabPath);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<NetworkObject>();
         }
@@ -341,7 +346,7 @@ namespace Klaxon.Editor
             col.size = new Vector3(0.26f, 0.26f, 0.26f);
 
             Rigidbody rb = root.AddComponent<Rigidbody>();
-            rb.mass = kind == WorldItemKind.TelemetryCore ? 6.0f : (kind == WorldItemKind.Co2Extinguisher ? 3.2f : 1.0f);
+            rb.mass = WorldItemFactory.GetItemMassKg(kind);
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
 
@@ -351,25 +356,18 @@ namespace Klaxon.Editor
             WorldItemPickup pickup = root.AddComponent<WorldItemPickup>();
             pickup.Configure(kind, 900 + (int)kind);
 
-            if (kind == WorldItemKind.NagantRevolver)
-            {
-                WorldItemFactory.BuildNagantM1895Model(root.transform, null, out _, out _, out _, out _, out _, out _, out _, 1.0f);
-                col.size = new Vector3(0.14f, 0.22f, 0.34f);
-            }
-            else
-            {
-                GameObject vis = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Object.DestroyImmediate(vis.GetComponent<Collider>());
-                vis.name = "Mesh";
-                vis.transform.SetParent(root.transform, false);
-                vis.transform.localScale = kind == WorldItemKind.TelemetryCore ? new Vector3(0.42f, 0.34f, 0.38f)
-                    : kind == WorldItemKind.Co2Extinguisher ? new Vector3(0.20f, 0.48f, 0.20f)
-                    : new Vector3(0.18f, 0.22f, 0.16f);
-            }
+            // Build bespoke multi-primitive 3D model for every single one of the 18 items!
+            WorldItemFactory.BuildItemVisualModel(kind, root.transform, null, out Vector3 colSize, disableShadows: false, uniformScale: 1.0f);
+            col.size = colSize;
 
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            GameObject prefab = SaveHashedNetworkPrefab(root, path);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<NetworkObject>();
+        }
+
+        private static GameObject SaveHashedNetworkPrefab(GameObject root, string assetPath)
+        {
+            return PrefabUtility.SaveAsPrefabAsset(root, assetPath);
         }
 
         private static void EnsureFolder(string parent, string child)

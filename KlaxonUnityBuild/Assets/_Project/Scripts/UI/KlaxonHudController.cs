@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using Klaxon.BombDolly;
 using Klaxon.Core;
+using Klaxon.Data;
 using Klaxon.Items;
+using Klaxon.Player;
 using Klaxon.Settings;
 using Klaxon.Voice;
 using UnityEngine;
@@ -22,9 +24,18 @@ namespace Klaxon.UI
     public sealed class KlaxonHudController : MonoBehaviour
     {
         [SerializeField] private UIDocument hudDocument;
+        [SerializeField] private GreyboxPlayerController boundPlayer;
         [SerializeField] private BombDollyController boundDolly;
         [SerializeField] private CanteenItem boundCanteen;
         [SerializeField] private PlayerInventory boundInventory;
+
+        private float _nextAutoBindTime;
+        private bool _hasExternalPromptThisFrame;
+        private bool _hasInteractableTarget;
+        private string _displayedPrompt = string.Empty;
+        private float _promptHoldGraceTimer;
+        private float _smoothedHoldFill;
+        private float _reticleBoost01;
 
         private VisualElement _root;
         private VisualElement _devDebugGroup;
@@ -66,7 +77,9 @@ namespace Klaxon.UI
         // Minimal 4-slot bottom hand bar
         private VisualElement _hotbarRoot;
         private VisualElement[] _slotBoxes = new VisualElement[4];
+        private VisualElement[] _slotIcons = new VisualElement[4];
         private Label[] _slotCodes = new Label[4];
+        private WorldItemKind[] _lastSlotKinds = new WorldItemKind[4];
 
         // Dev stats
         private Label _dbgKinematic;
@@ -91,6 +104,7 @@ namespace Klaxon.UI
 
         private void OnEnable() => QueryElements();
 
+        public void BindPlayer(GreyboxPlayerController player) => boundPlayer = player;
         public void BindBomb(BombDollyController dolly) => boundDolly = dolly;
         public void BindCanteen(CanteenItem canteen) => boundCanteen = canteen;
         public void BindInventory(PlayerInventory inv) => boundInventory = inv;
@@ -105,6 +119,7 @@ namespace Klaxon.UI
         {
             _currentPrompt = promptText ?? string.Empty;
             _currentHoldProgress = Mathf.Clamp01(holdProgress01);
+            _hasExternalPromptThisFrame = true;
         }
 
         public void SetVisorSteamHaze(float haze01)
@@ -212,7 +227,9 @@ namespace Klaxon.UI
             for (int i = 0; i < 4; i++)
             {
                 _slotBoxes[i] = _root.Q<VisualElement>($"slot-{i}");
+                _slotIcons[i] = _root.Q<VisualElement>($"slot-icon-{i}");
                 _slotCodes[i] = _root.Q<Label>($"slot-code-{i}");
+                _lastSlotKinds[i] = (WorldItemKind)(-1);
             }
 
             _dbgKinematic = _root.Q<Label>("dbg-kinematic");
@@ -231,6 +248,42 @@ namespace Klaxon.UI
                 QueryElements();
                 if (_root == null) return;
             }
+
+            if ((boundPlayer == null || boundInventory == null) && Time.unscaledTime >= _nextAutoBindTime)
+            {
+                _nextAutoBindTime = Time.unscaledTime + 0.5f;
+                if (boundPlayer == null) boundPlayer = FindAnyObjectByType<GreyboxPlayerController>();
+                if (boundInventory == null && boundPlayer != null) boundInventory = boundPlayer.Inventory;
+                if (boundDolly == null && boundPlayer != null) boundDolly = boundPlayer.BombDolly;
+                if (boundDolly == null) boundDolly = FindAnyObjectByType<BombDollyController>();
+            }
+
+            // Guarantee prompts & grip state ALWAYS reach the HUD in BOTH Editor and standalone builds
+            // (never rely solely on #if DEBUG_CHEATS DebugCheatHarness!).
+            if (boundPlayer != null)
+            {
+                if (!_hasExternalPromptThisFrame)
+                {
+                    if (boundPlayer.IsPromptSuppressedByUi || boundPlayer.IsDead || boundPlayer.IsExternalMovementLocked)
+                    {
+                        _currentPrompt = string.Empty;
+                        _currentHoldProgress = 0f;
+                    }
+                    else
+                    {
+                        _currentPrompt = boundPlayer.CurrentPrompt ?? string.Empty;
+                        _currentHoldProgress = Mathf.Clamp01(boundPlayer.HoldProgressNormalized);
+                    }
+                }
+
+                _hasInteractableTarget = boundPlayer.HasInteractableTarget && !string.IsNullOrEmpty(_currentPrompt);
+                _currentGripStateLabel = boundPlayer.GripState.ToString().ToUpperInvariant();
+            }
+            else
+            {
+                _hasInteractableTarget = !string.IsNullOrEmpty(_currentPrompt);
+            }
+            _hasExternalPromptThisFrame = false;
 
             UpdateMinimalHotbar();
             UpdatePromptAndHoldBar();
@@ -323,18 +376,32 @@ namespace Klaxon.UI
                     else _slotBoxes[i].RemoveFromClassList("hotbar-slot-active");
                 }
 
+                WorldItemPickup item = boundInventory != null ? boundInventory.GetSlot(i) : null;
+                WorldItemKind kind = item != null ? item.Kind : WorldItemKind.None;
+
+                if (_slotIcons[i] != null && _lastSlotKinds[i] != kind)
+                {
+                    _lastSlotKinds[i] = kind;
+                    Sprite icon = kind != WorldItemKind.None && ItemIconCatalogSO.Instance != null
+                        ? ItemIconCatalogSO.Instance.GetIcon(kind)
+                        : null;
+                    _slotIcons[i].style.backgroundImage = icon != null ? new StyleBackground(icon) : StyleKeyword.None;
+                    _slotIcons[i].style.display = icon != null ? DisplayStyle.Flex : DisplayStyle.None;
+                }
+
                 if (_slotCodes[i] != null)
                 {
-                    WorldItemPickup item = boundInventory != null ? boundInventory.GetSlot(i) : null;
+                    bool hasIcon = _slotIcons[i] != null && _slotIcons[i].style.display == DisplayStyle.Flex;
                     if (item == null) _slotCodes[i].text = string.Empty;
-                    else if (item.Kind == WorldItemKind.Canteen && item.Charges == 0) _slotCodes[i].text = "EMP";
-                    else if (item.Kind == WorldItemKind.NagantRevolver) _slotCodes[i].text = $"NGT {item.Charges}";
+                    else if (item.Kind == WorldItemKind.Canteen) _slotCodes[i].text = item.Charges <= 0 ? "EMPTY" : string.Empty;
+                    else if (item.Kind == WorldItemKind.NagantRevolver) _slotCodes[i].text = $"{item.Charges}";
                     else if (item.Kind == WorldItemKind.SovietFlashlight)
                     {
                         SovietFlashlightItem fl = item.GetComponent<SovietFlashlightItem>();
-                        _slotCodes[i].text = fl != null ? $"FLT {Mathf.RoundToInt(fl.Battery01 * 100f)}%" : "FLT";
+                        _slotCodes[i].text = fl != null ? $"{Mathf.RoundToInt(fl.Battery01 * 100f)}%" : "ON";
                     }
-                    else _slotCodes[i].text = item.SlotCode;
+                    else if (item.ValueRub > 0) _slotCodes[i].text = $"{item.ValueRub}₽";
+                    else _slotCodes[i].text = hasIcon ? string.Empty : item.SlotCode;
                 }
             }
         }
@@ -351,8 +418,15 @@ namespace Klaxon.UI
                 else
                 {
                     _centerReticle.RemoveFromClassList("hidden");
-                    _centerReticle.style.opacity = Mathf.Clamp01(sd.crosshairOpacity);
-                    float sz = sd.crosshairStyle == KlaxonCrosshairStyle.Dot ? 4f : 8f;
+                    float targetBoost = _hasInteractableTarget ? 1f : 0f;
+                    _reticleBoost01 = Mathf.MoveTowards(_reticleBoost01, targetBoost, Time.unscaledDeltaTime * 10f);
+                    if (_hasInteractableTarget) _centerReticle.AddToClassList("center-reticle-active");
+                    else _centerReticle.RemoveFromClassList("center-reticle-active");
+
+                    float baseOpacity = Mathf.Clamp01(sd.crosshairOpacity);
+                    _centerReticle.style.opacity = Mathf.Lerp(baseOpacity, Mathf.Max(baseOpacity, 0.96f), _reticleBoost01);
+                    float baseSz = sd.crosshairStyle == KlaxonCrosshairStyle.Dot ? 4.5f : 8f;
+                    float sz = baseSz + _reticleBoost01 * 3.5f;
                     _centerReticle.style.width = sz;
                     _centerReticle.style.height = sz;
                     _centerReticle.style.marginLeft = -sz * 0.5f;
@@ -364,28 +438,85 @@ namespace Klaxon.UI
         private void UpdatePromptAndHoldBar()
         {
             if (_promptGroup == null) return;
-            if (string.IsNullOrEmpty(_currentPrompt))
+
+            bool suppressed = boundPlayer != null && (boundPlayer.IsPromptSuppressedByUi || boundPlayer.IsDead || boundPlayer.IsExternalMovementLocked);
+            if (suppressed)
+            {
+                _displayedPrompt = string.Empty;
+                _promptHoldGraceTimer = 0f;
+            }
+            else if (!string.IsNullOrEmpty(_currentPrompt))
+            {
+                _displayedPrompt = _currentPrompt;
+                _promptHoldGraceTimer = 0.065f; // ~4 frames hysteresis kills micro raycast edge flicker
+            }
+            else if (_promptHoldGraceTimer > 0f)
+            {
+                _promptHoldGraceTimer -= Time.unscaledDeltaTime;
+                if (_promptHoldGraceTimer <= 0f)
+                {
+                    _displayedPrompt = string.Empty;
+                }
+            }
+            else
+            {
+                _displayedPrompt = string.Empty;
+            }
+
+            if (string.IsNullOrEmpty(_displayedPrompt))
             {
                 _promptGroup.AddToClassList("hidden");
             }
             else
             {
                 _promptGroup.RemoveFromClassList("hidden");
-                if (_promptBanner != null) _promptBanner.text = _currentPrompt;
+                string formatted = FormatPromptKeycaps(_displayedPrompt);
+                if (_promptBanner != null && _promptBanner.text != formatted)
+                {
+                    _promptBanner.text = formatted;
+                }
             }
 
             if (_refillBarTrack != null && _refillBarFill != null)
             {
-                if (_currentHoldProgress > 0.005f)
+                if (_currentHoldProgress > 0.005f && !string.IsNullOrEmpty(_displayedPrompt))
                 {
+                    _smoothedHoldFill = _currentHoldProgress < _smoothedHoldFill
+                        ? _currentHoldProgress
+                        : Mathf.Lerp(_smoothedHoldFill, _currentHoldProgress, Time.unscaledDeltaTime * 22f);
                     _refillBarTrack.RemoveFromClassList("hidden");
-                    _refillBarFill.style.width = Length.Percent(_currentHoldProgress * 100f);
+                    _refillBarFill.style.width = Length.Percent(Mathf.Clamp01(_smoothedHoldFill) * 100f);
                 }
                 else
                 {
+                    _smoothedHoldFill = 0f;
                     _refillBarTrack.AddToClassList("hidden");
                 }
             }
+        }
+
+        private static string FormatPromptKeycaps(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return string.Empty;
+            SettingsManager sm = SettingsManager.Instance;
+            if (sm == null || sm.ActiveInputAsset == null) return raw;
+
+            string s = raw;
+            if (s.IndexOf("[E]", System.StringComparison.Ordinal) >= 0)
+                s = s.Replace("[E]", $"[{sm.GetActionKeyLabel("Interact", "E")}]");
+            if (s.IndexOf("[Hold E]", System.StringComparison.Ordinal) >= 0)
+                s = s.Replace("[Hold E]", $"[Hold {sm.GetActionKeyLabel("Interact", "E")}]");
+            if (s.IndexOf("[HOLD E]", System.StringComparison.Ordinal) >= 0)
+                s = s.Replace("[HOLD E]", $"[Hold {sm.GetActionKeyLabel("Interact", "E")}]");
+            if (s.IndexOf("[G]", System.StringComparison.Ordinal) >= 0)
+                s = s.Replace("[G]", $"[{sm.GetActionKeyLabel("DropItem", "G")}]");
+            if (s.IndexOf("[X]", System.StringComparison.Ordinal) >= 0)
+                s = s.Replace("[X]", $"[{sm.GetActionKeyLabel("ThrowItem", "X")}]");
+            if (s.IndexOf("[F]", System.StringComparison.Ordinal) >= 0)
+                s = s.Replace("[F]", $"[{sm.GetActionKeyLabel("Flashlight", "F")}]");
+            if (s.IndexOf("[Shift]", System.StringComparison.Ordinal) >= 0)
+                s = s.Replace("[Shift]", $"[{sm.GetActionKeyLabel("Sprint", "Shift")}]");
+            return s;
         }
 
         private void UpdatePhysicsDebug()

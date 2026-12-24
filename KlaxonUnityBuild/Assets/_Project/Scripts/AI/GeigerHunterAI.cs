@@ -90,7 +90,13 @@ namespace Klaxon.AI
         private ManualDoorLeaf _blockingDoorLeaf;
         private Vector3 _spawnPosition;
 
-        // Tension-Director state
+        // Tension-Director state (anti-spawn-camp invariants)
+        private const float OpeningGraceSec = 25.0f;
+        private const float LoudSpikeGraceSec = 15.0f;
+        private const float EntrySafeZoneM = 18.0f;
+        private float _timeSinceTailgateDropSec;
+        private int _loudSpikeCountDuringGrace;
+        private SovietTruckIntro _truckIntro;
         private float _chaseElapsedSec;
         private float _lostDetectionSec;
         private float _telegraphTimer;
@@ -104,6 +110,7 @@ namespace Klaxon.AI
         private float _transitEdgeT;
         private float _emergeTimer;
         private float _recoilToRetreatTimer = -1f;
+        private float _arrivalBoomDelayTimer = -1f;
         private bool _bodyHiddenInVent;
 
         private bool _clientNetMirror;
@@ -177,7 +184,8 @@ namespace Klaxon.AI
             if (_state == HunterState.Dormant || _state == HunterState.InVentTransit) return;
             if (fixture != null && Vector3.Distance(fixture.transform.position, transform.position) <= 5.8f)
             {
-                _dramaticPauseTimer = 0.22f;
+                // 0.25s aura-farm beat: bulb snaps dead leaving ONLY hunched skull, HDR eyes & kick-light rim!
+                _dramaticPauseTimer = 0.25f;
             }
         }
 
@@ -251,6 +259,7 @@ namespace Klaxon.AI
             _dramaticPauseTimer = 0f;
             _windUpTimer = -1f;
             _recoilToRetreatTimer = -1f;
+            _arrivalBoomDelayTimer = -1f;
             _bombSlashCooldown = 0f;
             _doorBangTickTimer = 0f;
             _blockingDoorLeaf = null;
@@ -258,6 +267,8 @@ namespace Klaxon.AI
             _chaseElapsedSec = 0f;
             _lostDetectionSec = 0f;
             _ventCooldownRemaining = 0f;
+            _timeSinceTailgateDropSec = 0f;
+            _loudSpikeCountDuringGrace = 0;
             _ductTeaseTimer = Random.Range(4.5f, 8.5f);
             _targetVent = startingVentNode;
             _lastEnteredVent = null;
@@ -291,9 +302,21 @@ namespace Klaxon.AI
 
         private void TriggerOffshootAwaken()
         {
-            // Weaponized Dread Silence right before the giant vent grate bursts open!
-            KlaxonAudioMixerHook.TriggerDreadSilenceDuckGlobal(1.75f, -12.5f);
+            if (_arrivalBoomDelayTimer >= 0f) return;
 
+            // Dread Arrival Beat: 1.4s weaponized silence duck (-12 dB) -> faint heavy metallic scratch -> 0.45s BOOM!
+            KlaxonAudioMixerHook.TriggerDreadSilenceDuckGlobal(1.40f, -12.0f);
+            if (_stepSource != null && _exhaleTelegraphClip != null)
+            {
+                _stepSource.pitch = 0.72f;
+                _stepSource.PlayOneShot(_exhaleTelegraphClip, 0.55f);
+            }
+
+            _arrivalBoomDelayTimer = 0.45f;
+        }
+
+        private void ExecuteGrateBoomAwaken()
+        {
             VentNode start = startingVentNode != null ? startingVentNode : VentNode.FindNearest(transform.position);
             if (ventGrate != null && !ventGrate.IsBroken)
             {
@@ -301,12 +324,13 @@ namespace Klaxon.AI
                 burstDir.y = 0f;
                 if (burstDir.sqrMagnitude < 0.01f) burstDir = Vector3.left;
                 ventGrate.BreakOpen(burstDir.normalized);
+                TraumaCamera.AddTraumaAt(0.45f, ventGrate.transform.position, 28f);
             }
 
             offshootDoorLight?.ForceKillImmediate();
             if (start != null)
             {
-                BeginEmergenceFromVent(start, peekDurationSec: 0.65f);
+                BeginEmergenceFromVent(start, peekDurationSec: 0.72f);
             }
             else
             {
@@ -396,9 +420,9 @@ namespace Klaxon.AI
             SetBodyHiddenInVent(true);
             CurrentMoveSpeed = 0f;
 
-            float minCd = feelConfig != null ? feelConfig.hunterVentCooldownMinSec : 22.0f;
-            float maxCd = feelConfig != null ? feelConfig.hunterVentCooldownMaxSec : 38.0f;
-            _ventCooldownRemaining = Random.Range(minCd, maxCd);
+            float minCd = Mathf.Max(25.0f, feelConfig != null ? feelConfig.hunterVentCooldownMinSec : 25.0f);
+            float maxCd = Mathf.Max(minCd + 5.0f, feelConfig != null ? feelConfig.hunterVentCooldownMaxSec : 40.0f);
+            _ventCooldownRemaining = Random.Range(minCd, Mathf.Min(40.0f, maxCd));
             _state = HunterState.InVentTransit;
 
             // Start audio-only duct travel along connected VentNode.Neighbors edges!
@@ -431,11 +455,17 @@ namespace Klaxon.AI
             float loudAwakenRadius = feelConfig != null ? feelConfig.hunterAwakenLoudNoiseRadiusM : 24.0f;
             if (_state == HunterState.Dormant)
             {
-                if (evt.BaseRadiusM >= loudAwakenRadius && evt.Position.z >= 2.0f)
+                // Anti-spawn-camp: allow loud gunfire/spikes to accelerate awakening ONLY after 15s post-tailgate
+                // with >= 2 loud events inside the bunker, and never while players are still on the exterior pad!
+                if (evt.BaseRadiusM >= loudAwakenRadius && evt.Position.z >= 2.0f && _timeSinceTailgateDropSec >= LoudSpikeGraceSec)
                 {
-                    TriggerOffshootAwaken();
-                    _investigateTarget = new Vector3(evt.Position.x, transform.position.y, evt.Position.z);
-                    _investigatePriority = evt.DecoyPriority;
+                    _loudSpikeCountDuringGrace++;
+                    if (_loudSpikeCountDuringGrace >= 2)
+                    {
+                        TriggerOffshootAwaken();
+                        _investigateTarget = new Vector3(evt.Position.x, transform.position.y, evt.Position.z);
+                        _investigatePriority = evt.DecoyPriority;
+                    }
                 }
 
                 return;
@@ -549,8 +579,24 @@ namespace Klaxon.AI
             if (_bombSlashCooldown > 0f) _bombSlashCooldown -= dt;
 
             // Phase A: Dormant behind giant breakable grate with muffled overhead duct teases!
+            // Hard Opening Grace: strictly Dormant until BOTH >=25s since tailgate drop AND >=35% spine progress!
             if (_state == HunterState.Dormant)
             {
+                if (_arrivalBoomDelayTimer >= 0f)
+                {
+                    _arrivalBoomDelayTimer -= dt;
+                    if (_arrivalBoomDelayTimer <= 0f)
+                    {
+                        _arrivalBoomDelayTimer = -1f;
+                        ExecuteGrateBoomAwaken();
+                    }
+                    return;
+                }
+
+                if (_truckIntro == null) _truckIntro = FindAnyObjectByType<SovietTruckIntro>();
+                bool tailgateDropped = _truckIntro == null || !_truckIntro.IsPlayingIntro;
+                if (tailgateDropped) _timeSinceTailgateDropSec += dt;
+
                 _ductTeaseTimer -= dt;
                 if (_ductTeaseTimer <= 0f)
                 {
@@ -558,15 +604,18 @@ namespace Klaxon.AI
                     EmitRandomDuctTease();
                 }
 
+                bool graceMet = _timeSinceTailgateDropSec >= OpeningGraceSec;
                 bool awakenBySpine = false;
-                if (spineWaypoints != null && spineWaypoints.Length >= 2 && _dolly != null)
+                if (graceMet && spineWaypoints != null && spineWaypoints.Length >= 2)
                 {
-                    float frac = feelConfig != null ? feelConfig.hunterAwakenSpineProgress : awakenSpineProgress;
-                    awakenBySpine = ComputeSpineProgress01(_dolly.transform.position) >= frac;
+                    float frac = Mathf.Max(0.35f, feelConfig != null ? feelConfig.hunterAwakenSpineProgress : awakenSpineProgress);
+                    float dollyProg = _dolly != null ? ComputeSpineProgress01(_dolly.transform.position) : 0f;
+                    float playerProg = _player != null ? ComputeSpineProgress01(_player.transform.position) : 0f;
+                    awakenBySpine = Mathf.Max(dollyProg, playerProg) >= frac;
                 }
-                else if (_dolly != null)
+                else if (graceMet && _dolly != null)
                 {
-                    float gateZ = feelConfig != null ? feelConfig.hunterAwakenDepthZ : awakenDepthZ;
+                    float gateZ = Mathf.Max(EntrySafeZoneM, feelConfig != null ? feelConfig.hunterAwakenDepthZ : awakenDepthZ);
                     awakenBySpine = _dolly.transform.position.z >= gateZ;
                 }
 
@@ -598,10 +647,10 @@ namespace Klaxon.AI
                 return;
             }
 
-            float stalkSpd = feelConfig != null ? feelConfig.hunterStalkSpeedMps : stalkSpeedMps;
-            float invSpd = feelConfig != null ? feelConfig.hunterInvestigateSpeedMps : investigateSpeedMps;
-            float chaseSpd = feelConfig != null ? feelConfig.hunterPursuitSpeedMps : closePursuitSpeedMps;
-            float enragedCap = feelConfig != null ? feelConfig.hunterEnragedPursuitSpeedMps : 2.85f;
+            float stalkSpd = Mathf.Min(1.35f, feelConfig != null ? feelConfig.hunterStalkSpeedMps : stalkSpeedMps);
+            float invSpd = Mathf.Min(1.85f, feelConfig != null ? feelConfig.hunterInvestigateSpeedMps : investigateSpeedMps);
+            float chaseSpd = Mathf.Min(2.45f, feelConfig != null ? feelConfig.hunterPursuitSpeedMps : closePursuitSpeedMps);
+            float enragedCap = Mathf.Min(2.85f, feelConfig != null ? feelConfig.hunterEnragedPursuitSpeedMps : 2.85f);
             float retreatSpd = feelConfig != null ? feelConfig.hunterRetreatToVentSpeedMps : 2.55f;
 
             if (EmergencyKlaxonSystem.IsEmergencyActive)
@@ -684,9 +733,9 @@ namespace Klaxon.AI
 
                         movedSpeed = MoveAlongPathToward(_investigateTarget, chaseSpd, dt);
 
-                        float giveUpChase = feelConfig != null ? feelConfig.hunterChaseGiveUpSec : 14.0f;
-                        float giveUpLost = feelConfig != null ? feelConfig.hunterLostTargetGiveUpSec : 9.0f;
-                        if (_chaseElapsedSec >= giveUpChase || _lostDetectionSec >= giveUpLost)
+                        float giveUpChase = Mathf.Min(14.0f, feelConfig != null ? feelConfig.hunterChaseGiveUpSec : 14.0f);
+                        float giveUpLost = Mathf.Min(8.0f, feelConfig != null ? feelConfig.hunterLostTargetGiveUpSec : 8.0f);
+                        if (_chaseElapsedSec >= giveUpChase || _lostDetectionSec >= giveUpLost || (_player != null && _player.IsDead))
                         {
                             EnterRetreatToVent();
                         }
@@ -889,8 +938,8 @@ namespace Klaxon.AI
                 Vector3 dollyPos = _dolly != null ? _dolly.transform.position : Vector3.zero;
                 Vector3 playerPos = _player != null ? _player.transform.position : dollyPos;
                 Vector3 playerFwd = _player != null ? _player.transform.forward : Vector3.forward;
-                float minD = feelConfig != null ? feelConfig.hunterVentExitMinDistM : 8.0f;
-                float maxD = feelConfig != null ? feelConfig.hunterVentExitMaxDistM : 22.0f;
+                float minD = Mathf.Max(14.0f, feelConfig != null ? feelConfig.hunterVentExitMinDistM : 14.0f);
+                float maxD = Mathf.Max(24.0f, feelConfig != null ? feelConfig.hunterVentExitMaxDistM : 28.0f);
 
                 VentNode exitNode = VentNode.FindEmergenceCandidate(dollyPos, playerPos, playerFwd, minD, maxD, _lastEnteredVent);
                 if (exitNode != null)
@@ -899,8 +948,8 @@ namespace Klaxon.AI
                 }
                 else
                 {
-                    SetBodyHiddenInVent(false);
-                    _state = HunterState.Stalk;
+                    // No vent is >=14m from living players & outside Entry Safe Zone -> wait 3s more in vents!
+                    _ventCooldownRemaining = 3.0f;
                 }
             }
         }

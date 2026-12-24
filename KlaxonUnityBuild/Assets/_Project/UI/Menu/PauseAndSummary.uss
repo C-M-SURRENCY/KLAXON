@@ -13,9 +13,11 @@
 .modal-card {
     width: 560px;
     max-width: 92%;
-    background-color: rgba(18, 22, 20, 0.96);
-    border-width: 2px;
-    border-color: rgba(214, 166, 62, 0.85);
+    background-color: rgba(18, 21, 19, 0.96);
+    border-width: 1px;
+    border-color: rgba(206, 162, 68, 0.78);
+    border-top-width: 3px;
+    border-top-color: rgb(186, 52, 38);
     padding: 24px 28px;
 }
 
@@ -107,6 +109,27 @@
     color: rgb(226, 62, 48);
 }
 
+.summary-loot-icons {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding: 6px 8px;
+    background-color: rgba(12, 15, 13, 0.85);
+    border-width: 1px;
+    border-color: rgba(196, 162, 74, 0.40);
+}
+
+.summary-loot-badge {
+    width: 36px;
+    height: 36px;
+    margin-right: 6px;
+    margin-bottom: 4px;
+    background-color: rgba(24, 28, 24, 0.92);
+    border-width: 1px;
+    border-color: rgba(212, 174, 82, 0.55);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
 .crew-roster-box {
     flex-direction: column;
     margin-bottom: 12px;
@@ -132,7 +155,7 @@
 .crew-voice-pip {
     width: 8px;
     height: 8px;
-    border-radius: 4px;
+    border-radius: 1px;
     margin-right: 8px;
     background-color: rgb(58, 66, 58);
 }

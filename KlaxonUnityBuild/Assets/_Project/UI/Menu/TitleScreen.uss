@@ -7,14 +7,20 @@
     top: 0;
     right: 0;
     bottom: 0;
-    background-color: rgba(14, 17, 15, 0.94);
+    background-color: rgba(0, 0, 0, 0);
     flex-direction: row;
     justify-content: space-between;
-    padding: 48px 56px;
+    padding: 0;
 }
 
 .title-left {
-    width: 430px;
+    width: 410px;
+    background-color: rgba(12, 14, 13, 0.82);
+    border-left-width: 4px;
+    border-left-color: rgb(186, 52, 38);
+    border-right-width: 1px;
+    border-right-color: rgba(206, 162, 68, 0.56);
+    padding: 34px 36px;
     justify-content: center;
 }
 

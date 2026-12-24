@@ -31,10 +31,10 @@ MonoBehaviour:
   dropTiltTriggerDeg: 32
   dollyCenterOfMassOffset: {x: 0, y: -0.34, z: 0}
   lookSteerDeadzoneDeg: 12
-  lookSteerKp: 2800
-  lookSteerKd: 1150
+  lookSteerKp: 2200
+  lookSteerKd: 980
   maxSteerTorqueNm: 2400
-  maxTurnRateDegPerSec: 48
+  maxTurnRateDegPerSec: 58
   crewAngularDamp: 3.6
   freeLookMaxAngleDeg: 140
   handbrakeClampRate: 11
@@ -43,20 +43,20 @@ MonoBehaviour:
   puddleTrackDurationSec: 10
   puddleTrackSpacingM: 0.44
   exteriorAmbientIntensity: 0.92
-  interiorAmbientIntensity: 0.68
-  emergencyAmbientIntensity: 0.32
+  interiorAmbientIntensity: 0.9
+  emergencyAmbientIntensity: 0.42
   exteriorReflectionIntensity: 1
-  interiorReflectionIntensity: 0.14
+  interiorReflectionIntensity: 0.25
   exteriorAmbientColor: {r: 0.62, g: 0.66, b: 0.65, a: 1}
-  interiorAmbientColor: {r: 0.072, g: 0.088, b: 0.098, a: 1}
+  interiorAmbientColor: {r: 0.14, g: 0.16, b: 0.18, a: 1}
   exteriorFogColor: {r: 0.32, g: 0.34, b: 0.32, a: 1}
-  interiorFogColor: {r: 0.047, g: 0.063, b: 0.078, a: 1}
-  exteriorFogDensity: 0.02
-  interiorFogDensity: 0.034
-  exteriorFogStart: 12
-  exteriorFogEnd: 48
-  interiorFogStart: 4
-  interiorFogEnd: 30
+  interiorFogColor: {r: 0.071, g: 0.09, b: 0.114, a: 1}
+  exteriorFogDensity: 0.008
+  interiorFogDensity: 0.009
+  exteriorFogStart: 18
+  exteriorFogEnd: 68
+  interiorFogStart: 14
+  interiorFogEnd: 46
   zoneBlendSpeed: 2.6
   hunterFlickerStartDistM: 11
   hunterFlickerMaxDistM: 3.2
@@ -74,10 +74,10 @@ MonoBehaviour:
   hunterAttackWindUpSec: 0.55
   hunterAttackDamage: 55
   hunterChaseGiveUpSec: 14
-  hunterLostTargetGiveUpSec: 9
-  hunterVentCooldownMinSec: 22
-  hunterVentCooldownMaxSec: 38
-  hunterVentExitMinDistM: 8
+  hunterLostTargetGiveUpSec: 8
+  hunterVentCooldownMinSec: 25
+  hunterVentCooldownMaxSec: 40
+  hunterVentExitMinDistM: 14
   hunterVentExitMaxDistM: 22
   hunterCrawlBlendSec: 0.45
   hunterHearThreshold: 0.22
@@ -90,19 +90,19 @@ MonoBehaviour:
   groundAccelMps2: 28
   groundDecelMps2: 24
   airAccelMps2: 9.5
-  standHeightM: 1.44
-  crouchHeightM: 0.98
+  standHeightM: 1.6
+  crouchHeightM: 1.05
   crouchLerpSpeed: 11
   jumpHeightM: 1.12
   gravity: -21.5
   fallGravityMult: 1.5
-  coyoteTimeSec: 0.12
-  jumpBufferSec: 0.12
+  coyoteTimeSec: 0.14
+  jumpBufferSec: 0.14
   telemetryCoreSpeedMult: 0.78
   puddleTractionMult: 0.56
   impulseDragPerSec: 9
-  sprintFovBoostDeg: 7
-  strafeRollDeg: 1.6
+  sprintFovBoostDeg: 4.5
+  strafeRollDeg: 0.45
   torsoLeanMaxDeg: 8.5
   waddleAmpDeg: 3.4
   throwChargeTimeSec: 1.05

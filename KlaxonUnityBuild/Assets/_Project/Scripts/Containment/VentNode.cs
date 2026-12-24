@@ -21,6 +21,7 @@ namespace Klaxon.Containment
         [SerializeField] private Vector2Int gridCell;
         [SerializeField] private bool isStartingBreakableGrate;
         [SerializeField] private bool isCeilingVent;
+        [SerializeField] private float spineDepthPct;
         [SerializeField] private Vector3 exitOutwardDir = Vector3.forward;
         [SerializeField] private Vector3 entryOffsetLocal = new Vector3(0f, 0f, 1.35f);
         [SerializeField] private Vector3 insideOffsetLocal = new Vector3(0f, 0f, -1.10f);
@@ -39,6 +40,7 @@ namespace Klaxon.Containment
         public Vector2Int GridCell => gridCell;
         public bool IsStartingBreakableGrate => isStartingBreakableGrate;
         public bool IsCeilingVent => isCeilingVent;
+        public float SpineDepthPct => spineDepthPct;
         public Vector3 ExitOutwardDir => exitOutwardDir.sqrMagnitude > 0.001f ? exitOutwardDir.normalized : transform.forward;
         public Vector3 EntryPosition => transform.TransformPoint(entryOffsetLocal);
         public Vector3 InsidePosition => transform.TransformPoint(insideOffsetLocal);
@@ -76,12 +78,14 @@ namespace Klaxon.Containment
             Vector3 entryLocal,
             Vector3 insideLocal,
             BreakableVentGrate grate = null,
-            Transform louver = null)
+            Transform louver = null,
+            float depthPct = 0f)
         {
             ventId = id;
             gridCell = cell;
             isStartingBreakableGrate = startingGrate;
             isCeilingVent = ceilingVent;
+            spineDepthPct = Mathf.Clamp01(depthPct);
             exitOutwardDir = outwardWorldDir.sqrMagnitude > 0.001f ? outwardWorldDir.normalized : Vector3.forward;
             entryOffsetLocal = entryLocal;
             insideOffsetLocal = insideLocal;
@@ -158,8 +162,10 @@ namespace Klaxon.Containment
         }
 
         /// <summary>
-        /// Selects a different vent node 8–22m from the BombDolly, strongly preferring nodes out of the player's
-        /// direct sightline / forward cone so the Hunter never pops out literally on top of a player's head.
+        /// Selects a safe re-emergence vent node:
+        /// - Hard-excludes Entry Safe Zone (exterior truck pad, Entry Blast Door z=-4.5, and Vestibule &lt; 18m).
+        /// - Hard-excludes ANY vent within &lt; 14m of ANY living player (zero cheap spawn/ambush pops!).
+        /// - Returns null if no vent satisfies the hard safety rules so the Hunter waits slightly longer in vents.
         /// </summary>
         public static VentNode FindEmergenceCandidate(
             Vector3 dollyPos,
@@ -171,9 +177,25 @@ namespace Klaxon.Containment
         {
             if (AllNodes.Count == 0) return null;
 
+            const float EntrySafeRadiusM = 18.0f;
+            const float MinPlayerSafeDistM = 14.0f;
+            Vector3 entryBlastDoorPos = new Vector3(0f, 0f, -4.5f);
+
+            // Gather all living player positions (solo + multiplayer)
+            var livingPositions = new List<Vector3>(4);
+            livingPositions.Add(playerPos);
+            GameObject[] playerObjs = GameObject.FindGameObjectsWithTag("Player");
+            for (int i = 0; i < playerObjs.Length; i++)
+            {
+                if (playerObjs[i] != null && playerObjs[i].activeInHierarchy)
+                {
+                    livingPositions.Add(playerObjs[i].transform.position);
+                }
+            }
+
             VentNode bestOutOfSight = null;
             float bestScore = float.MinValue;
-            VentNode bestFallback = null;
+            VentNode bestSafeFallback = null;
             float bestFallbackScore = float.MinValue;
             Vector3 pFwd = new Vector3(playerForward.x, 0f, playerForward.z);
             if (pFwd.sqrMagnitude > 0.001f) pFwd.Normalize();
@@ -184,9 +206,24 @@ namespace Klaxon.Containment
                 if (n == null) continue;
                 if (AllNodes.Count > 1 && n == excludeNode) continue;
 
+                // Hard Entry Safe Zone rejection (truck pad, Entry Blast Door & Vestibule <18m!)
+                float distEntry = Vector3.Distance(new Vector3(n.EntryPosition.x, 0f, n.EntryPosition.z), entryBlastDoorPos);
+                if (distEntry < EntrySafeRadiusM) continue;
+
+                // Hard >=14m clearance from ANY living player!
+                bool tooCloseToAnyPlayer = false;
+                for (int p = 0; p < livingPositions.Count; p++)
+                {
+                    if (Vector3.Distance(n.EntryPosition, livingPositions[p]) < MinPlayerSafeDistM)
+                    {
+                        tooCloseToAnyPlayer = true;
+                        break;
+                    }
+                }
+                if (tooCloseToAnyPlayer) continue;
+
                 float distDolly = Vector3.Distance(n.EntryPosition, dollyPos);
-                float distPlayer = Vector3.Distance(n.EntryPosition, playerPos);
-                bool inBand = distDolly >= minDistM && distDolly <= maxDistM && distPlayer >= 6.5f;
+                bool inBand = distDolly >= Mathf.Max(MinPlayerSafeDistM, minDistM) && distDolly <= Mathf.Max(maxDistM, 28.0f);
 
                 Vector3 toVent = n.EntryPosition - playerPos;
                 toVent.y = 0f;
@@ -206,10 +243,8 @@ namespace Klaxon.Containment
                     }
                 }
 
-                // Prefer distance centered around ~14m + out-of-sight bonus!
-                float targetCenter = (minDistM + maxDistM) * 0.5f;
+                float targetCenter = (Mathf.Max(MinPlayerSafeDistM, minDistM) + Mathf.Max(maxDistM, 28.0f)) * 0.5f;
                 float score = -Mathf.Abs(distDolly - targetCenter) + (behindOrOccluded ? 10f : 0f) + Random.Range(-1.5f, 1.5f);
-                if (distPlayer < 6.5f) score -= 25f;
 
                 if (inBand && behindOrOccluded && score > bestScore)
                 {
@@ -220,11 +255,11 @@ namespace Klaxon.Containment
                 if (score > bestFallbackScore)
                 {
                     bestFallbackScore = score;
-                    bestFallback = n;
+                    bestSafeFallback = n;
                 }
             }
 
-            return bestOutOfSight != null ? bestOutOfSight : bestFallback;
+            return bestOutOfSight != null ? bestOutOfSight : bestSafeFallback;
         }
 
         private void EnsureAudioAndVfx()
@@ -273,7 +308,6 @@ namespace Klaxon.Containment
             _ductThumpClip = AudioClip.Create($"Greybox_DuctThump_{ventId}", tLen, 1, sr, false);
             _ductThumpClip.SetData(tBuf, 0);
 
-            Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
             GameObject dGo = new GameObject("VentDustPuffs");
             dGo.transform.SetParent(transform, false);
             dGo.transform.localPosition = new Vector3(0f, isCeilingVent ? -0.15f : 0.7f, 0.2f);
@@ -289,16 +323,9 @@ namespace Klaxon.Containment
             dm.gravityModifier = 0.22f;
             var em = _dustPs.emission;
             em.enabled = false;
-            if (pSh != null)
+            if (KlaxonVfxMaterials.DustPuff != null)
             {
-                Material m = new Material(pSh);
-                m.SetFloat("_Surface", 1f);
-                m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                m.SetInt("_ZWrite", 0);
-                m.renderQueue = 3000;
-                m.SetColor("_BaseColor", new Color(0.56f, 0.58f, 0.56f, 0.36f));
-                dGo.GetComponent<ParticleSystemRenderer>().material = m;
+                dGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = KlaxonVfxMaterials.DustPuff;
             }
         }
     }

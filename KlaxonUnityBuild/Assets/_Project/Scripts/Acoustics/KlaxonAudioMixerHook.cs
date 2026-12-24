@@ -58,6 +58,29 @@ namespace Klaxon.Acoustics
         }
 
         /// <summary>
+        /// Immediately cancels any active dread-silence duck and restores AmbientVol cleanly
+        /// (called on Retry, Return to Lobby, Disconnect, and Death).
+        /// </summary>
+        public static void ResetDreadSilenceDuckImmediate()
+        {
+            if (ActiveInstance != null)
+            {
+                ActiveInstance.ResetDreadSilenceDuckLocal();
+            }
+        }
+
+        public void ResetDreadSilenceDuckLocal()
+        {
+            _duckRemainingSec = 0f;
+            _duckCurrentOffsetDb = 0f;
+            if (_hasAmbientBase && _mixerAsset != null)
+            {
+                _mixerAsset.SetFloat("AmbientVol", _ambientBaseDb);
+            }
+            _hasAmbientBase = false;
+        }
+
+        /// <summary>
         /// Weaponized Dread Silence: smoothly dips AmbientVol by -10..-14 dB for 1.2-2.0s right
         /// before giant vent breakouts or Hunter chase telegraphs, then restores cleanly without
         /// overwriting the player's SettingsScreen volume permanently.

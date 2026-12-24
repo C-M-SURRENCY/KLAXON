@@ -12,9 +12,11 @@
 
 .dispatch-card {
     width: 390px;
-    background-color: rgba(16, 19, 17, 0.90);
-    border-width: 2px;
-    border-color: rgba(208, 168, 76, 0.80);
+    background-color: rgba(17, 19, 17, 0.94);
+    border-width: 1px;
+    border-color: rgba(206, 162, 68, 0.76);
+    border-top-width: 3px;
+    border-top-color: rgb(186, 52, 38);
     padding: 14px 16px;
 }
 

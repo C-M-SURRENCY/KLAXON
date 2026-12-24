@@ -58,8 +58,10 @@ namespace Klaxon.Editor
             RenderSettings.ambientLight = feelCfg.exteriorAmbientColor;
             RenderSettings.reflectionIntensity = feelCfg.exteriorReflectionIntensity;
             RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = feelCfg.exteriorFogColor;
+            RenderSettings.fogStartDistance = feelCfg.exteriorFogStart;
+            RenderSettings.fogEndDistance = feelCfg.exteriorFogEnd;
             RenderSettings.fogDensity = feelCfg.exteriorFogDensity;
 
             // Deterministic procedural tileable concrete roughness/bump maps for grazing circular pool highlights!
@@ -117,7 +119,7 @@ namespace Klaxon.Editor
                 null);
 
             // 4B. Second Creature — "THE WATCHMAN" (Light-Locked Soviet Welding-Hood Stalker; Run 2/3 & 3/3, F7 dev toggle!)
-            BuildWatchmanRig(new Vector3(0f, 0f, 24.0f), feelCfg, darkIronMat, oliveTruckMat, hazardMat);
+            // Only GeigerHunter is active (Watchman & secondary creatures disabled/removed from scene).
 
             // 5. Shared Settings UI + Pause & Detonation Debrief UI Toolkit Document
             PanelSettings sharedPs = GetOrCreatePanelSettings();
@@ -236,6 +238,7 @@ namespace Klaxon.Editor
             player.gameObject.AddComponent<CrewRitualController>();
             player.gameObject.AddComponent<NagantRevolverController>();
             player.gameObject.AddComponent<RussianJigController>();
+            player.gameObject.AddComponent<DeathSpectateController>();
             if (built.entryDoor != null && built.entryDoor.GetComponent<BlastDoorNetSync>() == null)
             {
                 if (built.entryDoor.GetComponent<FishNet.Object.NetworkObject>() == null)
@@ -269,9 +272,9 @@ namespace Klaxon.Editor
             Material redEmMat, Material bulbEmMat, Material crateWoodMat, Material pipeMat)
         {
             GameObject root = new GameObject("ExteriorAnchor_PadAndFacade");
-            CreateBox("Floor_ExteriorPad", root.transform, new Vector3(0f, -0.25f, -18.0f), new Vector3(24f, 0.5f, 26.8f), floorMat);
-            CreateBox("ExteriorLane_L", root.transform, new Vector3(-1.85f, 0.012f, -17.5f), new Vector3(0.14f, 0.01f, 22f), hazardMat, false);
-            CreateBox("ExteriorLane_R", root.transform, new Vector3(+1.85f, 0.012f, -17.5f), new Vector3(0.14f, 0.01f, 22f), hazardMat, false);
+            CreateBox("Floor_ExteriorPad", root.transform, new Vector3(0f, -0.25f, -18.0f), new Vector3(24f, 0.5f, 27.0f), floorMat);
+            CreateBox("ExteriorLane_L", root.transform, new Vector3(-1.85f, 0.012f, -17.5f), new Vector3(0.14f, 0.006f, 22f), hazardMat, false);
+            CreateBox("ExteriorLane_R", root.transform, new Vector3(+1.85f, 0.012f, -17.5f), new Vector3(0.14f, 0.006f, 22f), hazardMat, false);
             CreateBox("ExteriorWall_Back", root.transform, new Vector3(0f, 2.0f, -31.2f), new Vector3(24f, 4.0f, 0.6f), wallDarkMat);
             CreateBox("ExteriorWall_Left", root.transform, new Vector3(-11.8f, 2.0f, -18.0f), new Vector3(0.6f, 4.0f, 26.8f), wallDarkMat);
             CreateBox("ExteriorWall_Right", root.transform, new Vector3(+11.8f, 2.0f, -18.0f), new Vector3(0.6f, 4.0f, 26.8f), wallDarkMat);
@@ -286,8 +289,8 @@ namespace Klaxon.Editor
             extSpot.type = LightType.Spot;
             extSpot.color = new Color(0.84f, 0.88f, 0.86f, 1f);
             extSpot.spotAngle = 82f;
-            extSpot.innerSpotAngle = 38f;
-            extSpot.range = 24f;
+            extSpot.innerSpotAngle = 18f;
+            extSpot.range = 26f;
             extSpot.intensity = 72f;
             extSpot.shadows = LightShadows.None;
 
@@ -298,7 +301,7 @@ namespace Klaxon.Editor
             // Fixed Bunker Facade & Dual-Sided Entry Blast Door at z = -4.5 (procedural cells mount flush behind it!)
             CreateBox("Facade_Left", root.transform, new Vector3(-7.0f, 2.4f, -4.5f), new Vector3(9.6f, 4.8f, 0.7f), wallDarkMat);
             CreateBox("Facade_Right", root.transform, new Vector3(+7.0f, 2.4f, -4.5f), new Vector3(9.6f, 4.8f, 0.7f), wallDarkMat);
-            CreateBox("Facade_Top", root.transform, new Vector3(0f, 4.1f, -4.5f), new Vector3(4.8f, 1.4f, 0.75f), wallDarkMat);
+            CreateBox("Facade_Top", root.transform, new Vector3(0f, 4.1f, -4.5f), new Vector3(4.4f, 1.4f, 0.70f), wallDarkMat);
             CreateBox("AirlockHeader", root.transform, new Vector3(0f, 3.45f, -4.5f), new Vector3(4.6f, 0.25f, 0.82f), hazardMat, false);
             BlastDoorBulkhead entryDoor = BuildReusableBlastDoor(
                 root.transform, new Vector3(0f, 0f, -4.5f), "ENTRY BLAST DOOR",
@@ -389,9 +392,9 @@ namespace Klaxon.Editor
             Color bounceSlate = new Color(0.55f, 0.64f, 0.68f, 1f);
 
             // ===== ZONE 1: Exterior Concrete Approach Pad =====
-            CreateBox("Floor_ExteriorPad", root.transform, new Vector3(0f, -0.25f, -18.0f), new Vector3(24f, 0.5f, 26.8f), floorMat);
-            CreateBox("ExteriorLane_L", root.transform, new Vector3(-1.85f, 0.012f, -17.5f), new Vector3(0.14f, 0.01f, 22f), hazardMat, false);
-            CreateBox("ExteriorLane_R", root.transform, new Vector3(+1.85f, 0.012f, -17.5f), new Vector3(0.14f, 0.01f, 22f), hazardMat, false);
+            CreateBox("Floor_ExteriorPad", root.transform, new Vector3(0f, -0.25f, -18.0f), new Vector3(24f, 0.5f, 27.0f), floorMat);
+            CreateBox("ExteriorLane_L", root.transform, new Vector3(-1.85f, 0.012f, -17.5f), new Vector3(0.14f, 0.006f, 22f), hazardMat, false);
+            CreateBox("ExteriorLane_R", root.transform, new Vector3(+1.85f, 0.012f, -17.5f), new Vector3(0.14f, 0.006f, 22f), hazardMat, false);
             CreateBox("ExteriorWall_Back", root.transform, new Vector3(0f, 2.0f, -31.2f), new Vector3(24f, 4.0f, 0.6f), wallDarkMat);
             CreateBox("ExteriorWall_Left", root.transform, new Vector3(-11.8f, 2.0f, -18.0f), new Vector3(0.6f, 4.0f, 26.8f), wallDarkMat);
             CreateBox("ExteriorWall_Right", root.transform, new Vector3(+11.8f, 2.0f, -18.0f), new Vector3(0.6f, 4.0f, 26.8f), wallDarkMat);
@@ -407,8 +410,8 @@ namespace Klaxon.Editor
             extSpot.type = LightType.Spot;
             extSpot.color = new Color(0.84f, 0.88f, 0.86f, 1f);
             extSpot.spotAngle = 82f;
-            extSpot.innerSpotAngle = 38f;
-            extSpot.range = 24f;
+            extSpot.innerSpotAngle = 18f;
+            extSpot.range = 26f;
             extSpot.intensity = 72f;
             extSpot.shadows = LightShadows.None;
 
@@ -419,7 +422,7 @@ namespace Klaxon.Editor
             // ===== ZONE 2: Bunker Facade & Dual-Sided Entry Blast Door (z=-4.5) =====
             CreateBox("Facade_Left", root.transform, new Vector3(-7.0f, 2.4f, -4.5f), new Vector3(9.6f, 4.8f, 0.7f), wallDarkMat);
             CreateBox("Facade_Right", root.transform, new Vector3(+7.0f, 2.4f, -4.5f), new Vector3(9.6f, 4.8f, 0.7f), wallDarkMat);
-            CreateBox("Facade_Top", root.transform, new Vector3(0f, 4.1f, -4.5f), new Vector3(4.8f, 1.4f, 0.75f), wallDarkMat);
+            CreateBox("Facade_Top", root.transform, new Vector3(0f, 4.1f, -4.5f), new Vector3(4.4f, 1.4f, 0.70f), wallDarkMat);
             CreateBox("AirlockHeader", root.transform, new Vector3(0f, 3.45f, -4.5f), new Vector3(4.6f, 0.25f, 0.82f), hazardMat, false);
             BlastDoorBulkhead entryDoor = BuildReusableBlastDoor(
                 root.transform, new Vector3(0f, 0f, -4.5f), "ENTRY BLAST DOOR",
@@ -1658,16 +1661,18 @@ namespace Klaxon.Editor
             {
                 cfg.exteriorAmbientIntensity = 0.92f;
                 cfg.exteriorAmbientColor = new Color(0.62f, 0.66f, 0.65f, 1f);
-                cfg.interiorAmbientIntensity = 0.68f;
-                cfg.emergencyAmbientIntensity = 0.32f;
+                cfg.interiorAmbientIntensity = 0.90f;
+                cfg.emergencyAmbientIntensity = 0.42f;
                 cfg.exteriorReflectionIntensity = 1.0f;
-                cfg.interiorReflectionIntensity = 0.14f;
-                cfg.interiorAmbientColor = new Color(0.072f, 0.088f, 0.098f, 1f);
-                cfg.interiorFogColor = new Color(0.047f, 0.063f, 0.078f, 1f);
-                cfg.exteriorFogDensity = 0.020f;
-                cfg.interiorFogDensity = 0.034f;
-                cfg.interiorFogStart = 4.0f;
-                cfg.interiorFogEnd = 30.0f;
+                cfg.interiorReflectionIntensity = 0.25f;
+                cfg.interiorAmbientColor = new Color(0.14f, 0.16f, 0.18f, 1f);
+                cfg.interiorFogColor = new Color(0.071f, 0.090f, 0.114f, 1f);
+                cfg.exteriorFogDensity = 0.008f;
+                cfg.interiorFogDensity = 0.009f;
+                cfg.exteriorFogStart = 18.0f;
+                cfg.exteriorFogEnd = 68.0f;
+                cfg.interiorFogStart = 14.0f;
+                cfg.interiorFogEnd = 46.0f;
                 cfg.hunterAwakenDepthZ = 18.0f;
                 cfg.hunterAwakenSpineProgress = 0.38f;
                 cfg.hunterAwakenLoudNoiseRadiusM = 24.0f;
@@ -1682,13 +1687,16 @@ namespace Klaxon.Editor
                 cfg.hunterAttackWindUpSec = 0.55f;
                 cfg.hunterAttackDamage = 55.0f;
                 cfg.hunterChaseGiveUpSec = 14.0f;
-                cfg.hunterLostTargetGiveUpSec = 9.0f;
-                cfg.hunterVentCooldownMinSec = 22.0f;
-                cfg.hunterVentCooldownMaxSec = 38.0f;
-                cfg.hunterVentExitMinDistM = 8.0f;
+                cfg.hunterLostTargetGiveUpSec = 8.0f;
+                cfg.hunterVentCooldownMinSec = 25.0f;
+                cfg.hunterVentCooldownMaxSec = 40.0f;
+                cfg.hunterVentExitMinDistM = 14.0f;
                 cfg.hunterVentExitMaxDistM = 22.0f;
                 cfg.hunterCrawlBlendSec = 0.45f;
                 cfg.hunterClosePursuitDistM = 14.0f;
+                cfg.coyoteTimeSec = 0.14f;
+                cfg.jumpBufferSec = 0.14f;
+                cfg.sprintFovBoostDeg = 4.5f;
                 cfg.dollyMassKg = 360f;
                 cfg.dollyCenterOfMassOffset = new Vector3(0f, -0.34f, 0f);
                 cfg.forceRampSec = 0.16f;
@@ -2021,8 +2029,10 @@ namespace Klaxon.Editor
             playerObj.transform.position = new Vector3(0f, 0.05f, -2.6f);
             CharacterController cc = playerObj.AddComponent<CharacterController>();
             cc.radius = 0.43f;
-            cc.height = 1.44f;
-            cc.center = new Vector3(0f, 0.72f, 0f);
+            cc.height = 1.60f;
+            cc.center = new Vector3(0f, 0.80f, 0f);
+            cc.stepOffset = 0.28f;
+            cc.slopeLimit = 42f;
 
             KlaxonInputReader reader = playerObj.AddComponent<KlaxonInputReader>();
             InputActionAsset inputAsset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(InputActionsPath);
@@ -2034,7 +2044,7 @@ namespace Klaxon.Editor
             GameObject camObj = new GameObject("Main Camera");
             camObj.tag = "MainCamera";
             camObj.transform.SetParent(playerObj.transform, false);
-            camObj.transform.localPosition = new Vector3(0f, 1.16f, 0f);
+            camObj.transform.localPosition = new Vector3(0f, 1.32f, 0f);
             Camera cam = camObj.AddComponent<Camera>();
             cam.nearClipPlane = 0.08f;
             cam.fieldOfView = 82f;

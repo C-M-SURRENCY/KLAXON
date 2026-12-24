@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9930bc49301543708d3ebb7cb02228e, type: 3}
+  m_Name: Item_SovietFlashlight
+  m_EditorClassIdentifier: Klaxon.Data::Klaxon.Data.ItemDefinitionSO
+  itemId: soviet_flashlight
+  displayName: Soviet Flashlight
+  carryType: 1
+  shopCostRub: 45
+  valueMinRub: 0
+  valueMaxRub: 0
+  heatDelta: -25
+  durationSec: 6
+  worldPrefab: {fileID: 2284246717670082527, guid: 285a45a19881d4c25915bad09e008b9e, type: 3}
+  iconSprite: {fileID: 21300000, guid: fd46010cb6b2b45dbb3f107ea2819dd5, type: 3}
+  useClip: {fileID: 0}

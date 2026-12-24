@@ -198,7 +198,7 @@ namespace Klaxon.Editor
 Controls: WASD Move/Omni-Push | Mouse Look | Q/R Pivot Dolly | Shift Sprint/Handbrake | Ctrl Crouch | Space Jump | F Flashlight (buyable 45R, works on cart!)
           E Interact / Grab Handle | V Crew Micro-Ritual / Cart Bell | J Kalinka Russian Squat Jig (r=26m noise!)
           1-4/Scroll Inventory | LMB Use / Fire Nagant (RMB thumb-cock SA, R check cylinder, NO RELOADS!) | G Drop/Throw Junk Doorstop
-          Alt (hold on dolly) Free-Look | Tab Skip Truck Intro | F7 Toggle Watchman (dev) | F9 Net Overlay
+          Alt (hold on dolly) Free-Look | Tab Skip Truck Intro | F9 Net Overlay
 ";
             File.WriteAllText(Path.Combine(absOutDir, "README_PLAYTEST.txt"), readme);
         }

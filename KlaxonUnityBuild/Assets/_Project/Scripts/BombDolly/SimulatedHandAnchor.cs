@@ -12,7 +12,6 @@ namespace Klaxon.BombDolly
         private const ulong SimulatedIdBase = 9000;
 
         [SerializeField] private BombDollyController dolly;
-        [SerializeField] private float springLeadDistanceM = 0.85f;
 
         private readonly List<int> _ownedHandles = new List<int>(3);
         private readonly Dictionary<int, GameObject> _dummyHandVisuals = new Dictionary<int, GameObject>(3);

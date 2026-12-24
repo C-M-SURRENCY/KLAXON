@@ -35,8 +35,8 @@ namespace Klaxon.BombDolly
         public string BarLabel => barLabel;
 
         public string PromptKey => ownerDolly != null && ownerDolly.ActiveGripCount > 0 && ownerDolly.FindHandleHeldBy(1) >= 0
-            ? $"[E] RELEASE {barLabel}"
-            : $"[E] GRAB {barLabel}";
+            ? "[E] Let Go"
+            : "[E] Grab Handle";
 
         public float HoldDurationSec => 0f;
 

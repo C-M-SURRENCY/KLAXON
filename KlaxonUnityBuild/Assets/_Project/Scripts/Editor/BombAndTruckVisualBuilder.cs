@@ -98,6 +98,14 @@ namespace Klaxon.Editor
                 CreateCyl($"CoolantValve_{tag}", swapSlot.transform, new Vector3(side * 0.43f, -0.05f, 0.14f), new Vector3(0.14f, 0.022f, 0.14f), Quaternion.Euler(0f, 0f, 90f), brassMat, false);
             }
 
+            // Heat-scaled glowing core seam vents along casing flanks & spine (dark steel -> amber 65% -> molten 85%+)
+            Renderer[] seamVents =
+            {
+                CreateBox("Casing_SeamVent_L", swapSlot.transform, new Vector3(-0.342f, 0.14f, -0.04f), new Vector3(0.022f, 0.036f, 0.56f), darkIronMat, false).GetComponent<Renderer>(),
+                CreateBox("Casing_SeamVent_R", swapSlot.transform, new Vector3(+0.342f, 0.14f, -0.04f), new Vector3(0.022f, 0.036f, 0.56f), darkIronMat, false).GetComponent<Renderer>(),
+                CreateBox("Casing_SeamVent_Top", swapSlot.transform, new Vector3(0f, 0.342f, -0.05f), new Vector3(0.042f, 0.024f, 0.44f), darkIronMat, false).GetComponent<Renderer>()
+            };
+
             // Recessed armored glowing inspection window visible directly while pushing from rear!
             CreateBox("InspectionBezel", swapSlot.transform, new Vector3(0f, 0.25f, -0.35f), new Vector3(0.24f, 0.16f, 0.08f), darkIronMat, false);
             GameObject winObj = CreateBox("InspectionCoreWindow", swapSlot.transform, new Vector3(0f, 0.25f, -0.39f), new Vector3(0.17f, 0.10f, 0.03f), greenEmissiveMat, false);
@@ -172,7 +180,7 @@ namespace Klaxon.Editor
             domeLight.intensity = 0.35f;
 
             DiegeticHandlebarPanel panel = panelRoot.AddComponent<DiegeticHandlebarPanel>();
-            panel.ConfigureParts(localDolly, netDolly, needlePivot.transform, bulbs, coolantAnchor.transform, coolantFill.GetComponent<Renderer>(), domeRend, domeLight, inspectRend, inspectLight);
+            panel.ConfigureParts(localDolly, netDolly, needlePivot.transform, bulbs, coolantAnchor.transform, coolantFill.GetComponent<Renderer>(), domeRend, domeLight, inspectRend, inspectLight, seamVents, swapSlot.transform);
 
             return (inspectRend, inspectLight, domeRend, domeLight);
         }
@@ -214,11 +222,11 @@ namespace Klaxon.Editor
             CreateBox("DividerRail_L", bounceRoot.transform, new Vector3(-0.54f, 1.85f, -2.28f), new Vector3(0.06f, 0.78f, 0.08f), darkIronMat, false);
             CreateBox("DividerRail_R", bounceRoot.transform, new Vector3(+0.54f, 1.85f, -2.28f), new Vector3(0.06f, 0.78f, 0.08f), darkIronMat, false);
 
-            // Roll-down ribbed steel CabDividerGate shutter (open in Lobby, CLOSED throughout Phase1 intro & mission!)
+            // Roll-down ribbed steel CabDividerGate shutter (cleanly inside track at z=-2.265 — zero Z-fighting against bulkhead!)
             GameObject shutterGo = new GameObject("CabDividerShutter");
             shutterGo.transform.SetParent(bounceRoot.transform, false);
-            Vector3 dividerOpenPos = new Vector3(0f, 2.64f, -2.345f);
-            Vector3 dividerClosedPos = new Vector3(0f, 1.85f, -2.345f);
+            Vector3 dividerOpenPos = new Vector3(0f, 2.64f, -2.265f);
+            Vector3 dividerClosedPos = new Vector3(0f, 1.85f, -2.265f);
             shutterGo.transform.localPosition = parkedInLobbyMode ? dividerOpenPos : dividerClosedPos;
             CreateBox("ShutterPlate", shutterGo.transform, Vector3.zero, new Vector3(1.08f, 0.78f, 0.055f), darkIronMat, true);
             for (int rib = 0; rib < 6; rib++)
@@ -242,13 +250,13 @@ namespace Klaxon.Editor
                 CreateBox($"CargoArch_Top_{h}", bounceRoot.transform, new Vector3(0f, 2.88f, hz), new Vector3(1.26f, 0.055f, 0.055f), darkIronMat, false);
             }
 
-            // Drab-olive canvas sides + curved roof panels (open rear flap facing tailgate!)
-            CreateBox("Canopy_SideL", bounceRoot.transform, new Vector3(-1.37f, 1.98f, 0f), new Vector3(0.045f, 1.06f, 4.46f), oliveMat, false);
-            CreateBox("Canopy_SideR", bounceRoot.transform, new Vector3(+1.37f, 1.98f, 0f), new Vector3(0.045f, 1.06f, 4.46f), oliveMat, false);
-            CreateBox("Canopy_SlopeL", bounceRoot.transform, new Vector3(-0.98f, 2.70f, 0f), new Vector3(0.86f, 0.045f, 4.48f), oliveMat, false).transform.localRotation = Quaternion.Euler(0f, 0f, 28f);
-            CreateBox("Canopy_SlopeR", bounceRoot.transform, new Vector3(+0.98f, 2.70f, 0f), new Vector3(0.86f, 0.045f, 4.48f), oliveMat, false).transform.localRotation = Quaternion.Euler(0f, 0f, -28f);
-            CreateBox("Canopy_RoofTop", bounceRoot.transform, new Vector3(0f, 2.91f, 0f), new Vector3(1.28f, 0.045f, 4.48f), oliveMat, false);
-            CreateBox("Canopy_FrontCap", bounceRoot.transform, new Vector3(0f, 2.58f, -2.28f), new Vector3(2.68f, 0.64f, 0.045f), oliveMat, false);
+            // Drab-olive canvas sides + curved roof panels (solid colliders so players can climb/walk on roof; offset clear of hoops — zero Z-fighting!)
+            CreateBox("Canopy_SideL", bounceRoot.transform, new Vector3(-1.385f, 1.98f, 0f), new Vector3(0.045f, 1.06f, 4.46f), oliveMat, true);
+            CreateBox("Canopy_SideR", bounceRoot.transform, new Vector3(+1.385f, 1.98f, 0f), new Vector3(0.045f, 1.06f, 4.46f), oliveMat, true);
+            CreateBox("Canopy_SlopeL", bounceRoot.transform, new Vector3(-0.99f, 2.72f, 0f), new Vector3(0.86f, 0.045f, 4.48f), oliveMat, true).transform.localRotation = Quaternion.Euler(0f, 0f, 28f);
+            CreateBox("Canopy_SlopeR", bounceRoot.transform, new Vector3(+0.99f, 2.72f, 0f), new Vector3(0.86f, 0.045f, 4.48f), oliveMat, true).transform.localRotation = Quaternion.Euler(0f, 0f, -28f);
+            CreateBox("Canopy_RoofTop", bounceRoot.transform, new Vector3(0f, 2.93f, 0f), new Vector3(1.28f, 0.055f, 4.48f), oliveMat, true);
+            CreateBox("Canopy_FrontCap", bounceRoot.transform, new Vector3(0f, 2.58f, -2.28f), new Vector3(2.68f, 0.64f, 0.045f), oliveMat, true);
 
             // Rolled-back rear canvas flap tied cleanly above the open tailgate
             CreateCyl("Canopy_RolledRearFlap", bounceRoot.transform, new Vector3(0f, 2.76f, 2.24f), new Vector3(0.24f, 0.68f, 0.24f), Quaternion.Euler(0f, 0f, 90f), oliveMat, false);
@@ -286,22 +294,24 @@ namespace Klaxon.Editor
                 CreateBox($"TroopBench_{tag}_Bk3", bounceRoot.transform, new Vector3(side * 1.24f, 0.76f, 1.60f), new Vector3(0.06f, 0.36f, 0.08f), darkIronMat, false);
             }
 
-            // Hollow boxy Soviet olive cab (local -Z forward out windshield; pass-through window visible in Lobby!)
+            // Hollow boxy Soviet olive cab (solid colliders on roof, hood, windshield, pillars, fenders & bumpers so players never clip through!)
             CreateBox("Cab_Floor", bounceRoot.transform, new Vector3(0f, 0.82f, -3.15f), new Vector3(2.38f, 0.08f, 1.48f), darkIronMat, true);
             CreateBox("Cab_DoorLowerL", bounceRoot.transform, new Vector3(-1.14f, 1.18f, -3.15f), new Vector3(0.10f, 0.68f, 1.48f), oliveMat, true);
             CreateBox("Cab_DoorLowerR", bounceRoot.transform, new Vector3(+1.14f, 1.18f, -3.15f), new Vector3(0.10f, 0.68f, 1.48f), oliveMat, true);
             CreateBox("Cab_FirewallFront", bounceRoot.transform, new Vector3(0f, 1.24f, -3.84f), new Vector3(2.38f, 0.78f, 0.12f), oliveMat, true);
-            CreateBox("Cab_Roof", bounceRoot.transform, new Vector3(0f, 2.30f, -3.15f), new Vector3(2.38f, 0.10f, 1.48f), oliveMat, false);
-            CreateBox("Cab_PillarFL", bounceRoot.transform, new Vector3(-1.12f, 1.90f, -3.82f), new Vector3(0.12f, 0.76f, 0.12f), oliveMat, false);
-            CreateBox("Cab_PillarFR", bounceRoot.transform, new Vector3(+1.12f, 1.90f, -3.82f), new Vector3(0.12f, 0.76f, 0.12f), oliveMat, false);
-            CreateBox("Cab_PillarBL", bounceRoot.transform, new Vector3(-1.12f, 1.90f, -2.46f), new Vector3(0.12f, 0.76f, 0.12f), oliveMat, false);
-            CreateBox("Cab_PillarBR", bounceRoot.transform, new Vector3(+1.12f, 1.90f, -2.46f), new Vector3(0.12f, 0.76f, 0.12f), oliveMat, false);
-            CreateBox("Cab_Hood", bounceRoot.transform, new Vector3(0f, 1.22f, -4.38f), new Vector3(1.88f, 0.88f, 1.05f), oliveMat, false);
-            CreateBox("Cab_Windshield", bounceRoot.transform, new Vector3(0f, 1.90f, -3.88f), new Vector3(2.12f, 0.68f, 0.04f), glassMat, false);
+            CreateBox("Cab_Roof", bounceRoot.transform, new Vector3(0f, 2.30f, -3.15f), new Vector3(2.38f, 0.12f, 1.48f), oliveMat, true);
+            CreateBox("Cab_PillarFL", bounceRoot.transform, new Vector3(-1.12f, 1.90f, -3.82f), new Vector3(0.12f, 0.76f, 0.12f), oliveMat, true);
+            CreateBox("Cab_PillarFR", bounceRoot.transform, new Vector3(+1.12f, 1.90f, -3.82f), new Vector3(0.12f, 0.76f, 0.12f), oliveMat, true);
+            CreateBox("Cab_PillarBL", bounceRoot.transform, new Vector3(-1.12f, 1.90f, -2.46f), new Vector3(0.12f, 0.76f, 0.12f), oliveMat, true);
+            CreateBox("Cab_PillarBR", bounceRoot.transform, new Vector3(+1.12f, 1.90f, -2.46f), new Vector3(0.12f, 0.76f, 0.12f), oliveMat, true);
+            CreateBox("Cab_Hood", bounceRoot.transform, new Vector3(0f, 1.22f, -4.38f), new Vector3(1.88f, 0.88f, 1.05f), oliveMat, true);
+            CreateBox("Cab_FenderL", bounceRoot.transform, new Vector3(-1.12f, 0.98f, -4.22f), new Vector3(0.38f, 0.14f, 1.10f), oliveMat, true);
+            CreateBox("Cab_FenderR", bounceRoot.transform, new Vector3(+1.12f, 0.98f, -4.22f), new Vector3(0.38f, 0.14f, 1.10f), oliveMat, true);
+            CreateBox("Cab_Windshield", bounceRoot.transform, new Vector3(0f, 1.90f, -3.88f), new Vector3(2.12f, 0.68f, 0.06f), glassMat, true);
             CreateBox("Cab_Dashboard", bounceRoot.transform, new Vector3(0f, 1.46f, -3.66f), new Vector3(2.16f, 0.24f, 0.36f), darkIronMat, false);
-            CreateBox("Cab_BumperFront", bounceRoot.transform, new Vector3(0f, 0.68f, -4.96f), new Vector3(2.50f, 0.24f, 0.22f), darkIronMat, false);
-            CreateBox("Cab_Grille", bounceRoot.transform, new Vector3(0f, 1.18f, -4.91f), new Vector3(1.52f, 0.58f, 0.06f), darkIronMat, false);
-            CreateBox("RearBumper", bounceRoot.transform, new Vector3(0f, 0.36f, 2.42f), new Vector3(2.60f, 0.16f, 0.18f), hazardMat, false);
+            CreateBox("Cab_BumperFront", bounceRoot.transform, new Vector3(0f, 0.68f, -4.96f), new Vector3(2.50f, 0.24f, 0.22f), darkIronMat, true);
+            CreateBox("Cab_Grille", bounceRoot.transform, new Vector3(0f, 1.18f, -4.935f), new Vector3(1.52f, 0.58f, 0.04f), darkIronMat, false);
+            CreateBox("RearBumper", bounceRoot.transform, new Vector3(0f, 0.36f, 2.42f), new Vector3(2.60f, 0.16f, 0.18f), hazardMat, true);
 
             // Steering wheel + column + classic interior backup / rearview mirror angled toward cargo bed!
             GameObject steerCol = CreateCyl("Cab_SteeringColumn", bounceRoot.transform, new Vector3(-0.24f, 1.48f, -3.56f), new Vector3(0.055f, 0.22f, 0.055f), Quaternion.Euler(52f, 0f, 0f), darkIronMat, false);
@@ -442,7 +452,7 @@ namespace Klaxon.Editor
             CreateBox("Crate_TrimB", root.transform, new Vector3(0f, 0.53f, +0.30f), new Vector3(0.88f, 0.04f, 0.08f), hazardMat, false);
 
             // Lid hinged wide open toward truck wall so tossing items in is super easy!
-            GameObject lid = CreateBox("Crate_OpenLid", root.transform, new Vector3(0.41f, 0.86f, 0f), new Vector3(0.85f, 0.045f, 0.65f), woodMat, false);
+            GameObject lid = CreateBox("Crate_OpenLid", root.transform, new Vector3(0.41f, 0.86f, 0f), new Vector3(0.85f, 0.045f, 0.65f), woodMat, true);
             lid.transform.localRotation = Quaternion.Euler(0f, 0f, -84f);
 
             // Clear yellow stencil lettering ("СНАРЯЖЕНИЕ / GEAR") + diegetic "STOWED: 0/6" readout (sized cleanly inside 0.65m flank)

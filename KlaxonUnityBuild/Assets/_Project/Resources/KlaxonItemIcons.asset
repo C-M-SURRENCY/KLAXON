@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acf80370a582a4b3ba46390bd96e0837, type: 3}
+  m_Name: KlaxonItemIcons
+  m_EditorClassIdentifier: Klaxon.Data::Klaxon.Data.ItemIconCatalogSO
+  entries:
+  - kind: 11
+    icon: {fileID: 21300000, guid: 089654648af114b28a9f9dfd36ca5b6b, type: 3}
+    definition: {fileID: 11400000, guid: ff30f11575f164984a49567a6d593991, type: 2}
+  - kind: 12
+    icon: {fileID: 21300000, guid: d4b3091a05e754349b74234e9b96b6ee, type: 3}
+    definition: {fileID: 11400000, guid: 493abeed9235c427395f46c973dbce67, type: 2}
+  - kind: 13
+    icon: {fileID: 21300000, guid: 7b6aea318b29543889ab431b2440120a, type: 3}
+    definition: {fileID: 11400000, guid: b540acee7cc12445680fa84f43c0113f, type: 2}
+  - kind: 14
+    icon: {fileID: 21300000, guid: fd46010cb6b2b45dbb3f107ea2819dd5, type: 3}
+    definition: {fileID: 11400000, guid: 9f4fa1d4df2a8432a99d75edd6d46d8f, type: 2}
+  - kind: 2
+    icon: {fileID: 21300000, guid: 7a22b925847a94ffc875d1371c1894a9, type: 3}
+    definition: {fileID: 11400000, guid: 2f586236e92554f28863151dfe6914c1, type: 2}
+  - kind: 15
+    icon: {fileID: 21300000, guid: 66f58067b15974d4cab6191c5f46356a, type: 3}
+    definition: {fileID: 11400000, guid: 64cb2afd2091743278a0ae947ddfbaa6, type: 2}
+  - kind: 1
+    icon: {fileID: 21300000, guid: d50754fa23915477a81175ae441e8c45, type: 3}
+    definition: {fileID: 11400000, guid: a69639c2ee51041dcb232b2b1200d187, type: 2}
+  - kind: 4
+    icon: {fileID: 21300000, guid: cdd2d384671614b1b89d75f120e65d04, type: 3}
+    definition: {fileID: 11400000, guid: 760f473b4bc404a378e21d810abeb640, type: 2}
+  - kind: 16
+    icon: {fileID: 21300000, guid: 3c6de9406da1f4bb8857956cad876095, type: 3}
+    definition: {fileID: 11400000, guid: a36f96c24fae947f686fd37edfd974b6, type: 2}
+  - kind: 5
+    icon: {fileID: 21300000, guid: 61d6374ba3e6840d4a5fbcec02e81c82, type: 3}
+    definition: {fileID: 11400000, guid: 5ed99ddf8a5404b3789a19fa29f72167, type: 2}
+  - kind: 3
+    icon: {fileID: 21300000, guid: 1c21faac21bd945ca8993e822c6bce61, type: 3}
+    definition: {fileID: 11400000, guid: 79afe9c8ab7a6429b88558e4ff775cf5, type: 2}
+  - kind: 17
+    icon: {fileID: 21300000, guid: 84ab2a023894948bb9c402ef2593d416, type: 3}
+    definition: {fileID: 11400000, guid: 0428b509c861a4f61aa69555df2a539a, type: 2}
+  - kind: 6
+    icon: {fileID: 21300000, guid: 2d44c6fafd912428c89d16ebf62a0e92, type: 3}
+    definition: {fileID: 11400000, guid: 15300e2d4442b478fbdb6d6f0995faf1, type: 2}
+  - kind: 18
+    icon: {fileID: 21300000, guid: 9bff437518f734d0fa385997b2b9f718, type: 3}
+    definition: {fileID: 11400000, guid: 683e7a31b8ce542509a2f8e210f68bc8, type: 2}
+  - kind: 7
+    icon: {fileID: 21300000, guid: f5c2575ea92f34e1ebaf1db3bea47dac, type: 3}
+    definition: {fileID: 11400000, guid: 94ece490db7d0450fbb69dfb55b21992, type: 2}
+  - kind: 8
+    icon: {fileID: 21300000, guid: 3596d79f0d2274bf8abe6dc25fc38ffd, type: 3}
+    definition: {fileID: 11400000, guid: 18ee3dd1e1abf4e52ad06d60af2c08ef, type: 2}
+  - kind: 9
+    icon: {fileID: 21300000, guid: 7ab622052f15e4d30ae61bd27dbe5014, type: 3}
+    definition: {fileID: 11400000, guid: f36d50239d7c84485ad76ade0673b73e, type: 2}
+  - kind: 10
+    icon: {fileID: 21300000, guid: d6d98c75253bf4d2c8a422a8730efa57, type: 3}
+    definition: {fileID: 11400000, guid: 31bc97063c6ee44d38d5b7edee77b532, type: 2}

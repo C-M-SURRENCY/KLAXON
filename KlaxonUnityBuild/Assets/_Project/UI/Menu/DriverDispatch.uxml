@@ -2,30 +2,30 @@
     <Style src="project://database/Assets/_Project/UI/Menu/DriverDispatch.uss" />
     <ui:VisualElement name="dispatch-root" class="dispatch-root hidden" picking-mode="Ignore">
         <ui:VisualElement class="dispatch-card" picking-mode="Position">
-            <ui:Label text="URAL-375  //  CAB DISPATCH" class="dispatch-title" />
+            <ui:Label text="URAL-375  //  DISPATCH" class="dispatch-title" />
             <ui:Label name="driver-bark-label" text="“Pick a hole.”" class="dispatch-bark" />
             <ui:VisualElement class="dispatch-divider" />
 
             <ui:Button name="btn-dest-salt" class="dest-btn dest-btn-selected">
-                <ui:Label text="SECTOR 01 — SALT DEPOT" class="dest-name" />
-                <ui:Label text="BALANCED BASELINE  |  1.00x PAYOUT" class="dest-sub" />
+                <ui:Label text="01 — SALT DEPOT" class="dest-name" picking-mode="Ignore" />
+                <ui:Label text="BASELINE  |  1.00x PAY" class="dest-sub" picking-mode="Ignore" />
             </ui:Button>
 
             <ui:Button name="btn-dest-pump" class="dest-btn">
-                <ui:Label text="SECTOR 02 — PUMP HOUSE" class="dest-name" />
-                <ui:Label text="FLOODED TRENCH + EXTRA LOOT  |  1.15x PAYOUT" class="dest-sub" />
+                <ui:Label text="02 — PUMP HOUSE" class="dest-name" picking-mode="Ignore" />
+                <ui:Label text="WET TRENCH + LOOT  |  1.15x PAY" class="dest-sub" picking-mode="Ignore" />
             </ui:Button>
 
             <ui:Button name="btn-dest-reactor" class="dest-btn">
-                <ui:Label text="SECTOR 03 — REACTOR ANNEX" class="dest-name" />
-                <ui:Label text="TIGHT PIPES + WATCHMAN RISK  |  1.35x PAYOUT" class="dest-sub" />
+                <ui:Label text="03 — REACTOR ANNEX" class="dest-name" picking-mode="Ignore" />
+                <ui:Label text="TIGHT + HOT  |  1.35x PAY" class="dest-sub" picking-mode="Ignore" />
             </ui:Button>
 
             <ui:VisualElement class="dispatch-divider" />
-            <ui:Label name="dispatch-selected-label" text="SELECTED: SECTOR 01 — SALT DEPOT (1.00x)" class="dispatch-status" />
+            <ui:Label name="dispatch-selected-label" text="01 — SALT DEPOT (1.00x)" class="dispatch-status" />
             <ui:VisualElement class="dispatch-actions">
-                <ui:Button name="btn-dispatch-confirm" text="DISPATCH TRUCK" class="dispatch-confirm-btn" />
-                <ui:Button name="btn-dispatch-close" text="CLOSE" class="dispatch-close-btn" />
+                <ui:Button name="btn-dispatch-confirm" text="DISPATCH" class="dispatch-confirm-btn" />
+                <ui:Button name="btn-dispatch-close" text="BACK" class="dispatch-close-btn" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

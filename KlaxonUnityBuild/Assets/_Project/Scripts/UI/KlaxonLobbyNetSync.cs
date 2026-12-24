@@ -30,10 +30,13 @@ namespace Klaxon.UI
         [SerializeField] private LobbyDeployStation deployStation;
         [SerializeField] private DriverDispatchController dispatchController;
         [SerializeField] private CabDividerGate cabDivider;
+        [SerializeField] private FortunaSlotMachine fortunaMachine;
 
         private bool _deployQueued;
         private float _deployFadeTimer;
         private int _lastCrateCount = -1;
+        private bool _fortunaSpinActive;
+        private int _pendingFortunaPayout;
 
         private void Awake()
         {
@@ -57,11 +60,17 @@ namespace Klaxon.UI
             if (deployStation == null) deployStation = FindAnyObjectByType<LobbyDeployStation>();
             if (dispatchController == null) dispatchController = FindAnyObjectByType<DriverDispatchController>();
             if (cabDivider == null) cabDivider = FindAnyObjectByType<CabDividerGate>();
+            if (fortunaMachine == null) fortunaMachine = FindAnyObjectByType<FortunaSlotMachine>();
         }
 
         public override void OnStartServer()
         {
             base.OnStartServer();
+            _deployQueued = false;
+            _deployFadeTimer = 0f;
+            _fortunaSpinActive = false;
+            _pendingFortunaPayout = 0;
+            LobbySessionState.ActiveSeed = 0; // Always roll a fresh procedural seed per run on dispatch!
             SyncCrewRubles.Value = CrewWalletPersistence.Balance;
             SyncTotalPlayers.Value = Mathf.Max(1, ServerManager != null ? ServerManager.Clients.Count : 1);
             SyncReadyCount.Value = 1;
@@ -102,6 +111,12 @@ namespace Klaxon.UI
                 dispatchController.ExternalDestinationChangedHandler = HandleDestinationSelected;
                 dispatchController.ExternalConfirmDispatchHandler = HandleConfirmDispatch;
             }
+
+            if (fortunaMachine != null)
+            {
+                fortunaMachine.ExternalSpinHandler = HandleFortunaSpinRequest;
+                fortunaMachine.OnServerGrantPayout = HandleFortunaPayoutComplete;
+            }
         }
 
         private void UnhookLocalLobbyHandlers()
@@ -122,18 +137,90 @@ namespace Klaxon.UI
                 dispatchController.ExternalDestinationChangedHandler = null;
                 dispatchController.ExternalConfirmDispatchHandler = null;
             }
+
+            if (fortunaMachine != null)
+            {
+                fortunaMachine.ExternalSpinHandler = null;
+                fortunaMachine.OnServerGrantPayout = null;
+            }
+        }
+
+        private void HandleFortunaSpinRequest(int betRub)
+        {
+            if (IsClientInitialized)
+            {
+                ServerRequestFortunaSpinRpc(betRub);
+            }
+        }
+
+        private void HandleFortunaPayoutComplete(int _)
+        {
+            if (!IsServerInitialized || !_fortunaSpinActive) return;
+            _fortunaSpinActive = false;
+            if (_pendingFortunaPayout > 0)
+            {
+                SyncCrewRubles.Value += _pendingFortunaPayout;
+                CrewWalletPersistence.SetBalance(SyncCrewRubles.Value);
+                _pendingFortunaPayout = 0;
+            }
+        }
+
+        [ServerRpc(RequireOwnership = false)]
+        private void ServerRequestFortunaSpinRpc(int betRub)
+        {
+            if (_fortunaSpinActive) return;
+            if (betRub != 25 && betRub != 50 && betRub != 100) betRub = 50;
+            if (SyncCrewRubles.Value < betRub)
+            {
+                RpcQuartermasterReaction("No cash.", 2, false, 0);
+                return;
+            }
+
+            SyncCrewRubles.Value -= betRub;
+            CrewWalletPersistence.SetBalance(SyncCrewRubles.Value);
+            _fortunaSpinActive = true;
+
+            FortunaSlotMachine.RollOutcome(betRub, out FortunaSymbol r0, out FortunaSymbol r1, out FortunaSymbol r2, out int payout, out WorldItemKind prize);
+            _pendingFortunaPayout = payout;
+            RpcStartFortunaSpin(betRub, (byte)r0, (byte)r1, (byte)r2, payout, (int)prize);
+        }
+
+        [ObserversRpc]
+        private void RpcStartFortunaSpin(int betRub, byte r0, byte r1, byte r2, int payoutRub, int prizeKindInt)
+        {
+            ResolveRefs();
+            fortunaMachine?.BeginSyncedSpin(betRub, (FortunaSymbol)r0, (FortunaSymbol)r1, (FortunaSymbol)r2, payoutRub, (WorldItemKind)prizeKindInt, creditLocallyOnEnd: false);
         }
 
         private void HandleDestinationSelected(BunkerDestination dest)
         {
-            if (IsClientInitialized) ServerSetDestinationRpc((byte)dest);
+            if (IsServerInitialized)
+            {
+                byte clamped = (byte)Mathf.Clamp((int)dest, 0, 2);
+                SyncDestination.Value = clamped;
+                ContractCycleState.SetSelectedDestination((BunkerDestination)clamped);
+            }
+            else if (IsClientInitialized)
+            {
+                ServerSetDestinationRpc((byte)dest);
+            }
         }
 
         private void HandleConfirmDispatch(BunkerDestination dest)
         {
-            if (!IsClientInitialized) return;
-            ServerSetDestinationRpc((byte)dest);
-            ServerRequestDeployRpc();
+            if (IsServerInitialized)
+            {
+                ServerBeginDeployInternal((byte)dest);
+            }
+            else if (IsClientInitialized)
+            {
+                ServerRequestDeployRpc((byte)dest);
+            }
+            else
+            {
+                ContractCycleState.SetSelectedDestination(dest);
+                deployStation?.ExecuteLocalDeploySequence();
+            }
         }
 
         [ServerRpc(RequireOwnership = false)]
@@ -173,8 +260,10 @@ namespace Klaxon.UI
 
         private void HandleDeployRequest()
         {
-            if (!IsClientInitialized) return;
-            ServerRequestDeployRpc();
+            byte destByte = (byte)ContractCycleState.SelectedDestination;
+            if (IsServerInitialized) ServerBeginDeployInternal(destByte);
+            else if (IsClientInitialized) ServerRequestDeployRpc(destByte);
+            else deployStation?.ExecuteLocalDeploySequence();
         }
 
         [ServerRpc(RequireOwnership = false)]
@@ -186,13 +275,13 @@ namespace Klaxon.UI
 
             if (SyncCrewRubles.Value < price)
             {
-                RpcQuartermasterReaction("Money first. Always.", 2, false, itemKindInt);
+                RpcQuartermasterReaction("No cash.", 2, false, itemKindInt);
                 return;
             }
 
             SyncCrewRubles.Value -= price;
             CrewWalletPersistence.SetBalance(SyncCrewRubles.Value);
-            RpcQuartermasterReaction("Take it. Don't drop.", 1, true, itemKindInt);
+            RpcQuartermasterReaction("Break it, buy it.", 1, true, itemKindInt);
         }
 
         [ServerRpc(RequireOwnership = false)]
@@ -205,13 +294,22 @@ namespace Klaxon.UI
         }
 
         [ServerRpc(RequireOwnership = false)]
-        private void ServerRequestDeployRpc()
+        private void ServerRequestDeployRpc(byte destByte)
+        {
+            ServerBeginDeployInternal(destByte);
+        }
+
+        private void ServerBeginDeployInternal(byte destByte)
         {
             if (_deployQueued) return;
             _deployQueued = true;
             _deployFadeTimer = 0f;
 
-            // Snapshot truck crate manifest on server so every client carries the exact stowed gear into Sector 01!
+            byte clampedDest = (byte)Mathf.Clamp(destByte, 0, 2);
+            SyncDestination.Value = clampedDest;
+            ContractCycleState.SetSelectedDestination((BunkerDestination)clampedDest);
+
+            // Snapshot truck crate manifest on server so every client carries the exact stowed gear into the sector!
             SyncCrateKinds.Clear();
             var stowed = new List<WorldItemKind>();
             if (cargoCrate != null)
@@ -222,12 +320,9 @@ namespace Klaxon.UI
 
             int[] kindsArr = new int[stowed.Count];
             for (int i = 0; i < stowed.Count; i++) kindsArr[i] = (int)stowed[i];
-            int deploySeed = LobbySessionState.ActiveSeed != 0
-                ? LobbySessionState.ActiveSeed
-                : ((System.Environment.TickCount ^ UnityEngine.Random.Range(1, int.MaxValue)) & 0x7FFFFFFF);
-            if (deploySeed == 0) deploySeed = 198601;
+            int deploySeed = ProceduralBunkerRuntimeBuilder.PickFreshSeed();
             LobbySessionState.ActiveSeed = deploySeed;
-            RpcBeginSyncedDeploy(kindsArr, deploySeed);
+            RpcBeginSyncedDeploy(kindsArr, deploySeed, clampedDest);
         }
 
         [ObserversRpc]
@@ -242,9 +337,10 @@ namespace Klaxon.UI
         }
 
         [ObserversRpc]
-        private void RpcBeginSyncedDeploy(int[] stowedKinds, int sectorSeed)
+        private void RpcBeginSyncedDeploy(int[] stowedKinds, int sectorSeed, byte destByte)
         {
             ResolveRefs();
+            ContractCycleState.SetSelectedDestination((BunkerDestination)Mathf.Clamp(destByte, 0, 2));
             LobbySessionState.ActiveSeed = sectorSeed;
             // Save local held inventory + authoritative stowed crate manifest for Phase1_GreyboxTest!
             PlayerInventory inv = FindAnyObjectByType<PlayerInventory>();

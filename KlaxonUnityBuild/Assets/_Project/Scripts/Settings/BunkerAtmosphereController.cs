@@ -16,24 +16,24 @@ namespace Klaxon.Settings
     /// </summary>
     public sealed class BunkerAtmosphereController : MonoBehaviour
     {
-        [Header("Exterior Overcast Twilight (matched to skybox horizon)")]
-        [SerializeField] private float exteriorAmbientIntensity = 0.88f;
-        [SerializeField] private float exteriorReflectionIntensity = 1.0f;
+        [Header("Exterior Overcast Twilight (crisp far-only Linear depth fog)")]
+        [SerializeField] private float exteriorAmbientIntensity = 0.90f;
+        [SerializeField] private float exteriorReflectionIntensity = 0.85f;
         [SerializeField] private Color exteriorAmbientColor = new Color(0.28f, 0.30f, 0.30f, 1f);
-        [SerializeField] private Color exteriorFogColor = new Color(0.32f, 0.34f, 0.32f, 1f);
-        [SerializeField] private float exteriorFogDensity = 0.020f;
-        [SerializeField] private float exteriorFogStart = 12f;
-        [SerializeField] private float exteriorFogEnd = 46f;
+        [SerializeField] private Color exteriorFogColor = new Color(0.22f, 0.24f, 0.24f, 1f);
+        [SerializeField] private float exteriorFogDensity = 0.008f;
+        [SerializeField] private float exteriorFogStart = 18f;
+        [SerializeField] private float exteriorFogEnd = 68f;
 
-        [Header("Interior Moody Soviet Bunker (Balanced Ambient Lift)")]
-        [SerializeField] private float interiorAmbientIntensity = 0.68f;
-        [SerializeField] private float emergencyAmbientIntensity = 0.32f;
-        [SerializeField] private float interiorReflectionIntensity = 0.14f;
-        [SerializeField] private Color interiorAmbientColor = new Color(0.072f, 0.088f, 0.098f, 1f);
-        [SerializeField] private Color interiorFogColor = new Color(0.047f, 0.063f, 0.078f, 1f); // #0C1014
-        [SerializeField] private float interiorFogDensity = 0.034f;
-        [SerializeField] private float interiorFogStart = 4.0f;
-        [SerializeField] private float interiorFogEnd = 30.0f;
+        [Header("Interior Moody Soviet Bunker (Crisp Linear Far-Only Depth Fog — Zero Milky Soup!)")]
+        [SerializeField] private float interiorAmbientIntensity = 0.90f;
+        [SerializeField] private float emergencyAmbientIntensity = 0.42f;
+        [SerializeField] private float interiorReflectionIntensity = 0.22f;
+        [SerializeField] private Color interiorAmbientColor = new Color(0.14f, 0.16f, 0.18f, 1f);
+        [SerializeField] private Color interiorFogColor = new Color(0.071f, 0.090f, 0.114f, 1f); // #12171D crisp slate
+        [SerializeField] private float interiorFogDensity = 0.009f;
+        [SerializeField] private float interiorFogStart = 14.0f;
+        [SerializeField] private float interiorFogEnd = 46.0f;
 
         [Header("Act 3 / Red KLAXON Emergency Override")]
         [SerializeField] private Color alertFogColor = new Color(0.16f, 0.014f, 0.018f, 1f);
@@ -51,6 +51,7 @@ namespace Klaxon.Settings
         private ColorAdjustments _baseColorAdjust;
         private LiftGammaGain _baseLiftGamma;
         private bool _isLobbyWarmPreset;
+        private bool _disableFogInLobby;
 
         private Volume _alertVolume;
         private VolumeProfile _alertProfile;
@@ -87,9 +88,11 @@ namespace Klaxon.Settings
         public void ApplyLobbyWarmPreset(
             Color warmAmbient, float ambInt, float reflInt,
             Color fogColor, float fogDensity,
-            float bloomThreshold = 0.95f, float bloomIntensity = 0.55f)
+            float bloomThreshold = 0.92f, float bloomIntensity = 0.62f,
+            bool disableFog = true)
         {
             _isLobbyWarmPreset = true;
+            _disableFogInLobby = disableFog || fogDensity <= 0.0005f;
             exteriorAmbientColor = warmAmbient;
             interiorAmbientColor = warmAmbient;
             exteriorAmbientIntensity = ambInt;
@@ -99,20 +102,21 @@ namespace Klaxon.Settings
             interiorReflectionIntensity = reflInt;
             exteriorFogColor = fogColor;
             interiorFogColor = fogColor;
-            exteriorFogDensity = fogDensity;
-            interiorFogDensity = fogDensity;
+            exteriorFogDensity = _disableFogInLobby ? 0f : fogDensity;
+            interiorFogDensity = _disableFogInLobby ? 0f : fogDensity;
 
             if (_baseColorAdjust != null)
             {
                 _baseColorAdjust.contrast.Override(12f);
-                _baseColorAdjust.saturation.Override(-14f);
-                _baseColorAdjust.colorFilter.Override(new Color(1.0f, 0.97f, 0.93f, 1f));
+                _baseColorAdjust.saturation.Override(-8f);
+                _baseColorAdjust.colorFilter.Override(new Color(1.0f, 0.985f, 0.96f, 1f));
             }
 
             if (_baseLiftGamma != null)
             {
-                _baseLiftGamma.lift.Override(new Vector4(1.02f, 1.0f, 0.97f, 0.02f));
-                _baseLiftGamma.gamma.Override(new Vector4(1f, 1f, 1f, 0.04f));
+                // Zero milky lift offset in Lobby!
+                _baseLiftGamma.lift.Override(new Vector4(1f, 1f, 1f, 0.0f));
+                _baseLiftGamma.gamma.Override(new Vector4(1f, 1f, 1f, 0.0f));
                 _baseLiftGamma.gain.Override(new Vector4(1f, 1f, 1f, 0.02f));
             }
 
@@ -120,13 +124,13 @@ namespace Klaxon.Settings
             {
                 _baseBloom.threshold.Override(bloomThreshold);
                 _baseBloom.intensity.Override(bloomIntensity);
-                _baseBloom.scatter.Override(0.62f);
+                _baseBloom.scatter.Override(0.58f);
             }
 
             if (_baseVignette != null)
             {
-                _baseVignette.intensity.Override(0.14f);
-                _baseVignette.smoothness.Override(0.60f);
+                _baseVignette.intensity.Override(0.08f);
+                _baseVignette.smoothness.Override(0.65f);
             }
 
             ApplyAtmosphereBlend(0f, 0f);
@@ -188,6 +192,24 @@ namespace Klaxon.Settings
         public void SetAct3AlertWeight(float weight01) => _act3AlertWeight = Mathf.Clamp01(weight01);
         public void SetEmergencyKlaxonWeight(float weight01) => _act3AlertWeight = Mathf.Clamp01(weight01);
         public void SetHeatLevel(float heatPct) => _heatPct = Mathf.Clamp(heatPct, 0f, 100f);
+
+        /// <summary>
+        /// Applies the selected SectorProfile's dim, readable smoky interior ambient &amp; fog tint
+        /// (never crushes to #000000) without touching exterior or Lobby presets.
+        /// </summary>
+        public void ApplySectorInteriorProfile(Color ambientColor, float ambientIntensity, Color fogColor, float fogDensity)
+        {
+            if (_isLobbyWarmPreset) return;
+            interiorAmbientColor = new Color(
+                Mathf.Max(0.10f, ambientColor.r),
+                Mathf.Max(0.10f, ambientColor.g),
+                Mathf.Max(0.10f, ambientColor.b),
+                1f);
+            interiorAmbientIntensity = Mathf.Clamp(ambientIntensity, 0.78f, 1.05f);
+            interiorFogColor = fogColor;
+            interiorFogDensity = Mathf.Clamp(fogDensity, 0.015f, 0.028f);
+            ApplyAtmosphereBlend(_smoothedInteriorFactor, _smoothedAlertWeight);
+        }
 
         public void TriggerImpactAberrationPulse(float intensity01 = 0.65f)
         {
@@ -266,8 +288,8 @@ namespace Klaxon.Settings
             if (_baseVignette != null)
             {
                 _baseVignette.active = allowVignette;
-                _baseVignette.intensity.Override(_isLobbyWarmPreset ? 0.14f : 0.26f);
-                _baseVignette.smoothness.Override(_isLobbyWarmPreset ? 0.60f : 0.55f);
+                _baseVignette.intensity.Override(_isLobbyWarmPreset ? 0.08f : 0.14f);
+                _baseVignette.smoothness.Override(_isLobbyWarmPreset ? 0.65f : 0.65f);
             }
 
             if (_alertVolume != null)
@@ -333,14 +355,25 @@ namespace Klaxon.Settings
                 dir.shadows = faded <= 0.005f ? LightShadows.None : baseSh;
             }
 
-            // Tight ExponentialSquared ink-black fog inside so distant corridors vanish into pure black!
-            Color baseFog = Color.Lerp(exteriorFogColor, interiorFogColor, interior01);
-            float baseDens = Mathf.Lerp(exteriorFogDensity, interiorFogDensity, interior01);
+            // Crystal-clear ZERO-fog StagingLobby vs. crisp far-only Linear depth fog inside bunker!
+            if (_isLobbyWarmPreset || _disableFogInLobby)
+            {
+                RenderSettings.fog = false;
+                RenderSettings.fogDensity = 0f;
+            }
+            else
+            {
+                Color baseFog = Color.Lerp(exteriorFogColor, interiorFogColor, interior01);
+                float baseStart = Mathf.Lerp(exteriorFogStart, interiorFogStart, interior01);
+                float baseEnd = Mathf.Lerp(exteriorFogEnd, interiorFogEnd, interior01);
 
-            RenderSettings.fog = fogEnabled;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = Color.Lerp(baseFog, alertFogColor, alert01);
-            RenderSettings.fogDensity = fogEnabled ? Mathf.Lerp(baseDens, alertFogDensity, alert01) : 0.004f;
+                RenderSettings.fog = fogEnabled;
+                RenderSettings.fogMode = FogMode.Linear;
+                RenderSettings.fogColor = Color.Lerp(baseFog, alertFogColor, alert01);
+                RenderSettings.fogStartDistance = fogEnabled ? Mathf.Lerp(baseStart, 10.0f, alert01) : 60f;
+                RenderSettings.fogEndDistance = fogEnabled ? Mathf.Lerp(baseEnd, 38.0f, alert01) : 140f;
+                RenderSettings.fogDensity = 0.008f;
+            }
         }
 
         private void CacheDirectionalLights()
@@ -381,24 +414,25 @@ namespace Klaxon.Settings
             tm.mode.Override(TonemappingMode.ACES);
 
             _baseColorAdjust = _baseProfile.Add<ColorAdjustments>(true);
-            _baseColorAdjust.contrast.Override(20f);
-            _baseColorAdjust.saturation.Override(-34f);
-            _baseColorAdjust.colorFilter.Override(new Color(0.95f, 0.99f, 0.97f, 1f));
+            _baseColorAdjust.contrast.Override(12f);
+            _baseColorAdjust.saturation.Override(-20f);
+            _baseColorAdjust.colorFilter.Override(new Color(0.97f, 0.99f, 0.985f, 1f));
             _baseColorAdjust.postExposure.overrideState = false; // SettingsManager owns exposure (default 0.0)
 
             _baseLiftGamma = _baseProfile.Add<LiftGammaGain>(true);
-            _baseLiftGamma.lift.Override(new Vector4(1f, 1f, 1f, -0.006f));
-            _baseLiftGamma.gamma.Override(new Vector4(1f, 1f, 1f, 0.02f));
-            _baseLiftGamma.gain.Override(new Vector4(1f, 1f, 1f, 0.04f));
+            // Crisp dark shadows with zero milky grey washout!
+            _baseLiftGamma.lift.Override(new Vector4(1.0f, 1.0f, 1.0f, 0.004f));
+            _baseLiftGamma.gamma.Override(new Vector4(1f, 1f, 1f, 0.010f));
+            _baseLiftGamma.gain.Override(new Vector4(1f, 1f, 1f, 0.02f));
 
             _baseBloom = _baseProfile.Add<Bloom>(true);
-            _baseBloom.threshold.Override(0.98f);
-            _baseBloom.intensity.Override(0.76f);
-            _baseBloom.scatter.Override(0.68f);
+            _baseBloom.threshold.Override(0.95f);
+            _baseBloom.intensity.Override(0.64f);
+            _baseBloom.scatter.Override(0.65f);
 
             _baseVignette = _baseProfile.Add<Vignette>(true);
-            _baseVignette.intensity.Override(0.26f);
-            _baseVignette.smoothness.Override(0.55f);
+            _baseVignette.intensity.Override(0.14f);
+            _baseVignette.smoothness.Override(0.65f);
             _baseVignette.color.Override(new Color(0.02f, 0.025f, 0.03f, 1f));
 
             // Act 3 Klaxon Override Volume (priority 50)

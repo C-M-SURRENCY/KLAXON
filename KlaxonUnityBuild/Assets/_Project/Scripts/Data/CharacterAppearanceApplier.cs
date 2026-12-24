@@ -209,10 +209,11 @@ namespace Klaxon.Data
             Color emCol;
             if (_speakingRms < 0.04f)
             {
-                baseCol = new Color(0.10f, 0.12f, 0.10f, 1f);
-                emCol = Color.black;
+                radioMicLedRenderer.gameObject.SetActive(false);
+                return;
             }
-            else if (_speakingRms < 0.32f)
+            radioMicLedRenderer.gameObject.SetActive(true);
+            if (_speakingRms < 0.32f)
             {
                 baseCol = new Color(0.22f, 0.92f, 0.36f, 1f);
                 emCol = baseCol * Mathf.Lerp(1.2f, 2.4f, _speakingRms / 0.32f);

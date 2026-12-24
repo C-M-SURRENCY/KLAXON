@@ -2,12 +2,12 @@
     <ui:Style src="TitleScreen.uss" />
     <ui:VisualElement name="title-root" class="title-root">
         <ui:VisualElement class="title-left">
-            <ui:Label text="SECTOR 01 — CONTAINMENT PROTOCOL" class="title-classification" />
+            <ui:Label text="OBJECTIVE: BUNKER DISPOSAL" class="title-classification" />
             <ui:Label text="KLAXON" class="title-logo" />
-            <ui:Label text="4-CREW MUNITIONS EXTRACTION / BUNKER OPS" class="title-subtitle" />
+            <ui:Label text="4-CREW MUNITIONS HAUL" class="title-subtitle" />
             <ui:VisualElement class="title-divider" />
 
-            <ui:Button name="btn-solo" text="PLAY SOLO" class="menu-btn menu-btn-primary" />
+            <ui:Button name="btn-solo" text="GO" class="menu-btn menu-btn-primary" />
             <ui:Button name="btn-host-steam" text="HOST STEAM" class="menu-btn" />
             <ui:Button name="btn-join-steam" text="JOIN STEAM" class="menu-btn" />
             <ui:TextField name="input-lobby-id" label="Lobby ID" value="" class="lobby-input" />
@@ -28,7 +28,7 @@
             <ui:Button name="btn-settings" text="SETTINGS" class="menu-btn" />
             <ui:Button name="btn-quit" text="QUIT" class="menu-btn menu-btn-quit" />
 
-            <ui:Label name="title-status" text="STATUS: STANDBY" class="title-status" />
+            <ui:Label name="title-status" text="STANDBY" class="title-status" />
             <ui:Label name="title-daily-seed" text="" class="title-status" />
         </ui:VisualElement>
 

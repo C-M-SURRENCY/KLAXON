@@ -13,7 +13,7 @@ namespace Klaxon.UI
         [SerializeField] private Transform framingStandSpot;
 
         public float HoldDurationSec => 0f;
-        public string PromptKey => "[E] Customize Gear";
+        public string PromptKey => "[E] Suit";
 
         public void Configure(CustomizationScreenController screen, Transform standSpot)
         {

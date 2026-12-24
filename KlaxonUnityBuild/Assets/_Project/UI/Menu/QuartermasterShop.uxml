@@ -2,114 +2,128 @@
     <ui:Style src="QuartermasterShop.uss" />
     <ui:VisualElement name="qm-root" class="qm-overlay hidden" picking-mode="Ignore">
         <ui:VisualElement class="qm-slip">
-            <ui:Label text="СКЛАД // REQUISITION" class="qm-title" />
-            <ui:Label text="QUARTERMASTER SUPPLY WINDOW (14 ITEMS)" class="qm-subtitle" />
-            <ui:Label name="qm-balance" text="AVAILABLE: 250₽" class="qm-balance" />
+            <ui:Label text="СКЛАД // SUPPLY" class="qm-title" />
+            <ui:Label text="NO REFUNDS. CASH ONLY." class="qm-subtitle" />
+            <ui:Label name="qm-balance" text="CASH: 250₽" class="qm-balance" />
 
             <ui:ScrollView name="qm-rows" class="qm-rows-scroll">
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-wedge" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
-                        <ui:Label text="HEAVY RUBBER WEDGE" class="qm-item-name" />
-                        <ui:Label text="Doorstop (resists 2 Hunter kicks)" class="qm-item-desc" />
+                        <ui:Label text="RUBBER WEDGE" class="qm-item-name" />
+                        <ui:Label text="Jams doors. Takes 2 hits." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-wedge" text="BUY  30₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-wedge" text="30₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-bell" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
-                        <ui:Label text="BOLT-ON CART BELL" class="qm-item-name" />
-                        <ui:Label text="Ring on dolly [V] (r=26m noise)" class="qm-item-desc" />
+                        <ui:Label text="CART BELL" class="qm-item-name" />
+                        <ui:Label text="Bolts to rail. Loud [V]." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-bell" text="BUY  35₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-bell" text="35₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-vodka" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
-                        <ui:Label text="VODKA &quot;TONIC&quot; FLASK" class="qm-item-name" />
-                        <ui:Label text="15s +15% stamina &amp; steady hands" class="qm-item-desc" />
+                        <ui:Label text="VODKA FLASK" class="qm-item-name" />
+                        <ui:Label text="15s steady hands &amp; stamina." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-vodka" text="BUY  40₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-vodka" text="40₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-flashlight" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
-                        <ui:Label text="SOVIET FLASHLIGHT" class="qm-item-name" />
-                        <ui:Label text="Glare-free, cart-ready, freezes Watchman" class="qm-item-desc" />
+                        <ui:Label text="TORCH" class="qm-item-name" />
+                        <ui:Label text="Warm beam. Works on floor." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-flashlight" text="BUY  45₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-flashlight" text="45₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-flare" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
                         <ui:Label text="SIGNAL FLARE" class="qm-item-name" />
-                        <ui:Label text="8s red decoy + locks Watchman" class="qm-item-desc" />
+                        <ui:Label text="8s red light &amp; decoy." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-flare" text="BUY  50₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-flare" text="50₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-tape" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
-                        <ui:Label text="HEAVY DUCT TAPE" class="qm-item-name" />
-                        <ui:Label text="Patches bomb casing (+15 HP)" class="qm-item-desc" />
+                        <ui:Label text="DUCT TAPE" class="qm-item-name" />
+                        <ui:Label text="Patches casing (+15 HP)." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-tape" text="BUY  55₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-tape" text="55₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-canteen" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
                         <ui:Label text="CANTEEN" class="qm-item-name" />
-                        <ui:Label text="-25% heat + steam cloud" class="qm-item-desc" />
+                        <ui:Label text="-25% heat + steam cloud." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-canteen" text="BUY  60₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-canteen" text="60₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-grease" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
-                        <ui:Label text="WHEEL GREASE CAN" class="qm-item-name" />
-                        <ui:Label text="-50% noise 90s / slick drift" class="qm-item-desc" />
+                        <ui:Label text="WHEEL GREASE" class="qm-item-name" />
+                        <ui:Label text="Quiet casters 90s. Slick." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-grease" text="BUY  65₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-grease" text="65₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-thermite" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
-                        <ui:Label text="THERMITE ROAD FLARE" class="qm-item-name" />
-                        <ui:Label text="18s bright burn + slows creatures" class="qm-item-desc" />
+                        <ui:Label text="THERMITE FLARE" class="qm-item-name" />
+                        <ui:Label text="18s burn. Slows Hunter." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-thermite" text="BUY  70₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-thermite" text="70₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-patch" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
                         <ui:Label text="COOLANT PATCH" class="qm-item-name" />
-                        <ui:Label text="-50% passive heat (45s)" class="qm-item-desc" />
+                        <ui:Label text="Halves heat build (45s)." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-patch" text="BUY  75₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-patch" text="75₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-timer" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
                         <ui:Label text="WIND-UP TIMER" class="qm-item-name" />
-                        <ui:Label text="6s delayed loud decoy" class="qm-item-desc" />
+                        <ui:Label text="6s fuse. Loud ring." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-timer" text="BUY  85₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-timer" text="85₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-radio" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
-                        <ui:Label text="GRAMOPHONE RADIO" class="qm-item-name" />
-                        <ui:Label text="Loud folk-radio decoy (r=34m)" class="qm-item-desc" />
+                        <ui:Label text="FIELD RADIO" class="qm-item-name" />
+                        <ui:Label text="Draws Hunter (34m range)." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-radio" text="BUY  95₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-radio" text="95₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-co2" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
-                        <ui:Label text="CO2 EXTINGUISHER" class="qm-item-name" />
-                        <ui:Label text="-35% heat + pushback" class="qm-item-desc" />
+                        <ui:Label text="CO2 TANK" class="qm-item-name" />
+                        <ui:Label text="-35% heat + blast back." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-co2" text="BUY 120₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-co2" text="120₽" class="qm-buy-btn" />
                 </ui:VisualElement>
                 <ui:VisualElement class="qm-row">
+                    <ui:VisualElement name="icon-buy-nagant" class="qm-item-icon" />
                     <ui:VisualElement class="qm-item-meta">
-                        <ui:Label text="NAGANT M1895 (7-SHOT)" class="qm-item-name" />
-                        <ui:Label text="Gas-seal, NO RELOADS, stuns Hunter" class="qm-item-desc" />
+                        <ui:Label text="NAGANT M1895" class="qm-item-name" />
+                        <ui:Label text="7 rounds. No reloads." class="qm-item-desc" />
                     </ui:VisualElement>
-                    <ui:Button name="btn-buy-nagant" text="BUY 180₽" class="qm-buy-btn" />
+                    <ui:Button name="btn-buy-nagant" text="180₽" class="qm-buy-btn" />
                 </ui:VisualElement>
             </ui:ScrollView>
 
             <ui:VisualElement class="qm-footer">
-                <ui:Button name="btn-qm-dev-grant" text="+250₽ DEV" class="qm-dev-btn hidden" />
-                <ui:Button name="btn-qm-close" text="CLOSE [ESC]" class="qm-close-btn" />
+                <ui:Button name="btn-qm-dev-grant" text="+250₽" class="qm-dev-btn hidden" />
+                <ui:Button name="btn-qm-close" text="LEAVE [ESC]" class="qm-close-btn" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

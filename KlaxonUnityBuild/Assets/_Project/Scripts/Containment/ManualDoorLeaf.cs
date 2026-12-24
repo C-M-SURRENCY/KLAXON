@@ -63,6 +63,7 @@ namespace Klaxon.Containment
         private AudioClip _latchClackClip;
         private AudioClip _slamOpenClip;
         private ParticleSystem _bangSparkPs;
+        private ParticleSystem _pneumaticMistPs;
 
         public ManualDoorLeafRole Role => leafRole;
         public ManualDoorLeafState LeafState => _state;
@@ -169,6 +170,11 @@ namespace Klaxon.Containment
                 _sfxSource.PlayOneShot(_latchClackClip, 0.72f);
             }
 
+            if (_pneumaticMistPs != null)
+            {
+                _pneumaticMistPs.Emit(7);
+            }
+
             AcousticBus.Emit(AcousticEventId.ACT_BLAST_DOOR_WHEEL, hingePivot.position, 9.5f, 0, 0);
         }
 
@@ -209,6 +215,10 @@ namespace Klaxon.Containment
             if (_bangSparkPs != null)
             {
                 _bangSparkPs.Emit(18);
+            }
+            if (_pneumaticMistPs != null)
+            {
+                _pneumaticMistPs.Emit(12);
             }
 
             AcousticBus.Emit(AcousticEventId.ACT_DOLLY_WALL_SCRAPE, hingePivot.position, 22f, 0, 0);
@@ -502,12 +512,35 @@ namespace Klaxon.Containment
             var em = _bangSparkPs.emission;
             em.enabled = false;
             var rend = psGo.GetComponent<ParticleSystemRenderer>();
-            Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-            if (pSh != null)
+            if (KlaxonVfxMaterials.ImpactSparks != null)
             {
-                Material m = new Material(pSh);
-                m.SetColor("_BaseColor", new Color(1f, 0.8f, 0.3f, 1f));
-                rend.material = m;
+                rend.sharedMaterial = KlaxonVfxMaterials.ImpactSparks;
+            }
+
+            // Pneumatic hydraulic release mist puff (saved URP SteamPuff asset!)
+            GameObject mistGo = new GameObject("DoorPneumaticMist");
+            mistGo.transform.SetParent(hingePivot != null ? hingePivot : transform, false);
+            mistGo.transform.localPosition = new Vector3(0f, 1.78f, 0f);
+            _pneumaticMistPs = mistGo.AddComponent<ParticleSystem>();
+            var mm = _pneumaticMistPs.main;
+            mm.playOnAwake = false;
+            mm.loop = false;
+            mm.maxParticles = 24;
+            mm.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.95f);
+            mm.startSpeed = new ParticleSystem.MinMaxCurve(0.65f, 1.65f);
+            mm.startSize = new ParticleSystem.MinMaxCurve(0.14f, 0.32f);
+            mm.startColor = new Color(0.86f, 0.90f, 0.90f, 0.30f);
+            mm.gravityModifier = -0.10f;
+            mm.simulationSpace = ParticleSystemSimulationSpace.World;
+            var mem = _pneumaticMistPs.emission;
+            mem.enabled = false;
+            var msh = _pneumaticMistPs.shape;
+            msh.shapeType = ParticleSystemShapeType.Cone;
+            msh.angle = 26f;
+            msh.radius = 0.06f;
+            if (KlaxonVfxMaterials.SteamPuff != null)
+            {
+                mistGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = KlaxonVfxMaterials.SteamPuff;
             }
         }
     }

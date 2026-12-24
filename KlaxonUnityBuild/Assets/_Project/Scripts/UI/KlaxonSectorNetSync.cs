@@ -26,6 +26,7 @@ namespace Klaxon.UI
     {
         // Truck & Sector SyncVars
         public readonly SyncVar<int> SyncSectorSeed = new SyncVar<int>(0);
+        public readonly SyncVar<byte> SyncDestination = new SyncVar<byte>(0);
         public readonly SyncVar<byte> SyncTruckPhase = new SyncVar<byte>((byte)TruckIntroPhase.Idle);
         public readonly SyncVar<float> SyncTruckProgress = new SyncVar<float>(0f);
         public readonly SyncVar<bool> SyncBombCradled = new SyncVar<bool>(false);
@@ -77,18 +78,27 @@ namespace Klaxon.UI
         private void Awake()
         {
             SyncSectorSeed.OnChange += HandleSectorSeedChanged;
+            SyncDestination.OnChange += HandleDestinationChanged;
             ProceduralBunkerRuntimeBuilder.OnBunkerGenerated += HandleBunkerGenerated;
         }
 
         private void OnDestroy()
         {
             SyncSectorSeed.OnChange -= HandleSectorSeedChanged;
+            SyncDestination.OnChange -= HandleDestinationChanged;
             ProceduralBunkerRuntimeBuilder.OnBunkerGenerated -= HandleBunkerGenerated;
+        }
+
+        private void HandleDestinationChanged(byte prev, byte next, bool asServer)
+        {
+            if (asServer) return;
+            ContractCycleState.SetSelectedDestination((BunkerDestination)Mathf.Clamp(next, 0, 2));
         }
 
         private void HandleSectorSeedChanged(int prev, int next, bool asServer)
         {
             if (asServer || next == 0) return;
+            ContractCycleState.SetSelectedDestination((BunkerDestination)Mathf.Clamp(SyncDestination.Value, 0, 2));
             LobbySessionState.ActiveSeed = next;
             if (_bunkerBuilder == null) _bunkerBuilder = FindAnyObjectByType<ProceduralBunkerRuntimeBuilder>();
             if (_bunkerBuilder != null && _bunkerBuilder.CurrentSeed != next)
@@ -112,9 +122,10 @@ namespace Klaxon.UI
             ResolveSceneRefs();
             int seed = LobbySessionState.ActiveSeed != 0
                 ? LobbySessionState.ActiveSeed
-                : ((System.Environment.TickCount ^ UnityEngine.Random.Range(1, int.MaxValue)) & 0x7FFFFFFF);
+                : ProceduralBunkerRuntimeBuilder.PickFreshSeed();
             if (seed == 0) seed = 198601;
             LobbySessionState.ActiveSeed = seed;
+            SyncDestination.Value = (byte)ContractCycleState.SelectedDestination;
             SyncSectorSeed.Value = seed;
             if (_bunkerBuilder != null && _bunkerBuilder.CurrentSeed != seed)
             {
@@ -123,7 +134,7 @@ namespace Klaxon.UI
 
             if (_dolly != null) _dolly.SetClientNetworkMirror(false);
             if (_hunter != null) _hunter.SetClientNetworkMirror(false);
-            if (_watchman != null) _watchman.SetClientNetworkMirror(false);
+            if (_watchman != null) _watchman.SetActiveForRun(false, Vector3.zero);
             if (!_serverSubscribed && ServerManager != null)
             {
                 ServerManager.OnRemoteConnectionState += HandleRemoteClientState;
@@ -149,6 +160,7 @@ namespace Klaxon.UI
             ResolveSceneRefs();
             if (!IsServerInitialized)
             {
+                ContractCycleState.SetSelectedDestination((BunkerDestination)Mathf.Clamp(SyncDestination.Value, 0, 2));
                 if (SyncSectorSeed.Value != 0 && _bunkerBuilder != null && _bunkerBuilder.CurrentSeed != SyncSectorSeed.Value)
                 {
                     LobbySessionState.ActiveSeed = SyncSectorSeed.Value;
@@ -157,7 +169,7 @@ namespace Klaxon.UI
 
                 if (_dolly != null) _dolly.SetClientNetworkMirror(true);
                 if (_hunter != null) _hunter.SetClientNetworkMirror(true);
-                if (_watchman != null) _watchman.SetClientNetworkMirror(true);
+                if (_watchman != null) _watchman.SetActiveForRun(false, Vector3.zero);
             }
         }
 
@@ -457,6 +469,7 @@ namespace Klaxon.UI
         [ServerRpc(RequireOwnership = false)]
         public void ServerRequestReturnToLobbyRpc()
         {
+            LobbySessionState.ActiveSeed = 0;
             if (KlaxonNetworkBootstrap.Instance != null)
             {
                 KlaxonNetworkBootstrap.Instance.LoadGlobalScene(KlaxonNetworkBootstrap.LobbySceneName);

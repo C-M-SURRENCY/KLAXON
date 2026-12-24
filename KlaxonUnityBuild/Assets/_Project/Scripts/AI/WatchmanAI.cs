@@ -77,9 +77,20 @@ namespace Klaxon.AI
 
         private void Awake()
         {
+#if !ENABLE_FULL_ROSTER
+            // Demo / current build invariant: ONLY GeigerHunter is active. Archive Watchman cleanly.
+            _isActiveForRun = false;
+            _state = WatchmanState.Dormant;
+            if (bodyRigRoot != null) bodyRigRoot.gameObject.SetActive(false);
+            Collider c = GetComponent<Collider>();
+            if (c != null) c.enabled = false;
+            enabled = false;
+            return;
+#else
             ActiveInstance = this;
             _visorMpb = new MaterialPropertyBlock();
             EnsureAudioAndVfx();
+#endif
         }
 
         private void OnDestroy()
@@ -102,6 +113,9 @@ namespace Klaxon.AI
 
         public void SetActiveForRun(bool active, Vector3 spawnWorldPos)
         {
+#if !ENABLE_FULL_ROSTER
+            active = false;
+#endif
             _isActiveForRun = active;
             transform.position = spawnWorldPos;
             _state = active ? WatchmanState.Stalking : WatchmanState.Dormant;
@@ -438,12 +452,9 @@ namespace Klaxon.AI
             sm.startColor = new Color(1f, 0.85f, 0.35f, 1f);
             sm.gravityModifier = 1.5f;
             var em = _chipSparksPs.emission; em.enabled = false;
-            Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-            if (pSh != null)
+            if (KlaxonVfxMaterials.ImpactSparks != null)
             {
-                Material m = new Material(pSh);
-                m.SetColor("_BaseColor", new Color(1f, 0.85f, 0.35f, 1f));
-                sp.GetComponent<ParticleSystemRenderer>().material = m;
+                sp.GetComponent<ParticleSystemRenderer>().sharedMaterial = KlaxonVfxMaterials.ImpactSparks;
             }
         }
     }

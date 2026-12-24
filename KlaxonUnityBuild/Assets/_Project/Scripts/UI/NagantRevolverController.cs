@@ -105,6 +105,15 @@ namespace Klaxon.UI
         private AudioClip _cockClickClip;
         private AudioClip _daClickClip;
         private AudioClip _inspectSpinClip;
+        private AudioClip _brassTinkClip;
+
+        // Ring-buffered 7.62x38mmR brass shell casings (<= 28 pooled, zero GC spikes)
+        private const int ShellPoolSize = 28;
+        private readonly GameObject[] _shellPool = new GameObject[ShellPoolSize];
+        private readonly Rigidbody[] _shellRbs = new Rigidbody[ShellPoolSize];
+        private int _shellCursor;
+        private Material _shellBrassMat;
+        private SecondOrderDynamicsFloat _emptySwingDyn = new SecondOrderDynamicsFloat(6.5f, 0.55f, 0.9f, 0f);
 
         public bool IsCockedSingleAction => _cockedSingleAction;
         public bool IsInspecting => _inspectHoldTimer > 0f;
@@ -131,9 +140,15 @@ namespace Klaxon.UI
             if (_cockClickClip != null) Destroy(_cockClickClip);
             if (_daClickClip != null) Destroy(_daClickClip);
             if (_inspectSpinClip != null) Destroy(_inspectSpinClip);
+            if (_brassTinkClip != null) Destroy(_brassTinkClip);
             if (_livePrimerMat != null) Destroy(_livePrimerMat);
             if (_spentPrimerMat != null) Destroy(_spentPrimerMat);
             if (_flashMat != null) Destroy(_flashMat);
+            if (_shellBrassMat != null) Destroy(_shellBrassMat);
+            for (int i = 0; i < ShellPoolSize; i++)
+            {
+                if (_shellPool[i] != null) Destroy(_shellPool[i]);
+            }
             if (_smokeTex != null) Destroy(_smokeTex);
             if (_sparkTex != null) Destroy(_sparkTex);
             for (int i = 0; i < _tracers.Count; i++)
@@ -354,8 +369,14 @@ namespace Klaxon.UI
             if (_gapSmokePs != null) _gapSmokePs.Emit(4);
 
             PlaySfx(_boomClip, 1.0f, Random.Range(0.95f, 1.04f));
-            TraumaCamera.AddTrauma(0.38f * adsMult);
-            player?.TriggerVisualHitStop(0.045f, -2.8f);
+            TraumaCamera.AddTrauma(0.42f * adsMult);
+            player?.TriggerVisualHitStop(0.055f, -3.0f);
+
+            // On final shot #7: dramatically dump all 7 spent 7.62x38mmR brass shells as cylinder swings open!
+            if (remaining <= 0)
+            {
+                EjectSpentBrassBatch(7);
+            }
 
             Camera cam = player != null ? player.PlayerCamera : Camera.main;
             Vector3 origin = cam != null ? cam.transform.position : transform.position + Vector3.up * 1.5f;
@@ -405,12 +426,14 @@ namespace Klaxon.UI
                 }
                 else
                 {
+#if ENABLE_FULL_ROSTER
                     WatchmanAI watchman = hit.collider.GetComponentInParent<WatchmanAI>();
                     if (watchman != null)
                     {
                         watchman.ApplyNagantHit(fwd, hit.point);
                     }
                     else
+#endif
                     {
                         ManualDoorLeaf door = hit.collider.GetComponentInParent<ManualDoorLeaf>();
                         if (door != null)
@@ -505,15 +528,17 @@ namespace Klaxon.UI
             bool tension = _cockedSingleAction || _doubleActionDelayTimer > 0f;
             float daProgress = _doubleActionDelayTimer > 0f ? Mathf.Clamp01(1f - (_doubleActionDelayTimer / 0.13f)) : 0f;
 
-            // Signature Nagant gas-seal forward cylinder slide (+0.014m)!
-            float targetSlide = tension ? (0.014f * (_cockedSingleAction ? 1f : daProgress)) : 0f;
+            // Signature Nagant gas-seal forward cylinder slide (+0.014m), OR dramatic swung-open empty cylinder on 0 rounds!
+            bool emptyOpen = _lastSyncedRounds == 0;
+            float openAmt = _emptySwingDyn.Update(clampedDt, emptyOpen ? 1f : 0f);
+            float targetSlide = !emptyOpen && tension ? (0.014f * (_cockedSingleAction ? 1f : daProgress)) : 0f;
             float slideZ = _cylinderSlideDyn.Update(clampedDt, targetSlide);
             float targetCylAngle = _displayedCylinderStep * ChamberStepDeg + (daProgress * ChamberStepDeg * 0.65f);
             float cylAngle = _cylinderIndexDyn.Update(clampedDt, targetCylAngle);
             if (_cylinderTransform != null)
             {
-                _cylinderTransform.localPosition = new Vector3(0f, 0.022f, 0.028f + slideZ);
-                _cylinderTransform.localRotation = Quaternion.Euler(0f, 0f, cylAngle);
+                _cylinderTransform.localPosition = new Vector3(-0.032f * openAmt, 0.022f - 0.012f * openAmt, 0.028f + slideZ);
+                _cylinderTransform.localRotation = Quaternion.Euler(0f, 12f * openAmt, cylAngle - 52f * openAmt);
             }
 
             float targetHammer = _cockedSingleAction ? -54f : (daProgress * -48f);
@@ -674,24 +699,9 @@ namespace Klaxon.UI
                 new[] { new GradientColorKey(new Color(0.84f, 0.82f, 0.78f), 0f), new GradientColorKey(new Color(0.55f, 0.56f, 0.56f), 1f) },
                 new[] { new GradientAlphaKey(0.48f, 0f), new GradientAlphaKey(0f, 1f) });
             col.color = grad;
-            Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-            if (pSh != null)
-            {
-                Material pMat = new Material(pSh);
-                pMat.SetFloat("_Surface", 1f);
-                pMat.SetFloat("_Blend", 0f);
-                pMat.SetFloat("_AlphaClip", 0f);
-                pMat.SetOverrideTag("RenderType", "Transparent");
-                pMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                pMat.DisableKeyword("_ALPHATEST_ON");
-                pMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                pMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                pMat.SetInt("_ZWrite", 0);
-                pMat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-                pMat.SetColor("_BaseColor", new Color(0.80f, 0.80f, 0.78f, 0.50f));
-                if (circleTex != null) { pMat.SetTexture("_BaseMap", circleTex); pMat.mainTexture = circleTex; }
-                host.GetComponent<ParticleSystemRenderer>().material = pMat;
-            }
+            var psr = host.GetComponent<ParticleSystemRenderer>();
+            Material savedSmoke = KlaxonVfxMaterials.CorditeSmoke;
+            if (savedSmoke != null) psr.sharedMaterial = savedSmoke;
             return ps;
         }
 
@@ -714,24 +724,8 @@ namespace Klaxon.UI
             psr.renderMode = ParticleSystemRenderMode.Stretch;
             psr.velocityScale = 0.045f;
             psr.lengthScale = 1.8f;
-            Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-            if (pSh != null)
-            {
-                Material mat = new Material(pSh);
-                mat.SetFloat("_Surface", 1f);
-                mat.SetFloat("_Blend", 2f);
-                mat.SetFloat("_AlphaClip", 0f);
-                mat.SetOverrideTag("RenderType", "Transparent");
-                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                mat.DisableKeyword("_ALPHATEST_ON");
-                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.One);
-                mat.SetInt("_ZWrite", 0);
-                mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 50;
-                mat.SetColor("_BaseColor", new Color(1.0f, 0.82f, 0.36f, 1f) * 2.8f);
-                if (_sparkTex != null) { mat.SetTexture("_BaseMap", _sparkTex); mat.mainTexture = _sparkTex; }
-                psr.material = mat;
-            }
+            Material savedSpark = KlaxonVfxMaterials.ImpactSparks;
+            if (savedSpark != null) psr.sharedMaterial = savedSpark;
         }
 
         private static Texture2D BuildSoftCircleTexture(int size, float falloffPow)
@@ -771,7 +765,8 @@ namespace Klaxon.UI
             lr.endWidth = 0.004f;
             lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             lr.receiveShadows = false;
-            Material mat = new Material(_unlitShader);
+            Material baseTracer = KlaxonVfxMaterials.TracerLine;
+            Material mat = baseTracer != null ? new Material(baseTracer) : new Material(_unlitShader);
             mat.SetColor("_BaseColor", new Color(1f, 0.86f, 0.48f, 0.95f) * 2.2f);
             lr.material = mat;
             _tracers.Add(new TracerEffect { Go = go, Line = lr, Mat = mat, Timer = 0.055f, Duration = 0.055f });
@@ -886,6 +881,68 @@ namespace Klaxon.UI
             }
             _inspectSpinClip = AudioClip.Create("Greybox_NagantInspect", rLen, 1, sr, false);
             _inspectSpinClip.SetData(rr, 0);
+
+            // Tumbling 7.62x38mmR brass shell tink cascade on concrete!
+            int bLen = (int)(sr * 0.34f);
+            float[] bt = new float[bLen];
+            for (int i = 0; i < bLen; i++)
+            {
+                float t = i / (float)sr;
+                float p1 = (Mathf.Sin(t * Mathf.PI * 2f * 4120f) * 0.45f + Mathf.Sin(t * Mathf.PI * 2f * 6180f) * 0.28f) * Mathf.Exp(-t * 48f);
+                float t2 = Mathf.Max(0f, t - 0.09f);
+                float p2 = t >= 0.09f ? (Mathf.Sin(t2 * Mathf.PI * 2f * 4580f) * 0.38f + Mathf.Sin(t2 * Mathf.PI * 2f * 6820f) * 0.22f) * Mathf.Exp(-t2 * 54f) : 0f;
+                float t3 = Mathf.Max(0f, t - 0.19f);
+                float p3 = t >= 0.19f ? Mathf.Sin(t3 * Mathf.PI * 2f * 4320f) * 0.26f * Mathf.Exp(-t3 * 64f) : 0f;
+                bt[i] = Mathf.Clamp(p1 + p2 + p3, -1f, 1f);
+            }
+            _brassTinkClip = AudioClip.Create("Greybox_NagantBrassTink", bLen, 1, sr, false);
+            _brassTinkClip.SetData(bt, 0);
+        }
+
+        private void EjectSpentBrassBatch(int count)
+        {
+            if (_cylinderTransform == null || player == null) return;
+            if (_shellBrassMat == null)
+            {
+                Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                _shellBrassMat = new Material(sh);
+                _shellBrassMat.SetColor("_BaseColor", new Color(0.95f, 0.76f, 0.22f, 1f));
+                _shellBrassMat.SetFloat("_Metallic", 0.85f);
+                _shellBrassMat.SetFloat("_Smoothness", 0.68f);
+            }
+
+            Vector3 ejectPos = _cylinderTransform.position - _cylinderTransform.right * 0.06f;
+            Vector3 leftDir = -player.transform.right;
+            for (int k = 0; k < count; k++)
+            {
+                int slot = _shellCursor % ShellPoolSize;
+                _shellCursor++;
+                if (_shellPool[slot] == null)
+                {
+                    GameObject shell = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    shell.name = $"NagantShell_{slot}";
+                    shell.transform.localScale = new Vector3(0.011f, 0.018f, 0.011f);
+                    shell.GetComponent<Renderer>().sharedMaterial = _shellBrassMat;
+                    Rigidbody rb = shell.AddComponent<Rigidbody>();
+                    rb.mass = 0.015f;
+                    rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+                    _shellPool[slot] = shell;
+                    _shellRbs[slot] = rb;
+                }
+
+                GameObject s = _shellPool[slot];
+                Rigidbody srb = _shellRbs[slot];
+                s.SetActive(true);
+                s.transform.SetPositionAndRotation(
+                    ejectPos + Random.insideUnitSphere * 0.03f,
+                    Random.rotation);
+                srb.linearVelocity = Vector3.zero;
+                srb.angularVelocity = Vector3.zero;
+                srb.AddForce(leftDir * Random.Range(0.9f, 2.0f) + Vector3.up * Random.Range(0.4f, 1.3f) + Random.insideUnitSphere * 0.45f, ForceMode.VelocityChange);
+                srb.AddTorque(Random.insideUnitSphere * 18f, ForceMode.VelocityChange);
+            }
+
+            PlaySfx(_brassTinkClip, 0.78f, Random.Range(0.94f, 1.08f));
         }
     }
 }

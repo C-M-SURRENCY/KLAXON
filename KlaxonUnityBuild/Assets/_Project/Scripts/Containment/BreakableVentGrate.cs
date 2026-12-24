@@ -252,8 +252,6 @@ namespace Klaxon.Containment
             _distantThudClip = AudioClip.Create("Greybox_GrateDistantThud", tLen, 1, sr, false);
             _distantThudClip.SetData(tBuf, 0);
 
-            Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-
             // Bolt-shear sparks
             GameObject spGo = new GameObject("GrateShearSparks");
             spGo.transform.SetParent(transform, false);
@@ -267,11 +265,9 @@ namespace Klaxon.Containment
             sm.startColor = new Color(1f, 0.82f, 0.34f, 1f);
             sm.gravityModifier = 1.6f;
             var sem = _sparkPs.emission; sem.enabled = false;
-            if (pSh != null)
+            if (KlaxonVfxMaterials.ImpactSparks != null)
             {
-                Material m = new Material(pSh);
-                m.SetColor("_BaseColor", new Color(1f, 0.82f, 0.34f, 1f));
-                spGo.GetComponent<ParticleSystemRenderer>().material = m;
+                spGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = KlaxonVfxMaterials.ImpactSparks;
             }
 
             // Concrete dust burst
@@ -287,16 +283,9 @@ namespace Klaxon.Containment
             dm.startColor = new Color(0.55f, 0.58f, 0.56f, 0.42f);
             dm.gravityModifier = 0.18f;
             var dem = _dustPs.emission; dem.enabled = false;
-            if (pSh != null)
+            if (KlaxonVfxMaterials.DustPuff != null)
             {
-                Material m = new Material(pSh);
-                m.SetFloat("_Surface", 1f);
-                m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                m.SetInt("_ZWrite", 0);
-                m.renderQueue = 3000;
-                m.SetColor("_BaseColor", new Color(0.55f, 0.58f, 0.56f, 0.42f));
-                duGo.GetComponent<ParticleSystemRenderer>().material = m;
+                duGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = KlaxonVfxMaterials.DustPuff;
             }
         }
     }

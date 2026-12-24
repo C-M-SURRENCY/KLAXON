@@ -310,7 +310,6 @@ namespace Klaxon.AI
             _sfxSource.clip = _ventClatterClip;
             KlaxonAudioGroups.Route(_sfxSource, KlaxonAudioChannel.SFX);
 
-            Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
             GameObject dGo = new GameObject("VentCrawlDust");
             dGo.transform.SetParent(transform, false);
             dGo.transform.localPosition = new Vector3(0f, 0.38f, 0.45f);
@@ -326,16 +325,9 @@ namespace Klaxon.AI
             dm.gravityModifier = 0.20f;
             var em = _dustPs.emission;
             em.enabled = false;
-            if (pSh != null)
+            if (KlaxonVfxMaterials.DustPuff != null)
             {
-                Material m = new Material(pSh);
-                m.SetFloat("_Surface", 1f);
-                m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                m.SetInt("_ZWrite", 0);
-                m.renderQueue = 3000;
-                m.SetColor("_BaseColor", new Color(0.55f, 0.57f, 0.55f, 0.36f));
-                dGo.GetComponent<ParticleSystemRenderer>().material = m;
+                dGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = KlaxonVfxMaterials.DustPuff;
             }
         }
     }

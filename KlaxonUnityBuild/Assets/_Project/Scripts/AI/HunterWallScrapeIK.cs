@@ -1,4 +1,5 @@
 using Klaxon.Containment;
+using Klaxon.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -145,7 +146,7 @@ namespace Klaxon.AI
 
             _sideLockTimer = Mathf.Max(0f, _sideLockTimer - dt);
 
-            Vector3 origin = transform.position + Vector3.up * 1.95f;
+            Vector3 origin = transform.position + Vector3.up * 1.48f;
             _debugRayOrigin = origin;
             bool hitL = CastWall(origin, -transform.right, range, out RaycastHit lHit);
             bool hitR = CastWall(origin, transform.right, range, out RaycastHit rHit);
@@ -450,8 +451,6 @@ namespace Klaxon.AI
 
         private void EnsureVfxPools()
         {
-            Shader pSh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-
             GameObject dGo = new GameObject("ClawDustParticles");
             dGo.transform.SetParent(transform, false);
             _dustPs = dGo.AddComponent<ParticleSystem>();
@@ -463,14 +462,9 @@ namespace Klaxon.AI
             dm.gravityModifier = 0.65f;
             dm.simulationSpace = ParticleSystemSimulationSpace.World;
             dm.startColor = new Color(0.55f, 0.56f, 0.54f, 0.45f);
-            if (pSh != null)
+            if (KlaxonVfxMaterials.DustPuff != null)
             {
-                var mat = new Material(pSh);
-                mat.SetFloat("_Surface", 1f);
-                mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                mat.SetInt("_ZWrite", 0);
-                dGo.GetComponent<ParticleSystemRenderer>().material = mat;
+                dGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = KlaxonVfxMaterials.DustPuff;
             }
 
             GameObject sGo = new GameObject("ClawSparkParticles");
@@ -485,29 +479,29 @@ namespace Klaxon.AI
             sm.simulationSpace = ParticleSystemSimulationSpace.World;
             sm.startColor = new Color(2.8f, 1.8f, 0.6f, 1f); // HDR sparks exceed Bloom threshold!
             var se = _sparkPs.emission; se.rateOverTime = 0f;
-            if (pSh != null)
+            if (KlaxonVfxMaterials.ImpactSparks != null)
             {
-                var smat = new Material(pSh);
-                smat.SetColor("_BaseColor", new Color(2.8f, 1.8f, 0.6f, 1f));
-                sGo.GetComponent<ParticleSystemRenderer>().material = smat;
+                sGo.GetComponent<ParticleSystemRenderer>().sharedMaterial = KlaxonVfxMaterials.ImpactSparks;
             }
 
-            // Capped scratch scuff quad pool (max 24 tiny quads, zero URP decal pass spikes!)
+            // Capped scratch scuff quad pool (uses saved URP DustPuff material — ZERO runtime Shader.Find stripping!)
             int count = auraConfig != null ? Mathf.Clamp(auraConfig.maxScratchScuffs, 0, 32) : 24;
             if (count > 0)
             {
                 _scuffPool = new GameObject[count];
-                Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-                _scuffMat = new Material(unlit);
-                _scuffMat.SetFloat("_Surface", 1f);
-                _scuffMat.SetColor("_BaseColor", new Color(0.04f, 0.04f, 0.04f, 0.6f));
+                Material baseMat = KlaxonVfxMaterials.DustPuff;
+                if (baseMat != null)
+                {
+                    _scuffMat = new Material(baseMat);
+                    _scuffMat.SetColor("_BaseColor", new Color(0.06f, 0.06f, 0.06f, 0.62f));
+                }
                 for (int i = 0; i < count; i++)
                 {
                     GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
                     q.name = $"ClawScuff_{i}";
                     Destroy(q.GetComponent<Collider>());
                     q.transform.localScale = new Vector3(0.28f, 0.055f, 1f);
-                    q.GetComponent<Renderer>().sharedMaterial = _scuffMat;
+                    if (_scuffMat != null) q.GetComponent<Renderer>().sharedMaterial = _scuffMat;
                     q.SetActive(false);
                     _scuffPool[i] = q;
                 }

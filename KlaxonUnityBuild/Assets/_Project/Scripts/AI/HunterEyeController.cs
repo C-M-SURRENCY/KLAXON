@@ -93,21 +93,25 @@ namespace Klaxon.AI
             float dt = Time.deltaTime;
             if (_player == null) _player = FindAnyObjectByType<GreyboxPlayerController>();
 
-            // Choose state color (Emergency KLAXON or Pursuit -> crimson!)
+            // Choose state color (Ice-white flare on vent emergence -> amber telegraph -> razor crimson pursuit!)
             Color targetColor = auraConfig != null ? auraConfig.stalkEyeColor : new Color(0.76f, 0.92f, 1.0f, 1f);
             if (hunterAI != null)
             {
                 if (hunterAI.State == HunterState.ClosePursuit || EmergencyKlaxonSystem.IsEmergencyActive)
                 {
-                    targetColor = auraConfig != null ? auraConfig.pursuitEyeColor : new Color(1f, 0.14f, 0.08f, 1f);
+                    targetColor = new Color(1.0f, 0.14f, 0.09f, 1f); // #FF2418 razor crimson
+                }
+                else if (hunterAI.State == HunterState.EmergingFromVent)
+                {
+                    targetColor = new Color(0.91f, 0.97f, 1.0f, 1f); // #E8F8FF ice-white flare inside dark vent!
                 }
                 else if (hunterAI.State == HunterState.Telegraph)
                 {
-                    targetColor = new Color(1f, 0.34f, 0.10f, 1f);
+                    targetColor = Color.Lerp(new Color(1.0f, 0.66f, 0.17f, 1f), new Color(1.0f, 0.14f, 0.09f, 1f), 0.5f + 0.5f * Mathf.Sin(Time.time * 12f));
                 }
-                else if (hunterAI.State == HunterState.InvestigateNoise || hunterAI.State == HunterState.EmergingFromVent)
+                else if (hunterAI.State == HunterState.InvestigateNoise)
                 {
-                    targetColor = auraConfig != null ? auraConfig.investigateEyeColor : new Color(1f, 0.72f, 0.34f, 1f);
+                    targetColor = new Color(1.0f, 0.66f, 0.17f, 1f); // #FFAA2B sodium-amber
                 }
             }
 

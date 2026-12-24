@@ -48,7 +48,7 @@ namespace Klaxon.Voice
         public const float ServerRelayMaxDistSqr = ServerRelayMaxDistM * ServerRelayMaxDistM; // 1296
         public const float SpatialMinDistM = 2.0f;
         public const float SpatialMaxDistM = 30.0f;
-        public const float EmitterHeightOffsetM = 1.24f; // stubby EOD-7 helmet/throat height
+        public const float EmitterHeightOffsetM = 1.38f; // chunky 1.60m EOD-7 helmet/throat height
 
         // Occlusion & Suit Resonance
         public const float OcclusionProbeIntervalSec = 0.11f;

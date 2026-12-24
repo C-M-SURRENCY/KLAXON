@@ -7,7 +7,7 @@ namespace Klaxon.UI
     {
         [SerializeField] private QuartermasterShopController shopController;
         public float HoldDurationSec => 0f;
-        public string PromptKey => "[E] Quartermaster Store";
+        public string PromptKey => "[E] Buy";
 
         public void Configure(QuartermasterShopController shop)
         {

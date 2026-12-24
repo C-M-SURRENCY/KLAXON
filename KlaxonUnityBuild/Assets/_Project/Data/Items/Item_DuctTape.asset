@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9930bc49301543708d3ebb7cb02228e, type: 3}
+  m_Name: Item_DuctTape
+  m_EditorClassIdentifier: Klaxon.Data::Klaxon.Data.ItemDefinitionSO
+  itemId: duct_tape
+  displayName: Duct Tape
+  carryType: 1
+  shopCostRub: 55
+  valueMinRub: 0
+  valueMaxRub: 0
+  heatDelta: -25
+  durationSec: 6
+  worldPrefab: {fileID: 7734613271615671309, guid: 8e414f2e91adc4b878a9eeabf7079585, type: 3}
+  iconSprite: {fileID: 21300000, guid: 66f58067b15974d4cab6191c5f46356a, type: 3}
+  useClip: {fileID: 0}

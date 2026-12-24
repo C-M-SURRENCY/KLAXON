@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9930bc49301543708d3ebb7cb02228e, type: 3}
+  m_Name: Item_CartBell
+  m_EditorClassIdentifier: Klaxon.Data::Klaxon.Data.ItemDefinitionSO
+  itemId: cart_bell
+  displayName: Cart Bell
+  carryType: 1
+  shopCostRub: 35
+  valueMinRub: 0
+  valueMaxRub: 0
+  heatDelta: -25
+  durationSec: 6
+  worldPrefab: {fileID: 8114766528166299501, guid: 62bb2844e63f543ae9268218aa56229f, type: 3}
+  iconSprite: {fileID: 21300000, guid: d4b3091a05e754349b74234e9b96b6ee, type: 3}
+  useClip: {fileID: 0}

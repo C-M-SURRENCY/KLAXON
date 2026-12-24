@@ -23,6 +23,8 @@ namespace Klaxon.UI
         private Label _pingLabel;
         private Label _heatLabel;
         private Label _statusLabel;
+        private Button _copyIdButton;
+        private float _copyToastTimer;
         private Label[] _handlePips = new Label[4];
         private bool _visible = true;
 
@@ -64,16 +66,33 @@ namespace Klaxon.UI
                 _root.Q<Label>("net-pip-rr")
             };
 
+            _copyIdButton = _root.Q<Button>("btn-copy-id");
             BindButton("btn-host-local", () => bootstrap?.HostLocal());
             BindButton("btn-join-local", () => bootstrap?.JoinLocal());
             BindButton("btn-host-steam", () => bootstrap?.HostSteamLobby());
             BindButton("btn-invite-steam", () => bootstrap?.OpenInviteOverlay());
-            BindButton("btn-copy-id", () => bootstrap?.CopyLobbyIdToClipboard());
+            BindButton("btn-copy-id", HandleCopyLobbyId);
             BindButton("btn-disconnect", () => bootstrap?.Disconnect(returnToTitle: true));
 
             if (_panel != null)
             {
                 _panel.style.display = _visible ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+
+        private void HandleCopyLobbyId()
+        {
+            if (bootstrap == null) bootstrap = KlaxonNetworkBootstrap.Instance ?? FindAnyObjectByType<KlaxonNetworkBootstrap>();
+            bool hasId = bootstrap != null && !string.IsNullOrEmpty(bootstrap.ActiveLobbyIdString);
+            if (hasId)
+            {
+                bootstrap.CopyLobbyIdToClipboard();
+            }
+
+            if (_copyIdButton != null)
+            {
+                _copyIdButton.text = hasId ? "COPIED!" : "NO LOBBY ID";
+                _copyToastTimer = 1.8f;
             }
         }
 
@@ -102,6 +121,14 @@ namespace Klaxon.UI
             }
 
             if (!_visible) return;
+            if (_copyToastTimer > 0f)
+            {
+                _copyToastTimer -= Time.unscaledDeltaTime;
+                if (_copyToastTimer <= 0f && _copyIdButton != null)
+                {
+                    _copyIdButton.text = "COPY LOBBY ID";
+                }
+            }
             if (bootstrap == null) bootstrap = KlaxonNetworkBootstrap.Instance ?? FindAnyObjectByType<KlaxonNetworkBootstrap>();
             if (netDolly == null) netDolly = FindAnyObjectByType<NetworkBombDolly>();
 

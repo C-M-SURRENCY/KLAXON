@@ -25,18 +25,20 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _DarkAnchorStrength: 0.58
-    - _DitherStrength: 0.4
+    - _BandSharpness: 0.11
+    - _DarkAnchorStrength: 0.18
+    - _DitherStrength: 0.44
     - _EffectEnabled: 1
-    - _OutlineDepthThreshold: 0.08
-    - _OutlineFadeEnd: 18
+    - _OutlineDepthThreshold: 0.064
+    - _OutlineFadeEnd: 19
     - _OutlineFadeStart: 4
-    - _OutlineNormalThreshold: 0.38
-    - _OutlineStrength: 0.82
-    - _PosterizeSteps: 12
-    - _PosterizeStrength: 0.58
+    - _OutlineNormalThreshold: 0.304
+    - _OutlineStrength: 0.9
+    - _PosterizeSteps: 10
+    - _PosterizeStrength: 0.56
+    - _RimCrispness: 0.05
     m_Colors:
-    - _DeepShadowAnchor: {r: 0.005181517, g: 0.00699541, b: 0.009134057, a: 1}
-    - _InkColor: {r: 0.0033465356, g: 0.004024717, b: 0.0047769533, a: 1}
+    - _DeepShadowAnchor: {r: 0.008023192, g: 0.0074990317, b: 0.00699541, a: 1}
+    - _InkColor: {r: 0.009134057, g: 0.008023192, b: 0.0074990317, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

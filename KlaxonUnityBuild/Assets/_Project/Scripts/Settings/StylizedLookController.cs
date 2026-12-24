@@ -13,7 +13,9 @@ namespace Klaxon.Settings
         private static readonly int EffectEnabledId = Shader.PropertyToID("_EffectEnabled");
         private static readonly int PosterizeStepsId = Shader.PropertyToID("_PosterizeSteps");
         private static readonly int PosterizeStrengthId = Shader.PropertyToID("_PosterizeStrength");
+        private static readonly int BandSharpnessId = Shader.PropertyToID("_BandSharpness");
         private static readonly int DitherStrengthId = Shader.PropertyToID("_DitherStrength");
+        private static readonly int RimCrispnessId = Shader.PropertyToID("_RimCrispness");
         private static readonly int DarkAnchorStrengthId = Shader.PropertyToID("_DarkAnchorStrength");
         private static readonly int DeepShadowAnchorId = Shader.PropertyToID("_DeepShadowAnchor");
         private static readonly int OutlineStrengthId = Shader.PropertyToID("_OutlineStrength");
@@ -114,7 +116,9 @@ namespace Klaxon.Settings
 
             passMaterial.SetFloat(PosterizeStepsId, Mathf.Clamp(config.posterizeSteps, 4f, 24f));
             passMaterial.SetFloat(PosterizeStrengthId, Mathf.Clamp01(_hasSceneOverride ? _overridePosterize : config.posterizeStrength));
+            passMaterial.SetFloat(BandSharpnessId, Mathf.Clamp(config.bandSharpness, 0.02f, 0.30f));
             passMaterial.SetFloat(DitherStrengthId, Mathf.Clamp01(config.ditherStrength));
+            passMaterial.SetFloat(RimCrispnessId, Mathf.Clamp(config.rimCrispness, 0f, 0.25f));
             passMaterial.SetFloat(DarkAnchorStrengthId, Mathf.Clamp01(_hasSceneOverride ? _overrideDarkAnchor : config.darkAnchorStrength));
             passMaterial.SetColor(DeepShadowAnchorId, (_hasSceneOverride ? _overrideShadowColor : config.deepShadowAnchorColor).linear);
             passMaterial.SetFloat(OutlineStrengthId, Mathf.Clamp01(config.outlineStrength));

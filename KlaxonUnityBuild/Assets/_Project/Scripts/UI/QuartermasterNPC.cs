@@ -14,14 +14,16 @@ namespace Klaxon.UI
     /// </summary>
     public sealed class QuartermasterNPC : MonoBehaviour
     {
-        private static readonly string[] GreetLines = { "What do you want.", "Make it fast.", "Line moves, comrade." };
-        private static readonly string[] BuyOkLines = { "Take it. Don't drop.", "No refunds.", "Sign later. Go." };
-        private static readonly string[] BrokeLines = { "Not enough rubles.", "Money first. Always.", "Do I look like charity?" };
-        private static readonly string[] FlashlightLines = { "Turn that damn thing off!", "Out of my eyes!" };
-        private static readonly string[] LoiterLines = { "Buy or leave.", "Stop touching glass." };
-        private static readonly string[] SaluteScoffLines = { "Save salute for parade.", "Cute. Still no discount.", "Hands down, comrade." };
-        private static readonly string[] SaluteNodLines = { "...Good luck down there." };
-        private static readonly string[] YellLines = { "Stop yelling.", "Inside voice, comrade!", "My ears, idiot." };
+        private static readonly string[] GreetLines = { "What.", "Cash first.", "Make it quick." };
+        private static readonly string[] BuyOkLines = { "Break it, buy it.", "No refunds.", "Move." };
+        private static readonly string[] BrokeLines = { "No cash.", "Cash first.", "Empty pockets. Move." };
+        private static readonly string[] FlashlightLines = { "Stop flashing me.", "Out of my eyes." };
+        private static readonly string[] LoiterLines = { "Buy or move.", "Off the glass." };
+        private static readonly string[] SaluteScoffLines = { "Save it.", "No discount.", "Hands down." };
+        private static readonly string[] SaluteNodLines = { "...Don't blow up." };
+        private static readonly string[] YellLines = { "Quiet.", "Not deaf.", "Shut up." };
+        private static readonly string[] FortunaBustLines = { "Idiot.", "Again?", "I keep the cash.", "Good investment." };
+        private static readonly string[] FortunaJackpotLines = { "Rigged. Machine's broken.", "...Take it and go." };
 
         [Header("Rig Pivots")]
         [SerializeField] private Transform upperTorsoPivot;
@@ -168,6 +170,25 @@ namespace Klaxon.UI
             _reactMode = rareNod ? 1 : 2;
             _reactTimer = 0.75f;
             _loiterTimer = 0f;
+        }
+
+        public void OnFortunaResult(bool isSkull, bool isJackpot, bool isBust)
+        {
+            if (isJackpot)
+            {
+                EmitBark(FortunaJackpotLines, brokeVoiceBank, _gruntClip, 0.80f);
+                _reactMode = 2;
+                _reactTimer = 0.90f;
+                return;
+            }
+
+            if (isSkull || isBust)
+            {
+                EmitBark(FortunaBustLines, brokeVoiceBank, _gruntClip, isSkull ? 0.74f : 0.84f);
+                if (isSkull && _sfxSource != null && _thumpClip != null) _sfxSource.PlayOneShot(_thumpClip, 0.78f);
+                _reactMode = isSkull ? 2 : 1;
+                _reactTimer = 0.85f;
+            }
         }
 
         public void TriggerFlashlightReaction()

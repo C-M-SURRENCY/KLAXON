@@ -72,7 +72,9 @@ namespace Klaxon.Editor
             mat.SetFloat("_EffectEnabled", cfg.enabledByDefault ? 1f : 0f);
             mat.SetFloat("_PosterizeSteps", cfg.posterizeSteps);
             mat.SetFloat("_PosterizeStrength", cfg.posterizeStrength);
+            mat.SetFloat("_BandSharpness", cfg.bandSharpness);
             mat.SetFloat("_DitherStrength", cfg.ditherStrength);
+            mat.SetFloat("_RimCrispness", cfg.rimCrispness);
             mat.SetFloat("_DarkAnchorStrength", cfg.darkAnchorStrength);
             mat.SetColor("_DeepShadowAnchor", cfg.deepShadowAnchorColor.linear);
             mat.SetFloat("_OutlineStrength", cfg.outlineStrength);

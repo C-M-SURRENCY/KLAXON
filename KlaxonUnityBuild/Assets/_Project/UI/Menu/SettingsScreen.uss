@@ -18,9 +18,11 @@
     height: 620px;
     max-width: 94%;
     max-height: 92%;
-    background-color: rgba(18, 22, 20, 0.98);
-    border-width: 2px;
-    border-color: rgba(214, 166, 62, 0.72);
+    background-color: rgba(17, 20, 18, 0.98);
+    border-width: 1px;
+    border-color: rgba(206, 162, 68, 0.72);
+    border-top-width: 3px;
+    border-top-color: rgb(186, 52, 38);
     flex-direction: column;
 }
 

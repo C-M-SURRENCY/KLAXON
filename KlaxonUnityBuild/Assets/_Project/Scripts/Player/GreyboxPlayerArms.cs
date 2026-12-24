@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Klaxon.Core;
+using Klaxon.Items;
 using UnityEngine;
 
 namespace Klaxon.Player
@@ -17,6 +19,8 @@ namespace Klaxon.Player
         [SerializeField] private Transform rightArmVisual;
         [SerializeField] private Transform leftHandVisual;
         [SerializeField] private Transform rightHandVisual;
+        [SerializeField] private Transform leftCuffVisual;
+        [SerializeField] private Transform rightCuffVisual;
         [SerializeField] private Camera playerCamera;
 
         [Header("Idle First-Person Pose (camera local space)")]
@@ -29,8 +33,6 @@ namespace Klaxon.Player
         [SerializeField] private Vector3 rightShoulderLocal = new Vector3(0.30f, -0.34f, 0.12f);
         [SerializeField] private float armThickness = 0.155f;
         [SerializeField] private float handSize = 0.165f;
-        private Transform _leftCuffVisual;
-        private Transform _rightCuffVisual;
 
         private bool _isGrippingDolly;
         private Vector3 _gripLeftWorld;
@@ -87,9 +89,7 @@ namespace Klaxon.Player
         private Vector2 _turnLag;
         private Vector2 _smoothedTurnLag;
         private Transform _heldPropRoot;
-        private Renderer _heldPropRenderer;
-        private Renderer _heldPropAccentRenderer;
-        private Transform _heldPropAccent;
+        private readonly Dictionary<WorldItemKind, GameObject> _heldModels = new Dictionary<WorldItemKind, GameObject>();
 
         private void Awake()
         {
@@ -143,8 +143,8 @@ namespace Klaxon.Player
             if (rightArmVisual != null) rightArmVisual.gameObject.layer = KlaxonLayers.PlayerFirstPersonArms;
             if (leftHandVisual != null) leftHandVisual.gameObject.layer = KlaxonLayers.PlayerFirstPersonArms;
             if (rightHandVisual != null) rightHandVisual.gameObject.layer = KlaxonLayers.PlayerFirstPersonArms;
-            if (_leftCuffVisual != null) _leftCuffVisual.gameObject.layer = KlaxonLayers.PlayerFirstPersonArms;
-            if (_rightCuffVisual != null) _rightCuffVisual.gameObject.layer = KlaxonLayers.PlayerFirstPersonArms;
+            if (leftCuffVisual != null) leftCuffVisual.gameObject.layer = KlaxonLayers.PlayerFirstPersonArms;
+            if (rightCuffVisual != null) rightCuffVisual.gameObject.layer = KlaxonLayers.PlayerFirstPersonArms;
         }
 
         public void SetMovementBob(float normalizedSpeed)
@@ -426,14 +426,28 @@ namespace Klaxon.Player
             float useLeftSleeve = _extLeftActive ? _extSleeveScale : 1f;
             float useRightSleeve = _extRightActive ? _extSleeveScale : 1f;
 
-            UpdateLimb(leftArmVisual, leftHandVisual, _leftCuffVisual, leftShoulderW, leftTargetW, useLeftSleeve, useLeftGlove, null);
-            UpdateLimb(rightArmVisual, rightHandVisual, _rightCuffVisual, rightShoulderW, rightTargetW, useRightSleeve, useRightGlove, _extHasRightRot ? _extRightWorldRot : (Quaternion?)null);
+            bool hideLeftForNagant = !_isGrippingDolly && _heldKind == WorldItemKind.NagantRevolver && !_extLeftActive;
+            SetLimbActive(leftArmVisual, leftHandVisual, leftCuffVisual, !hideLeftForNagant);
+            SetLimbActive(rightArmVisual, rightHandVisual, rightCuffVisual, true);
+
+            if (!hideLeftForNagant)
+            {
+                UpdateLimb(leftArmVisual, leftHandVisual, leftCuffVisual, leftShoulderW, leftTargetW, useLeftSleeve, useLeftGlove, null);
+            }
+            UpdateLimb(rightArmVisual, rightHandVisual, rightCuffVisual, rightShoulderW, rightTargetW, useRightSleeve, useRightGlove, _extHasRightRot ? _extRightWorldRot : (Quaternion?)null);
 
             _extRightActive = false;
             _extHasRightRot = false;
             _extLeftActive = false;
             _extGloveScale = 1f;
             _extSleeveScale = 1f;
+        }
+
+        private static void SetLimbActive(Transform sleeve, Transform glove, Transform cuff, bool active)
+        {
+            if (sleeve != null && sleeve.gameObject.activeSelf != active) sleeve.gameObject.SetActive(active);
+            if (glove != null && glove.gameObject.activeSelf != active) glove.gameObject.SetActive(active);
+            if (cuff != null && cuff.gameObject.activeSelf != active) cuff.gameObject.SetActive(active);
         }
 
         private void UpdateLimb(Transform sleeve, Transform glove, Transform cuff, Vector3 shoulderWorld, Vector3 handWorld, float sleeveScaleMult = 1f, float gloveScaleMult = 1f, Quaternion? gloveRotOverride = null)
@@ -473,14 +487,11 @@ namespace Klaxon.Player
         private void EnsureCartFlashlightProp()
         {
             if (_cartFlashlightProp != null) return;
-            GameObject cyl = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            cyl.name = "FP_OffhandFlashlight";
-            Destroy(cyl.GetComponent<Collider>());
-            cyl.transform.SetParent(transform, false);
-            cyl.transform.localScale = new Vector3(0.065f, 0.13f, 0.065f);
-            cyl.GetComponent<Renderer>().sharedMaterial = CreateBlockyMaterial("OffhandTorch", new Color(0.24f, 0.26f, 0.20f, 1f));
-            cyl.layer = KlaxonLayers.PlayerFirstPersonArms;
-            _cartFlashlightProp = cyl;
+            GameObject root = new GameObject("FP_OffhandFlashlight");
+            root.transform.SetParent(transform, false);
+            WorldItemFactory.BuildItemVisualModel(WorldItemKind.SovietFlashlight, root.transform, null, out _, disableShadows: true, uniformScale: 0.92f);
+            KlaxonLayers.SetLayerRecursive(root, KlaxonLayers.PlayerFirstPersonArms);
+            _cartFlashlightProp = root;
         }
 
         private void EnsureHeldPropVisual()
@@ -489,136 +500,77 @@ namespace Klaxon.Player
             GameObject root = new GameObject("FP_HeldItemProp");
             root.transform.SetParent(transform, false);
             _heldPropRoot = root.transform;
-
-            Transform body = CreateBlockPart("Body", root.transform, CreateBlockyMaterial("HeldItemBody", Color.gray));
-            _heldPropRenderer = body.GetComponent<Renderer>();
-
-            Transform accent = CreateBlockPart("Accent", root.transform, CreateBlockyMaterial("HeldItemAccent", Color.yellow));
-            _heldPropAccent = accent;
-            _heldPropAccentRenderer = accent.GetComponent<Renderer>();
             root.SetActive(false);
         }
 
         private void ApplyHeldPropAppearance()
         {
-            if (_heldPropRenderer == null || _heldPropAccent == null || _heldPropAccentRenderer == null) return;
+            EnsureHeldPropVisual();
+            if (_heldPropRoot == null) return;
+
+            foreach (var kv in _heldModels)
+            {
+                if (kv.Value != null) kv.Value.SetActive(false);
+            }
+
             if (_heldKind == WorldItemKind.None || _heldKind == WorldItemKind.NagantRevolver)
             {
-                _heldPropRoot?.gameObject.SetActive(false);
+                _heldPropRoot.gameObject.SetActive(false);
                 return;
             }
 
-            Color mainCol;
-            Color accCol;
-            Vector3 mainScale;
-            Vector3 accScale;
-            Vector3 accLocalPos;
-
-            switch (_heldKind)
+            if (!_heldModels.TryGetValue(_heldKind, out GameObject model) || model == null)
             {
-                case WorldItemKind.Canteen:
-                    mainCol = _heldCharges > 0 ? new Color(0.18f, 0.56f, 0.72f, 1f) : new Color(0.28f, 0.32f, 0.34f, 1f);
-                    accCol = new Color(0.75f, 0.78f, 0.74f, 1f);
-                    mainScale = new Vector3(0.14f, 0.19f, 0.09f);
-                    accScale = new Vector3(0.055f, 0.055f, 0.055f);
-                    accLocalPos = new Vector3(0f, 0.12f, 0f);
-                    break;
-                case WorldItemKind.SignalFlare:
-                    mainCol = new Color(0.84f, 0.18f, 0.14f, 1f);
-                    accCol = new Color(0.95f, 0.78f, 0.22f, 1f);
-                    mainScale = new Vector3(0.055f, 0.28f, 0.055f);
-                    accScale = new Vector3(0.062f, 0.05f, 0.062f);
-                    accLocalPos = new Vector3(0f, 0.12f, 0f);
-                    break;
-                case WorldItemKind.WindUpTimer:
-                    mainCol = new Color(0.72f, 0.68f, 0.52f, 1f);
-                    accCol = new Color(0.16f, 0.16f, 0.18f, 1f);
-                    mainScale = new Vector3(0.12f, 0.14f, 0.07f);
-                    accScale = new Vector3(0.08f, 0.08f, 0.02f);
-                    accLocalPos = new Vector3(0f, 0f, -0.04f);
-                    break;
-                case WorldItemKind.WheelGrease:
-                    mainCol = new Color(0.28f, 0.32f, 0.22f, 1f);
-                    accCol = new Color(0.92f, 0.68f, 0.16f, 1f);
-                    mainScale = new Vector3(0.14f, 0.18f, 0.14f);
-                    accScale = new Vector3(0.15f, 0.04f, 0.15f);
-                    accLocalPos = new Vector3(0f, 0.03f, 0f);
-                    break;
-                case WorldItemKind.CoolantPatch:
-                    mainCol = new Color(0.22f, 0.76f, 0.68f, 1f);
-                    accCol = new Color(0.86f, 0.94f, 0.92f, 1f);
-                    mainScale = new Vector3(0.16f, 0.14f, 0.04f);
-                    accScale = new Vector3(0.08f, 0.08f, 0.05f);
-                    accLocalPos = Vector3.zero;
-                    break;
-                case WorldItemKind.Co2Extinguisher:
-                    mainCol = new Color(0.78f, 0.14f, 0.12f, 1f);
-                    accCol = new Color(0.14f, 0.14f, 0.16f, 1f);
-                    mainScale = new Vector3(0.18f, 0.42f, 0.18f);
-                    accScale = new Vector3(0.07f, 0.07f, 0.20f);
-                    accLocalPos = new Vector3(0f, 0.21f, 0.12f);
-                    break;
-                case WorldItemKind.FilmReel:
-                    mainCol = new Color(0.22f, 0.24f, 0.26f, 1f);
-                    accCol = new Color(0.78f, 0.74f, 0.56f, 1f);
-                    mainScale = new Vector3(0.20f, 0.20f, 0.045f);
-                    accScale = new Vector3(0.08f, 0.08f, 0.06f);
-                    accLocalPos = Vector3.zero;
-                    break;
-                case WorldItemKind.ClassifiedDossier:
-                    mainCol = new Color(0.74f, 0.66f, 0.48f, 1f);
-                    accCol = new Color(0.78f, 0.16f, 0.14f, 1f);
-                    mainScale = new Vector3(0.19f, 0.25f, 0.028f);
-                    accScale = new Vector3(0.12f, 0.03f, 0.032f);
-                    accLocalPos = new Vector3(0f, 0.06f, 0f);
-                    break;
-                case WorldItemKind.IsotopeVial:
-                    mainCol = new Color(0.24f, 0.92f, 0.40f, 1f);
-                    accCol = new Color(0.22f, 0.24f, 0.26f, 1f);
-                    mainScale = new Vector3(0.075f, 0.22f, 0.075f);
-                    accScale = new Vector3(0.085f, 0.045f, 0.085f);
-                    accLocalPos = new Vector3(0f, 0.11f, 0f);
-                    break;
-                case WorldItemKind.TelemetryCore:
-                    mainCol = new Color(0.92f, 0.68f, 0.18f, 1f);
-                    accCol = new Color(0.20f, 0.24f, 0.26f, 1f);
-                    mainScale = new Vector3(0.32f, 0.26f, 0.28f);
-                    accScale = new Vector3(0.35f, 0.07f, 0.30f);
-                    accLocalPos = Vector3.zero;
-                    break;
-                default:
-                    mainCol = Color.gray; accCol = Color.black;
-                    mainScale = Vector3.one * 0.12f; accScale = Vector3.one * 0.05f; accLocalPos = Vector3.zero;
-                    break;
+                model = new GameObject($"FP_Model_{_heldKind}");
+                model.transform.SetParent(_heldPropRoot, false);
+                float fpScale = _heldKind == WorldItemKind.TelemetryCore ? 0.78f
+                    : _heldKind == WorldItemKind.Co2Extinguisher ? 0.82f
+                    : 0.92f;
+                WorldItemFactory.BuildItemVisualModel(_heldKind, model.transform, null, out _, disableShadows: true, uniformScale: fpScale);
+                KlaxonLayers.SetLayerRecursive(model, KlaxonLayers.PlayerFirstPersonArms);
+                _heldModels[_heldKind] = model;
             }
 
-            _heldPropRenderer.transform.localScale = mainScale;
-            _heldPropRenderer.material.SetColor("_BaseColor", mainCol);
-            if (_heldKind == WorldItemKind.IsotopeVial || _heldKind == WorldItemKind.TelemetryCore)
-            {
-                _heldPropRenderer.material.EnableKeyword("_EMISSION");
-                _heldPropRenderer.material.SetColor("_EmissionColor", mainCol * 1.4f);
-            }
-            else
-            {
-                _heldPropRenderer.material.SetColor("_EmissionColor", Color.black);
-            }
-
-            _heldPropAccent.localPosition = accLocalPos;
-            _heldPropAccent.localScale = accScale;
-            _heldPropAccentRenderer.material.SetColor("_BaseColor", accCol);
+            model.SetActive(true);
+            _heldPropRoot.gameObject.SetActive(true);
         }
 
         private void EnsureArmVisuals()
         {
             if (leftArmVisual != null && rightArmVisual != null && leftHandVisual != null && rightHandVisual != null)
             {
-                if (_leftCuffVisual == null || _rightCuffVisual == null)
+                Transform armRoot = leftArmVisual.parent != null ? leftArmVisual.parent : transform;
+
+                // Reclaim & deduplicate any saved scene VelcroCuff cubes (fixes the orphaned 1m x 1m x 1m black crotch cube bug!)
+                for (int i = armRoot.childCount - 1; i >= 0; i--)
+                {
+                    Transform child = armRoot.GetChild(i);
+                    if (child == null) continue;
+                    if (child.name == "LeftArm_VelcroCuff")
+                    {
+                        if (leftCuffVisual == null) leftCuffVisual = child;
+                        else if (child != leftCuffVisual)
+                        {
+                            if (Application.isPlaying) Destroy(child.gameObject);
+                            else DestroyImmediate(child.gameObject);
+                        }
+                    }
+                    else if (child.name == "RightArm_VelcroCuff")
+                    {
+                        if (rightCuffVisual == null) rightCuffVisual = child;
+                        else if (child != rightCuffVisual)
+                        {
+                            if (Application.isPlaying) Destroy(child.gameObject);
+                            else DestroyImmediate(child.gameObject);
+                        }
+                    }
+                }
+
+                if (leftCuffVisual == null || rightCuffVisual == null)
                 {
                     Material cuffMat = CreateBlockyMaterial("EOD_WristCuff", new Color(0.06f, 0.065f, 0.068f, 1f));
-                    Transform armRoot = leftArmVisual.parent != null ? leftArmVisual.parent : transform;
-                    if (_leftCuffVisual == null) _leftCuffVisual = CreateBlockPart("LeftArm_VelcroCuff", armRoot, cuffMat);
-                    if (_rightCuffVisual == null) _rightCuffVisual = CreateBlockPart("RightArm_VelcroCuff", armRoot, cuffMat);
+                    if (leftCuffVisual == null) leftCuffVisual = CreateBlockPart("LeftArm_VelcroCuff", armRoot, cuffMat);
+                    if (rightCuffVisual == null) rightCuffVisual = CreateBlockPart("RightArm_VelcroCuff", armRoot, cuffMat);
                 }
 
                 EnforceArmsLayer();
@@ -634,10 +586,10 @@ namespace Klaxon.Player
 
             leftArmVisual = CreateBlockPart("LeftArm_Sleeve", root.transform, sleeveMat);
             leftHandVisual = CreateBlockPart("LeftHand_Glove", root.transform, gloveMat);
-            _leftCuffVisual = CreateBlockPart("LeftArm_VelcroCuff", root.transform, cuffMatNew);
+            leftCuffVisual = CreateBlockPart("LeftArm_VelcroCuff", root.transform, cuffMatNew);
             rightArmVisual = CreateBlockPart("RightArm_Sleeve", root.transform, sleeveMat);
             rightHandVisual = CreateBlockPart("RightHand_Glove", root.transform, gloveMat);
-            _rightCuffVisual = CreateBlockPart("RightArm_VelcroCuff", root.transform, cuffMatNew);
+            rightCuffVisual = CreateBlockPart("RightArm_VelcroCuff", root.transform, cuffMatNew);
             KlaxonLayers.SetLayerRecursive(root, KlaxonLayers.PlayerFirstPersonArms);
         }
 
@@ -653,6 +605,7 @@ namespace Klaxon.Player
             }
 
             cube.transform.SetParent(parent, false);
+            cube.transform.localScale = Vector3.one * 0.06f; // never default 1m x 1m x 1m cube!
             cube.layer = KlaxonLayers.PlayerFirstPersonArms;
             Renderer rend = cube.GetComponent<Renderer>();
             if (rend != null)

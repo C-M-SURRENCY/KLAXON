@@ -220,13 +220,26 @@ namespace Klaxon.BombDolly
 
         public float GetMaxHaulSpeedMps(int activeGrips)
         {
+            // Single source of truth: PhysicsFeelConfig governs live cart feel (BombDollyConfig is fallback only).
+            if (feelConfig != null)
+            {
+                switch (Mathf.Clamp(activeGrips, 0, 4))
+                {
+                    case 4: return feelConfig.maxSpeed4Hand;
+                    case 3: return feelConfig.maxSpeed3Hand;
+                    case 2: return feelConfig.maxSpeed2Hand;
+                    case 1: return feelConfig.maxSpeed1Hand;
+                    default: return 0f;
+                }
+            }
+
             BombDollyConfigSO cfg = config;
             switch (Mathf.Clamp(activeGrips, 0, 4))
             {
-                case 4: return cfg != null ? cfg.fourGripMaxSpeedMps : 3.90f;
-                case 3: return cfg != null ? cfg.threeGripMaxSpeedMps : 2.55f;
-                case 2: return cfg != null ? cfg.twoGripMaxSpeedMps : 1.55f;
-                case 1: return cfg != null ? cfg.soloMaxSpeedMps : 0.80f;
+                case 4: return cfg != null ? cfg.fourGripMaxSpeedMps : 2.85f;
+                case 3: return cfg != null ? cfg.threeGripMaxSpeedMps : 2.35f;
+                case 2: return cfg != null ? cfg.twoGripMaxSpeedMps : 1.85f;
+                case 1: return cfg != null ? cfg.soloMaxSpeedMps : 1.35f;
                 default: return 0f;
             }
         }
@@ -1283,10 +1296,11 @@ namespace Klaxon.BombDolly
                     Vector3 ptVel = body.GetPointVelocity(mountWorld);
                     Vector3 localPtVel = transform.InverseTransformDirection(ptVel);
                     float ptSpeedXZ = new Vector2(localPtVel.x, localPtVel.z).magnitude;
-                    if (ptSpeedXZ > 0.08f)
+                    // 0.16 m/s deadzone + clamped angular turn rate prevents 180° caster-fork jitter at rest!
+                    if (ptSpeedXZ > 0.16f)
                     {
                         float targetYaw = Mathf.Atan2(localPtVel.x, localPtVel.z) * Mathf.Rad2Deg;
-                        _casterYawDeg[i] = Mathf.LerpAngle(_casterYawDeg[i], targetYaw, Mathf.Clamp01(dt * 12f));
+                        _casterYawDeg[i] = Mathf.MoveTowardsAngle(_casterYawDeg[i], targetYaw, 320f * dt);
                     }
 
                     _casterSpinRad[i] += (ptSpeedXZ / Mathf.Max(0.05f, wheelR)) * dt;
@@ -1382,10 +1396,10 @@ namespace Klaxon.BombDolly
             for (int i = 0; i < casterPivots.Length; i++)
             {
                 if (casterPivots[i] == null) continue;
-                if (spdXZ > 0.08f)
+                if (spdXZ > 0.16f)
                 {
                     float targetYaw = Mathf.Atan2(localVel.x, localVel.z) * Mathf.Rad2Deg;
-                    _casterYawDeg[i] = Mathf.LerpAngle(_casterYawDeg[i], targetYaw, Mathf.Clamp01(dt * 12f));
+                    _casterYawDeg[i] = Mathf.MoveTowardsAngle(_casterYawDeg[i], targetYaw, 320f * dt);
                 }
 
                 _casterSpinRad[i] += (spdXZ / Mathf.Max(0.05f, wheelR)) * dt;
@@ -1609,15 +1623,18 @@ namespace Klaxon.BombDolly
             int gripCount = ActiveGripCount;
             GripScalingProfile profile = GetGripScalingProfile(gripCount);
 
-            // Anti-flip restoring damper (lets cart rock 18–25° dramatically without flipping upside down!).
-            float upSpring = feelConfig != null ? feelConfig.uprightSpringNm : 1850f;
-            float upDamp = feelConfig != null ? feelConfig.uprightDamperNm : 340f;
+            // Progressive anti-flip restoring damper (lets cart rock 18–25° dramatically without ever softlocking upside-down!).
+            float upSpring = feelConfig != null ? feelConfig.uprightSpringNm : 2050f;
+            float upDamp = feelConfig != null ? feelConfig.uprightDamperNm : 440f;
             Vector3 tiltAxis = Vector3.Cross(transform.up, Vector3.up);
             float tiltRad = Vector3.Angle(transform.up, Vector3.up) * Mathf.Deg2Rad;
-            if (tiltRad > 0.001f && _state != DollyState.Dropped)
+            if (tiltRad > 0.001f)
             {
-                Vector3 righting = tiltAxis.normalized * (tiltRad * upSpring * profile.BalanceStabilityMult)
-                    - (body.angularVelocity * upDamp * profile.BalanceStabilityMult);
+                // Progressive nonlinear boost past ~20 deg so even if dropped, the dolly self-rights cleanly!
+                float progMult = tiltRad > 0.35f ? (1f + (tiltRad - 0.35f) * 3.2f) : 1f;
+                float stabMult = _state == DollyState.Dropped ? 1.4f : profile.BalanceStabilityMult;
+                Vector3 righting = tiltAxis.normalized * (tiltRad * upSpring * stabMult * progMult)
+                    - (body.angularVelocity * upDamp * stabMult);
                 righting.y = 0f;
                 body.AddTorque(righting, ForceMode.Force);
             }
@@ -1989,10 +2006,9 @@ namespace Klaxon.BombDolly
             shape.radius = 0.06f;
 
             var rend = go.GetComponent<ParticleSystemRenderer>();
-            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-            if (shader != null)
+            if (KlaxonVfxMaterials.ImpactSparks != null)
             {
-                rend.material = new Material(shader) { color = new Color(1.0f, 0.78f, 0.28f, 1.0f) };
+                rend.sharedMaterial = KlaxonVfxMaterials.ImpactSparks;
             }
         }
 
@@ -2018,10 +2034,9 @@ namespace Klaxon.BombDolly
             emission.enabled = false;
 
             var rend = go.GetComponent<ParticleSystemRenderer>();
-            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit");
-            if (shader != null)
+            if (KlaxonVfxMaterials.WaterSpray != null)
             {
-                rend.material = new Material(shader) { color = new Color(0.62f, 0.76f, 0.82f, 0.65f) };
+                rend.sharedMaterial = KlaxonVfxMaterials.WaterSpray;
             }
         }
 

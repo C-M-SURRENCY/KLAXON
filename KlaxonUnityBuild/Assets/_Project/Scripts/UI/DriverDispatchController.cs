@@ -31,7 +31,7 @@ namespace Klaxon.UI
         private BunkerDestination _selected;
         private bool _isOpen;
         private bool _dispatching;
-        private bool _uiBound;
+        private VisualElement _boundRoot;
 
         public bool IsOpen => _isOpen;
         public bool IsDispatching => _dispatching;
@@ -67,12 +67,14 @@ namespace Klaxon.UI
 
         private void OnEnable()
         {
+            _dispatching = false;
             ContractCycleState.OnContractChanged += HandleContractChanged;
             BindUi();
         }
 
         private void OnDisable()
         {
+            _dispatching = false;
             ContractCycleState.OnContractChanged -= HandleContractChanged;
             if (_isOpen) Close();
         }
@@ -106,6 +108,7 @@ namespace Klaxon.UI
         {
             if (!_isOpen) return;
             _isOpen = false;
+            PauseAndSummaryController.NotifySubModalClosed();
             _root?.AddToClassList("hidden");
             if (player != null)
             {
@@ -166,9 +169,9 @@ namespace Klaxon.UI
             _btnPump = root.Q<Button>("btn-dest-pump");
             _btnReactor = root.Q<Button>("btn-dest-reactor");
 
-            if (!_uiBound)
+            if (_boundRoot != root)
             {
-                _uiBound = true;
+                _boundRoot = root;
                 if (_btnSalt != null) _btnSalt.clicked += () => SelectDestination(BunkerDestination.SaltDepot);
                 if (_btnPump != null) _btnPump.clicked += () => SelectDestination(BunkerDestination.PumpHouse);
                 if (_btnReactor != null) _btnReactor.clicked += () => SelectDestination(BunkerDestination.ReactorAnnex);

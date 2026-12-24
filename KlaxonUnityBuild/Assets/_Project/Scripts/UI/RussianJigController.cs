@@ -23,10 +23,11 @@ namespace Klaxon.UI
 
         private bool _dancing;
         private AudioSource _musicSrc;
+        private AudioLowPassFilter _musicLpf;
         private AudioClip _kalinkaClip;
         private float _noiseTimer;
         private float _beatTimer;
-        private bool _mirrorCached;
+        private float _occlusionTimer;
 
         public bool IsDancing => _dancing;
 
@@ -80,6 +81,26 @@ namespace Klaxon.UI
                 _noiseTimer = 1.15f;
                 AcousticBus.Emit(AcousticEventId.ACT_TIMER_RING, transform.position, 26.0f, 2, 1);
             }
+
+            // Smooth low-pass wall/door occlusion so Kalinka echoes hilariously through closed steel doors!
+            if (_musicLpf != null)
+            {
+                _occlusionTimer -= dt;
+                if (_occlusionTimer <= 0f)
+                {
+                    _occlusionTimer = 0.15f;
+                    Camera cam = Camera.main;
+                    bool blocked = false;
+                    if (cam != null && Vector3.Distance(cam.transform.position, transform.position) > 1.8f)
+                    {
+                        if (Physics.Linecast(cam.transform.position, transform.position + Vector3.up * 1.1f, out RaycastHit hit, ~0, QueryTriggerInteraction.Ignore))
+                        {
+                            if (hit.collider != null && !hit.collider.CompareTag("Player")) blocked = true;
+                        }
+                    }
+                    _musicLpf.cutoffFrequency = Mathf.Lerp(_musicLpf.cutoffFrequency, blocked ? 950f : 22000f, 0.35f);
+                }
+            }
         }
 
         public void SetDancing(bool on)
@@ -113,8 +134,10 @@ namespace Klaxon.UI
             _musicSrc.spatialBlend = 0.85f;
             _musicSrc.minDistance = 2.5f;
             _musicSrc.maxDistance = 30.0f;
-            _musicSrc.volume = 0.65f;
+            _musicSrc.volume = 0.56f;
             KlaxonAudioGroups.Route(_musicSrc, KlaxonAudioChannel.SFX);
+            _musicLpf = go.AddComponent<AudioLowPassFilter>();
+            _musicLpf.cutoffFrequency = 22000f;
 
             // Synthesize public-domain "Kalinka" (1860 Russian folk song) chorus motif in pure code!
             // Lo-fi accordion/balalaika reed + plucked bass chord oom-pah!
@@ -155,9 +178,9 @@ namespace Klaxon.UI
                     float segDur = segLen / (float)sr;
                     // Accordion reed timbre (warm square-ish harmonic blend)
                     float env = Mathf.Clamp01(tLocal / 0.012f) * Mathf.Clamp01((segDur - tLocal) / 0.025f);
-                    float lead = (Mathf.Sin(tLocal * Mathf.PI * 2f * hz) * 0.55f
-                        + Mathf.Sin(tLocal * Mathf.PI * 2f * (hz * 2f)) * 0.25f
-                        + Mathf.Sin(tLocal * Mathf.PI * 2f * (hz * 3f)) * 0.14f) * env;
+                    float lead = (Mathf.Sin(tLocal * Mathf.PI * 2f * hz) * 0.58f
+                        + Mathf.Sin(tLocal * Mathf.PI * 2f * (hz * 2f)) * 0.22f
+                        + Mathf.Sin(tLocal * Mathf.PI * 2f * (hz * 3f)) * 0.08f) * env;
                     // Oom-pah balalaika bass pulse on every beat!
                     float beatPos = (tGlobal / beatSec) % 1f;
                     float bassHz = ((int)(tGlobal / beatSec) % 2 == 0) ? 146.83f : 220.00f;

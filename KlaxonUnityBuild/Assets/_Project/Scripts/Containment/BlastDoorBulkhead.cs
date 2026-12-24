@@ -82,15 +82,18 @@ namespace Klaxon.Containment
                 if (_state == BlastDoorState.Sealed) return $"{doorLabel} — SEALED";
                 if (_state == BlastDoorState.Opening) return $"{doorLabel} — OPENING...";
                 if (_state == BlastDoorState.Closing) return $"{doorLabel} — CLOSING...";
-                string verb = _openAmount01 > 0.5f ? (allowReopen ? "CLOSE" : "SEAL") : "OPEN";
+                string verb = _openAmount01 > 0.5f ? (allowReopen ? "Close" : "Seal") : "Open";
+                string prettyLabel = string.Equals(doorLabel, "ENTRY BLAST DOOR", StringComparison.OrdinalIgnoreCase)
+                    ? "Blast Door"
+                    : doorLabel;
                 if (holdDurationSec <= 0.05f)
                 {
-                    return $"[E] {verb} {doorLabel}";
+                    return $"[E] {verb} {prettyLabel}";
                 }
 
                 return _holdProgressSec > 0.02f
-                    ? $"[HOLD E] {verb} {doorLabel} ({_holdProgressSec:0.0}s / {holdDurationSec:0.0}s)"
-                    : $"[HOLD E] {verb} {doorLabel}";
+                    ? $"[Hold E] {verb} {prettyLabel} ({Mathf.Clamp01(_holdProgressSec / holdDurationSec) * 100f:0}%)"
+                    : $"[Hold E] {verb} {prettyLabel}";
             }
         }
 
